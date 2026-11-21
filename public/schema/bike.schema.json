@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "brand": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "year": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2100
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "size": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "xc",
+        "trail",
+        "enduro",
+        "downhill",
+        "road",
+        "gravel",
+        "other"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "url",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "defaultConfiguration": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Must match a configuration id."
+    },
+    "configurations": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "frame": {
+            "type": "object",
+            "properties": {
+              "stack": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "reach": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "headAngle": {
+                "type": "number",
+                "minimum": 45,
+                "maximum": 85,
+                "description": "Degrees from horizontal."
+              },
+              "seatAngle": {
+                "type": "number",
+                "minimum": 45,
+                "maximum": 90,
+                "description": "Degrees from horizontal."
+              },
+              "headTubeLength": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "seatTubeLength": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "chainstayLength": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "bbDrop": {
+                "type": "number",
+                "minimum": -150,
+                "maximum": 150,
+                "description": "BB below the rear axle centre, positive downwards."
+              }
+            },
+            "required": [
+              "stack",
+              "reach",
+              "headAngle",
+              "seatAngle",
+              "headTubeLength",
+              "seatTubeLength",
+              "chainstayLength",
+              "bbDrop"
+            ],
+            "additionalProperties": false
+          },
+          "fork": {
+            "type": "object",
+            "properties": {
+              "axleToCrown": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Measured from the bottom of the head tube plus lowerHeadsetStack."
+              },
+              "offset": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 150
+              },
+              "lowerHeadsetStack": {
+                "description": "Defaults to 0.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "axleToCrown",
+              "offset"
+            ],
+            "additionalProperties": false
+          },
+          "wheels": {
+            "type": "object",
+            "properties": {
+              "front": {
+                "type": "object",
+                "properties": {
+                  "rim": {
+                    "type": "string",
+                    "enum": [
+                      "26",
+                      "29",
+                      "27.5"
+                    ],
+                    "description": "Rim preset; 700c uses \"29\" (same bead seat diameter)."
+                  },
+                  "tyreWidth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 150
+                  }
+                },
+                "required": [
+                  "rim",
+                  "tyreWidth"
+                ],
+                "additionalProperties": false
+              },
+              "rear": {
+                "type": "object",
+                "properties": {
+                  "rim": {
+                    "type": "string",
+                    "enum": [
+                      "26",
+                      "29",
+                      "27.5"
+                    ],
+                    "description": "Rim preset; 700c uses \"29\" (same bead seat diameter)."
+                  },
+                  "tyreWidth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 150
+                  }
+                },
+                "required": [
+                  "rim",
+                  "tyreWidth"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "front",
+              "rear"
+            ],
+            "additionalProperties": false
+          },
+          "published": {
+            "type": "object",
+            "properties": {
+              "wheelbase": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "trail": {
+                "type": "number"
+              },
+              "bbHeight": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "effectiveTopTube": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "frontCentre": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "description": "Values the manufacturer quotes, cross-checked against the solver at build time."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "frame",
+          "fork",
+          "wheels"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Configuration ids must be unique."
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "brand",
+    "model",
+    "year",
+    "size",
+    "category",
+    "source",
+    "defaultConfiguration",
+    "configurations"
+  ],
+  "additionalProperties": false,
+  "title": "Bike geometry library file",
+  "description": "One size of one bike model. schemaVersion 1; lengths in mm, angles in degrees."
+}

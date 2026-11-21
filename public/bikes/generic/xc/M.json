@@ -1,0 +1,52 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "XC",
+  "year": null,
+  "size": "M",
+  "category": "xc",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike with plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 610,
+        "reach": 450,
+        "headAngle": 68,
+        "seatAngle": 75.5,
+        "headTubeLength": 100,
+        "seatTubeLength": 430,
+        "chainstayLength": 430,
+        "bbDrop": 50
+      },
+      "fork": {
+        "axleToCrown": 515,
+        "offset": 44,
+        "lowerHeadsetStack": 0
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 58
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 58
+        }
+      },
+      "published": {
+        "wheelbase": 1148,
+        "trail": 99,
+        "bbHeight": 317,
+        "effectiveTopTube": 608,
+        "frontCentre": 721
+      }
+    }
+  ]
+}

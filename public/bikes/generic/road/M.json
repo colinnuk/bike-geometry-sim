@@ -1,0 +1,52 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Road",
+  "year": null,
+  "size": "M",
+  "category": "road",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike with plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 560,
+        "reach": 385,
+        "headAngle": 73,
+        "seatAngle": 73.5,
+        "headTubeLength": 150,
+        "seatTubeLength": 520,
+        "chainstayLength": 410,
+        "bbDrop": 70
+      },
+      "fork": {
+        "axleToCrown": 370,
+        "offset": 45,
+        "lowerHeadsetStack": 0
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 28
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 28
+        }
+      },
+      "published": {
+        "wheelbase": 984,
+        "trail": 54,
+        "bbHeight": 267,
+        "effectiveTopTube": 551,
+        "frontCentre": 581
+      }
+    }
+  ]
+}

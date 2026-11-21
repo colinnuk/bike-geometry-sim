@@ -1,0 +1,52 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Gravel",
+  "year": null,
+  "size": "M",
+  "category": "gravel",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike with plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 585,
+        "reach": 385,
+        "headAngle": 71,
+        "seatAngle": 73.5,
+        "headTubeLength": 150,
+        "seatTubeLength": 520,
+        "chainstayLength": 425,
+        "bbDrop": 72
+      },
+      "fork": {
+        "axleToCrown": 395,
+        "offset": 50,
+        "lowerHeadsetStack": 0
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 40
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 40
+        }
+      },
+      "published": {
+        "wheelbase": 1029,
+        "trail": 63,
+        "bbHeight": 273,
+        "effectiveTopTube": 558,
+        "frontCentre": 611
+      }
+    }
+  ]
+}

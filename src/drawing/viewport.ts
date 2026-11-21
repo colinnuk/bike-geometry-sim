@@ -1,0 +1,132 @@
+/**
+ * Pure viewport maths: fit the bike's bounding box to a canvas and keep the
+ * scale stable while the rider edits.
+ *
+ * World coordinates are the solver's ground-stance frame (mm, y up). Screen
+ * coordinates are CSS pixels (y down). The device pixel ratio is applied
+ * separately as the backing-store transform.
+ */
+
+import type { BikePoints, Point } from '../geometry/solve'
+
+export interface Bounds {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+}
+
+export interface CanvasSize {
+  /** CSS pixels. */
+  width: number
+  /** CSS pixels. */
+  height: number
+  dpr: number
+}
+
+export interface FitOptions {
+  /** CSS pixels of space kept around the bike. */
+  padding: number
+}
+
+export interface Viewport {
+  cssWidth: number
+  cssHeight: number
+  dpr: number
+  /** CSS pixels per mm. */
+  scale: number
+  /** Screen x of world x = 0. */
+  offsetX: number
+  /** Screen y of world y = 0 (the ground). */
+  offsetY: number
+}
+
+export interface ViewState {
+  viewport: Viewport
+  fitKey: unknown
+}
+
+export function toScreen(viewport: Viewport, p: Point): Point {
+  return { x: viewport.offsetX + p.x * viewport.scale, y: viewport.offsetY - p.y * viewport.scale }
+}
+
+/** Both tyres, the head tube top, the seat tube top and the ground. */
+export function bikeBounds(points: BikePoints): Bounds {
+  const { rearAxle, frontAxle, rearRadius, frontRadius } = points
+  const xs = [
+    rearAxle.x - rearRadius,
+    rearAxle.x + rearRadius,
+    frontAxle.x - frontRadius,
+    frontAxle.x + frontRadius,
+    points.headTubeTop.x,
+    points.seatTubeTop.x,
+  ]
+  const ys = [
+    0,
+    rearAxle.y + rearRadius,
+    frontAxle.y + frontRadius,
+    points.headTubeTop.y,
+    points.seatTubeTop.y,
+  ]
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  }
+}
+
+function centred(bounds: Bounds, canvas: CanvasSize, scale: number): Viewport {
+  const midX = (bounds.minX + bounds.maxX) / 2
+  const midY = (bounds.minY + bounds.maxY) / 2
+  return {
+    cssWidth: canvas.width,
+    cssHeight: canvas.height,
+    dpr: canvas.dpr,
+    scale,
+    offsetX: canvas.width / 2 - midX * scale,
+    offsetY: canvas.height / 2 + midY * scale,
+  }
+}
+
+/** The largest scale that fits `bounds` inside the canvas with padding, centred. */
+export function fitViewport(bounds: Bounds, canvas: CanvasSize, opts: FitOptions): Viewport {
+  const w = Math.max(bounds.maxX - bounds.minX, 1)
+  const h = Math.max(bounds.maxY - bounds.minY, 1)
+  const availW = Math.max(canvas.width - 2 * opts.padding, 1)
+  const availH = Math.max(canvas.height - 2 * opts.padding, 1)
+  return centred(bounds, canvas, Math.min(availW / w, availH / h))
+}
+
+function overflows(bounds: Bounds, canvas: CanvasSize, scale: number, margin: number): boolean {
+  return (
+    (bounds.maxX - bounds.minX) * scale > canvas.width - 2 * margin ||
+    (bounds.maxY - bounds.minY) * scale > canvas.height - 2 * margin
+  )
+}
+
+/**
+ * Fixed-scale policy. The scale is set on the first fit and kept while the
+ * geometry changes, so a longer bike looks longer. It refits when the canvas
+ * size or `fitKey` changes, or when the bike would come within half the
+ * padding of the canvas edge.
+ */
+export function updateViewport(
+  prev: ViewState | null,
+  bounds: Bounds,
+  canvas: CanvasSize,
+  fitKey: unknown,
+  opts: FitOptions,
+): ViewState {
+  const keep =
+    prev !== null &&
+    prev.fitKey === fitKey &&
+    prev.viewport.cssWidth === canvas.width &&
+    prev.viewport.cssHeight === canvas.height &&
+    prev.viewport.dpr === canvas.dpr &&
+    !overflows(bounds, canvas, prev.viewport.scale, opts.padding / 2)
+  const viewport = keep
+    ? centred(bounds, canvas, prev.viewport.scale)
+    : fitViewport(bounds, canvas, opts)
+  return { viewport, fitKey }
+}
