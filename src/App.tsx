@@ -1,3 +1,9 @@
+import DerivedPanel from './components/DerivedPanel'
+import { GENERIC_TRAIL } from './geometry/genericTrail'
+import { solve } from './geometry/solve'
+
+const result = solve(GENERIC_TRAIL)
+
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
@@ -7,6 +13,13 @@ export default function App() {
       >
         <h1 className="text-lg font-semibold">Bike Geometry Sim</h1>
         <p className="text-sm text-slate-500">Geometry controls will appear here.</p>
+        {result.ok ? (
+          <DerivedPanel derived={result.derived} />
+        ) : (
+          <p role="alert" className="text-sm text-red-600">
+            {result.error.message}
+          </p>
+        )}
       </aside>
       <main className="flex min-h-[50vh] flex-1 md:min-h-0">
         <section
