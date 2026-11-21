@@ -22,6 +22,8 @@ jobs:
         run: pnpm lint
       - name: Format
         run: pnpm format:check
+      - name: Schema drift check
+        run: pnpm schema:check
       - name: Test
         run: pnpm test
       - name: Build
