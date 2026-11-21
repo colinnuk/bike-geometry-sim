@@ -1,0 +1,119 @@
+import { GENERIC_TRAIL } from '../geometry/genericTrail'
+import { solve, type BikePoints, type Geometry } from '../geometry/solve'
+import { bikeBounds, fitViewport, toScreen, updateViewport, type Bounds } from './viewport'
+
+function pointsFor(geometry: Geometry): BikePoints {
+  const result = solve(geometry)
+  if (!result.ok) throw new Error(result.error.message)
+  return result.points
+}
+
+function screenBox(bounds: Bounds, viewport: ReturnType<typeof fitViewport>) {
+  const a = toScreen(viewport, { x: bounds.minX, y: bounds.minY })
+  const b = toScreen(viewport, { x: bounds.maxX, y: bounds.maxY })
+  return { left: a.x, right: b.x, top: b.y, bottom: a.y }
+}
+
+describe('bikeBounds', () => {
+  it('covers both tyres, the seat tube top and the ground', () => {
+    const points = pointsFor(GENERIC_TRAIL)
+    const bounds = bikeBounds(points)
+
+    expect(bounds.minX).toBeCloseTo(points.rearAxle.x - points.rearRadius)
+    expect(bounds.maxX).toBeCloseTo(points.frontAxle.x + points.frontRadius)
+    expect(bounds.minY).toBe(0)
+    expect(bounds.maxY).toBeGreaterThanOrEqual(points.seatTubeTop.y)
+    expect(bounds.maxY).toBeGreaterThanOrEqual(points.headTubeTop.y)
+    expect(bounds.maxY).toBeGreaterThanOrEqual(2 * points.frontRadius)
+  })
+})
+
+describe('fitViewport', () => {
+  const bounds: Bounds = { minX: -500, maxX: 1500, minY: 0, maxY: 1000 }
+
+  it('fits a wide box to the width, inside the padding, and centres it', () => {
+    const viewport = fitViewport(bounds, { width: 1000, height: 800, dpr: 1 }, { padding: 50 })
+    const box = screenBox(bounds, viewport)
+
+    // 2000 mm wide into 900 px → 0.45 px/mm; 1000 mm tall → 450 px.
+    expect(viewport.scale).toBeCloseTo(0.45)
+    expect(box.left).toBeCloseTo(50)
+    expect(box.right).toBeCloseTo(950)
+    expect(box.top).toBeCloseTo(175)
+    expect(box.bottom).toBeCloseTo(625)
+  })
+
+  it('fits a tall canvas to the height when that is the tighter side', () => {
+    const viewport = fitViewport(bounds, { width: 1000, height: 300, dpr: 1 }, { padding: 25 })
+    const box = screenBox(bounds, viewport)
+
+    expect(viewport.scale).toBeCloseTo(0.25)
+    expect(box.top).toBeCloseTo(25)
+    expect(box.bottom).toBeCloseTo(275)
+    expect(box.left).toBeCloseTo(250)
+    expect(box.right).toBeCloseTo(750)
+  })
+
+  it('carries the device pixel ratio for the backing store, in CSS pixels', () => {
+    const at1 = fitViewport(bounds, { width: 1000, height: 800, dpr: 1 }, { padding: 50 })
+    const at2 = fitViewport(bounds, { width: 1000, height: 800, dpr: 2 }, { padding: 50 })
+
+    expect(at2.dpr).toBe(2)
+    expect(at2.cssWidth).toBe(1000)
+    expect(at2.cssHeight).toBe(800)
+    expect(at2.scale).toBeCloseTo(at1.scale)
+  })
+})
+
+describe('updateViewport (fixed-scale policy)', () => {
+  const canvas = { width: 1000, height: 600, dpr: 1 }
+  const opts = { padding: 40 }
+  const base = pointsFor(GENERIC_TRAIL)
+
+  function withReach(reach: number, chainstayLength = GENERIC_TRAIL.frame.chainstayLength) {
+    return pointsFor({
+      ...GENERIC_TRAIL,
+      frame: { ...GENERIC_TRAIL.frame, reach, chainstayLength },
+    })
+  }
+
+  it('fits on first use', () => {
+    const state = updateViewport(null, bikeBounds(base), canvas, 'trail', opts)
+
+    expect(state.viewport.scale).toBeCloseTo(fitViewport(bikeBounds(base), canvas, opts).scale)
+  })
+
+  it('keeps the scale for a small geometry change, so the bike looks bigger', () => {
+    const first = updateViewport(null, bikeBounds(base), canvas, 'trail', opts)
+    const next = updateViewport(first, bikeBounds(withReach(480)), canvas, 'trail', opts)
+
+    expect(next.viewport.scale).toBe(first.viewport.scale)
+  })
+
+  it('refits when the change would overflow the canvas', () => {
+    const first = updateViewport(null, bikeBounds(base), canvas, 'trail', opts)
+    const huge = bikeBounds(withReach(600, 500))
+    const next = updateViewport(first, huge, canvas, 'trail', opts)
+
+    expect(next.viewport.scale).toBeLessThan(first.viewport.scale)
+    const box = screenBox(huge, next.viewport)
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(canvas.width)
+  })
+
+  it('refits when the fit key changes', () => {
+    const first = updateViewport(null, bikeBounds(base), canvas, 'trail', opts)
+    const shorter = withReach(400)
+    const next = updateViewport(first, bikeBounds(shorter), canvas, 'xc', opts)
+
+    expect(next.viewport.scale).toBeGreaterThan(first.viewport.scale)
+  })
+
+  it('refits when the canvas is resized', () => {
+    const first = updateViewport(null, bikeBounds(base), canvas, 'trail', opts)
+    const bigger = { width: 2000, height: 1200, dpr: 1 }
+    const next = updateViewport(first, bikeBounds(base), bigger, 'trail', opts)
+
+    expect(next.viewport.scale).toBeCloseTo(first.viewport.scale * 2, 1)
+  })
+})

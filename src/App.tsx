@@ -1,3 +1,4 @@
+import BikeCanvas from './components/BikeCanvas'
 import DerivedPanel from './components/DerivedPanel'
 import { GENERIC_TRAIL } from './geometry/genericTrail'
 import { solve } from './geometry/solve'
@@ -22,11 +23,8 @@ export default function App() {
         )}
       </aside>
       <main className="flex min-h-[50vh] flex-1 md:min-h-0">
-        <section
-          aria-label="Bike drawing"
-          className="flex flex-1 items-center justify-center p-4 text-sm text-slate-400"
-        >
-          The bike drawing will appear here.
+        <section aria-label="Bike drawing" className="flex flex-1 p-4">
+          {result.ok && <BikeCanvas points={result.points} />}
         </section>
       </main>
     </div>
