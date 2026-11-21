@@ -1,4 +1,4 @@
-import { GENERIC_TRAIL } from '../geometry/genericTrail'
+import { GENERIC_TRAIL } from '../test/genericTrail'
 import { solve, type BikePoints, type Point } from '../geometry/solve'
 import { draw } from './draw'
 import { bikeBounds, fitViewport, toScreen } from './viewport'

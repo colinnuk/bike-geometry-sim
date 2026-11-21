@@ -1,6 +1,41 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
+import { recordingContext } from './test/recordingContext'
+
+beforeEach(() => {
+  stubLibrary()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+/** Renders the app and waits for the initial library bike to load. */
+async function renderApp() {
+  render(<App />)
+  await screen.findByRole('slider', { name: 'Stack' })
+}
+
+function picker(name: 'Brand' | 'Model' | 'Size' | 'Configuration') {
+  return screen.getByRole('combobox', { name })
+}
+
+function optionLabels(select: HTMLElement) {
+  return within(select)
+    .getAllByRole('option')
+    .map((o) => o.textContent)
+}
+
+function inputValue(name: string) {
+  return Number((screen.getByRole('spinbutton', { name }) as HTMLInputElement).value)
+}
+
+async function waitForInput(name: string, value: number) {
+  await vi.waitFor(() => expect(inputValue(name)).toBe(value))
+}
 
 function derivedValue(label: string) {
   const panel = screen.getByRole('region', { name: /derived geometry/i })
@@ -8,8 +43,8 @@ function derivedValue(label: string) {
 }
 
 describe('Derived panel', () => {
-  it('shows the generic trail bike derived values with units', () => {
-    render(<App />)
+  it('shows the generic trail bike derived values with units', async () => {
+    await renderApp()
 
     // Hand-checked for stack 625, reach 470, HA 64.5, SA 77, HT 110, CS 435,
     // drop 30, A-C 571, offset 44, 29 × 61 mm tyres.
@@ -22,8 +57,8 @@ describe('Derived panel', () => {
     expect(derivedValue('Seat angle')).toHaveTextContent('77.0°')
   })
 
-  it('hides effective angles when the bike is barely pitched', () => {
-    render(<App />)
+  it('hides effective angles when the bike is barely pitched', async () => {
+    await renderApp()
 
     expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
     expect(derivedValue('Seat angle')).not.toHaveTextContent(/effective/i)
@@ -52,23 +87,23 @@ describe('Editable inputs', () => {
 
   it.each(inputs)(
     'has a %s slider and number field holding the trail bike value',
-    (name, value) => {
-      render(<App />)
+    async (name, value) => {
+      await renderApp()
 
       expect(screen.getByRole('slider', { name })).toHaveValue(value)
       expect(screen.getByRole('spinbutton', { name })).toHaveValue(Number(value))
     },
   )
 
-  it('has a rim select for each wheel', () => {
-    render(<App />)
+  it('has a rim select for each wheel', async () => {
+    await renderApp()
 
     expect(screen.getByRole('combobox', { name: 'Front rim' })).toHaveValue('29')
     expect(screen.getByRole('combobox', { name: 'Rear rim' })).toHaveValue('29')
   })
 
-  it('slackening the head angle with the slider lengthens trail and wheelbase live', () => {
-    render(<App />)
+  it('slackening the head angle with the slider lengthens trail and wheelbase live', async () => {
+    await renderApp()
     const trail = mmValue('Trail')
     const wheelbase = mmValue('Wheelbase')
 
@@ -84,7 +119,7 @@ describe('Editable inputs', () => {
 
   it('steepening the head angle with the number field shortens trail and wheelbase', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    await renderApp()
     const trail = mmValue('Trail')
     const wheelbase = mmValue('Wheelbase')
     const field = screen.getByRole('spinbutton', { name: 'Head angle' })
@@ -99,7 +134,7 @@ describe('Editable inputs', () => {
 
   it('clamps typed values to the field range and step', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    await renderApp()
     const headAngle = screen.getByRole('spinbutton', { name: 'Head angle' })
     const chainstay = screen.getByRole('spinbutton', { name: 'Chainstay' })
 
@@ -117,7 +152,7 @@ describe('Editable inputs', () => {
 
   it('rounds head angle to 0.1° steps', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    await renderApp()
     const headAngle = screen.getByRole('spinbutton', { name: 'Head angle' })
 
     await user.clear(headAngle)
@@ -128,7 +163,7 @@ describe('Editable inputs', () => {
 
   it('reverts an emptied number field to the current value', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    await renderApp()
     const reach = screen.getByRole('spinbutton', { name: 'Reach' })
 
     await user.clear(reach)
@@ -139,7 +174,7 @@ describe('Editable inputs', () => {
 
   it('a 27.5" rear wheel (mullet) slackens the effective head angle', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    await renderApp()
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Rear rim' }), '27.5')
 
@@ -149,18 +184,225 @@ describe('Editable inputs', () => {
 })
 
 describe('App shell', () => {
-  it('renders a controls sidebar and a canvas region', () => {
-    render(<App />)
+  it('renders a controls sidebar and a canvas region', async () => {
+    await renderApp()
 
     expect(screen.getByRole('complementary', { name: /bike controls/i })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: /bike drawing/i })).toBeInTheDocument()
   })
 
-  it('shows the app title', () => {
-    render(<App />)
+  it('shows the app title', async () => {
+    await renderApp()
 
     expect(
       screen.getByRole('heading', { level: 1, name: /bike geometry sim/i }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Library picker', () => {
+  it('opens on Generic → Trail → M in its default configuration', async () => {
+    const fetchMock = stubLibrary()
+    await renderApp()
+
+    expect(fetchMock).toHaveBeenCalledWith('/bikes/index.json')
+    expect(fetchMock).toHaveBeenCalledWith('/bikes/generic/trail/M.json')
+    expect(picker('Brand')).toHaveValue('Generic')
+    expect(screen.getByRole('option', { name: 'Trail', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'M', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Standard', selected: true })).toBeInTheDocument()
+  })
+
+  it('offers only the chosen brand’s models and the chosen model’s sizes', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    expect(optionLabels(picker('Brand'))).toEqual(['Acme', 'Generic'])
+    expect(optionLabels(picker('Model'))).toEqual(['Trail', 'XC'])
+    expect(optionLabels(picker('Size'))).toEqual(['M'])
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+
+    await waitForInput('Reach', 430)
+    expect(optionLabels(picker('Model'))).toEqual(['Ridge 2025'])
+    expect(optionLabels(picker('Size'))).toEqual(['S', 'L'])
+    expect(optionLabels(picker('Configuration'))).toEqual(['High', 'Low'])
+  })
+
+  it('choosing a brand loads its first model and size in the default configuration', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+
+    await waitForInput('Reach', 430)
+    expect(screen.getByRole('option', { name: 'S', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Low', selected: true })).toBeInTheDocument()
+    expect(inputValue('Head angle')).toBe(64)
+    expect(inputValue('BB drop')).toBe(35)
+  })
+
+  it('choosing a model, size and configuration loads that bike’s values', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
+    expect(inputValue('Head angle')).toBe(67)
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    await user.selectOptions(picker('Size'), 'L')
+    await waitForInput('Reach', 495)
+
+    await user.selectOptions(picker('Configuration'), 'High')
+    expect(inputValue('Reach')).toBe(500)
+    expect(inputValue('Head angle')).toBe(64.5)
+    expect(inputValue('BB drop')).toBe(28)
+  })
+
+  it('updates the derived panel for the chosen bike', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const wheelbase = mmValue('Wheelbase')
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    await user.selectOptions(picker('Size'), 'L')
+    await waitForInput('Reach', 495)
+
+    expect(mmValue('Wheelbase')).toBeGreaterThan(wheelbase)
+  })
+})
+
+describe('Working copy', () => {
+  it('shows "Modified" after an edit, and reset restores the library values', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /reset to selected/i })).toBeDisabled()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '500' } })
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(derivedValue('Wheelbase')).not.toHaveTextContent('1237 mm')
+
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+
+    expect(inputValue('Reach')).toBe(470)
+    expect(derivedValue('Wheelbase')).toHaveTextContent('1237 mm')
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('editing a value back to the library value clears "Modified"', async () => {
+    await renderApp()
+    const slider = screen.getByRole('slider', { name: 'Reach' })
+
+    fireEvent.change(slider, { target: { value: '500' } })
+    fireEvent.change(slider, { target: { value: '470' } })
+
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('choosing a configuration replaces the edited working copy', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '460' } })
+    await user.selectOptions(picker('Configuration'), 'High')
+
+    expect(inputValue('Head angle')).toBe(64.5)
+    expect(inputValue('Reach')).toBe(430)
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+})
+
+describe('Load errors', () => {
+  it('shows a validation error and keeps the last bike when a file is invalid', async () => {
+    stubLibrary({
+      ...LIBRARY,
+      'generic/xc/M.json': { ...(LIBRARY['generic/xc/M.json'] as object), schemaVersion: 2 },
+    })
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'XC')
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/generic\/xc\/M\.json/)
+    expect(alert).toHaveTextContent(/schemaVersion/)
+    expect(inputValue('Reach')).toBe(470)
+    expect(screen.getByRole('option', { name: 'Trail', selected: true })).toBeInTheDocument()
+
+    // Still usable: another bike loads and clears the message.
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows a load error when a bike file cannot be fetched', async () => {
+    stubLibrary({ ...LIBRARY, 'generic/xc/M.json': NETWORK_ERROR })
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'XC')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t load/i)
+    expect(inputValue('Reach')).toBe(470)
+  })
+
+  it('shows a load error when the library index is missing', async () => {
+    stubLibrary({})
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/index\.json.*404/i)
+  })
+})
+
+describe('Drawing', () => {
+  let ctx: ReturnType<typeof recordingContext>
+  let resize: (width: number, height: number) => void
+
+  beforeEach(() => {
+    ctx = recordingContext()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: ResizeObserverCallback) {
+          resize = (width, height) =>
+            this.callback(
+              [{ contentRect: { width, height } } as ResizeObserverEntry],
+              this as unknown as ResizeObserver,
+            )
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx.context as never)
+  })
+
+  /** Last drawn tyre radius on screen: a fixed radius in mm times the scale. */
+  function drawnTyreRadius() {
+    return ctx.strokedArcs().at(-1)?.radius ?? NaN
+  }
+
+  it('refits when another bike is selected, but not for a small edit', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '480' } })
+    expect(drawnTyreRadius()).toBe(initial)
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    await user.selectOptions(picker('Size'), 'L')
+    await waitForInput('Reach', 495)
+    // The L is longer than the edited trail bike, so a fresh fit draws it smaller.
+    expect(drawnTyreRadius()).toBeLessThan(initial)
   })
 })

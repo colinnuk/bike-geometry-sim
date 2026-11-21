@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { GENERIC_TRAIL } from '../geometry/genericTrail'
+import { GENERIC_TRAIL } from '../test/genericTrail'
 import { solve, type BikePoints, type Geometry } from '../geometry/solve'
 import { recordingContext } from '../test/recordingContext'
 import BikeCanvas from './BikeCanvas'

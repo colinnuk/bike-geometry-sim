@@ -1,4 +1,3 @@
-import { useReducer } from 'react'
 import {
   solve,
   type BikePoints,
@@ -52,8 +51,4 @@ export function workingCopyReducer(
       })
     }
   }
-}
-
-export function useWorkingCopy(initial: Geometry) {
-  return useReducer(workingCopyReducer, initial, initWorkingCopy)
 }

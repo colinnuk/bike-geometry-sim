@@ -1,6 +1,6 @@
-import type { Geometry } from './solve'
+import type { Geometry } from '../geometry/solve'
 
-/** Generic trail bike (size M) used until the library is wired in. */
+/** Generic trail bike (size M) (test fixture; matches the seed library file). */
 export const GENERIC_TRAIL: Geometry = {
   frame: {
     stack: 625,

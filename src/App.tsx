@@ -1,11 +1,20 @@
+import { useCallback } from 'react'
+import { isModified, useAppState } from './app/appState'
 import BikeCanvas from './components/BikeCanvas'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
-import { useWorkingCopy } from './editing/workingCopy'
-import { GENERIC_TRAIL } from './geometry/genericTrail'
+import LibraryPicker from './components/LibraryPicker'
+import type { WorkingCopyAction } from './editing/workingCopy'
 
 export default function App() {
-  const [{ geometry, lastValid, error }, dispatch] = useWorkingCopy(GENERIC_TRAIL)
+  const { state, dispatch, select } = useAppState()
+  const { index, selection, bike, configurationId, workingCopy, loadError } = state
+  const modified = isModified(state)
+  const edit = useCallback(
+    (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
+    [dispatch],
+  )
+  const lastValid = workingCopy?.lastValid ?? null
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
@@ -14,12 +23,61 @@ export default function App() {
         className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-80 md:overflow-y-auto md:border-r md:border-b-0"
       >
         <h1 className="text-lg font-semibold">Bike Geometry Sim</h1>
-        {lastValid && <DerivedPanel derived={lastValid.derived} />}
-        <GeometryControls geometry={geometry} error={error} dispatch={dispatch} />
+        {loadError && (
+          <p
+            role="alert"
+            className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
+          >
+            {loadError}
+          </p>
+        )}
+        {index && selection && bike && configurationId && (
+          <LibraryPicker
+            index={index}
+            selection={selection}
+            bike={bike}
+            configurationId={configurationId}
+            onSelect={select}
+            onSelectConfiguration={(id) => dispatch({ type: 'selectConfiguration', id })}
+          />
+        )}
+        {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
+        {workingCopy && (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              {modified ? (
+                <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  Modified
+                </span>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'reset' })}
+                disabled={!modified}
+                className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
+              >
+                Reset to selected
+              </button>
+            </div>
+            {lastValid && <DerivedPanel derived={lastValid.derived} />}
+            <GeometryControls
+              geometry={workingCopy.geometry}
+              error={workingCopy.error}
+              dispatch={edit}
+            />
+          </>
+        )}
       </aside>
       <main className="flex min-h-[50vh] flex-1 md:min-h-0">
         <section aria-label="Bike drawing" className="flex flex-1 p-4">
-          {lastValid && <BikeCanvas points={lastValid.points} />}
+          {lastValid && (
+            <BikeCanvas
+              points={lastValid.points}
+              fitKey={`${selection?.path}#${configurationId}`}
+            />
+          )}
         </section>
       </main>
     </div>
