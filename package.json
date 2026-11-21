@@ -5,7 +5,9 @@
   "type": "module",
   "packageManager": "pnpm@10.34.9",
   "scripts": {
+    "predev": "pnpm library:build",
     "dev": "vite",
+    "prebuild": "pnpm library:build",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
@@ -15,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "schema:emit": "node scripts/schema.ts emit",
-    "schema:check": "node scripts/schema.ts check"
+    "schema:check": "node scripts/schema.ts check",
+    "library:build": "node scripts/library.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

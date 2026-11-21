@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { parseBikeFile } from '../library/bikeSchema'
+import { TOLERANCES } from '../library/crossCheck'
 import { solve, type Geometry } from './solve'
 
 const deg = (d: number) => (d * Math.PI) / 180
@@ -203,5 +207,28 @@ describe('solve: errors', () => {
   it('never throws on malformed input', () => {
     expect(() => solve({} as Geometry)).not.toThrow()
     expect(solve({} as Geometry).ok).toBe(false)
+  })
+})
+
+describe('solve: seed library', () => {
+  const root = resolve(import.meta.dirname, '../../public/bikes')
+  const seeds = ['xc', 'trail', 'enduro', 'road', 'gravel'].map((model) => {
+    const path = `generic/${model}/M.json`
+    const parsed = parseBikeFile(JSON.parse(readFileSync(join(root, path), 'utf8')))
+    if (!parsed.ok) throw new Error(`${path}: ${parsed.errors.join('; ')}`)
+    return [path, parsed.bike] as const
+  })
+
+  it.each(seeds)('%s: published values agree with the solver within tolerance', (_, bike) => {
+    for (const config of bike.configurations) {
+      const { derived } = solveOk(config)
+      const published = config.published ?? {}
+      expect(Object.keys(published).length).toBeGreaterThan(0)
+      for (const [field, value] of Object.entries(published)) {
+        expect(Math.abs(value - derived[field as keyof typeof published])).toBeLessThanOrEqual(
+          TOLERANCES.length,
+        )
+      }
+    }
   })
 })

@@ -26,5 +26,7 @@ jobs:
         run: pnpm schema:check
       - name: Test
         run: pnpm test
+      - name: Library validate
+        run: pnpm library:build
       - name: Build
         run: pnpm build

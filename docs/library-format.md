@@ -16,7 +16,38 @@ The bike library is a folder of static JSON files, one file per size of one bike
 public/bikes/<brand>/<model-year>/<size>.json
 ```
 
-For example `public/bikes/generic/trail/M.json` or `public/bikes/acme/ridgeline-2025/L.json`. Use lowercase, hyphenated folder names. Leave the year off the folder name when `year` is `null`.
+For example `public/bikes/generic/trail/M.json` or `public/bikes/acme/ridgeline-2025/L.json`. Use lowercase, hyphenated folder names. Leave the year off the folder name when `year` is `null`. All sizes of one model-year live in the same folder.
+
+## Library build and index
+
+`pnpm library:build` scans `public/bikes`, validates every size file against the schema, solves every configuration and writes `public/bikes/index.json` (served at `/bikes/index.json`). It runs automatically before `pnpm dev` and `pnpm build`, and as a CI step.
+
+- **Fails** (exit 1, no index written) on: a file that isn't valid JSON or fails the schema, a file outside the `<brand>/<model-year>/<size>.json` layout, a duplicate brand/model/year/size, or a configuration the solver rejects (e.g. a chainstay shorter than the BB drop).
+- **Warns** (carries on) when a `published` value is outside the tolerance (see below).
+
+The index is **generated, not committed**: `public/bikes/index.json` is gitignored and rebuilt on every dev start, build and CI run, so it can't go stale. Its shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "brands": [
+    {
+      "name": "Generic",
+      "models": [
+        {
+          "name": "Trail",
+          "year": null,
+          "folder": "generic/trail",
+          "category": "trail",
+          "sizes": [{ "size": "M", "path": "generic/trail/M.json" }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+`folder` and `path` are relative to `/bikes/`. Brands and models are sorted by name (then year); sizes run XXS → XXL, with other names after in natural order.
 
 ## Units
 
@@ -55,7 +86,7 @@ For example `public/bikes/generic/trail/M.json` or `public/bikes/acme/ridgeline-
         "front": { "rim": "29", "tyreWidth": 61 },
         "rear": { "rim": "29", "tyreWidth": 61 }
       },
-      "published": { "wheelbase": 1230, "trail": 125 }
+      "published": { "wheelbase": 1237, "trail": 129 }
     }
   ]
 }
@@ -79,6 +110,6 @@ Each file has one or more `configurations`. A flip-chip position, a mullet setup
 
 ## The `published` block
 
-An optional per-configuration block of numbers the manufacturer quotes: `wheelbase`, `trail`, `bbHeight`, `effectiveTopTube`, `frontCentre`. Every field is optional. The app doesn't display them; the library build solves each configuration and **warns** when a published value differs from the solver by more than ±5 mm (lengths) or ±0.2° (angles). A warning usually means a typo, a different measuring convention (check BB drop and `lowerHeadsetStack`), or tyre-size approximation.
+An optional per-configuration block of numbers the manufacturer quotes: `wheelbase`, `trail`, `bbHeight`, `effectiveTopTube`, `frontCentre`. Every field is optional. The app doesn't display them; the library build solves each configuration and **warns** when a published value differs from the solver by more than ±5 mm (lengths) or ±0.2° (angles). The tolerances live in `TOLERANCES` in `src/library/crossCheck.ts`. A warning usually means a typo, a different measuring convention (check BB drop and `lowerHeadsetStack`), or tyre-size approximation.
 
 All derived values are measured with the bike standing on flat ground on both tyres, except effective top tube, which is `reach + stack / tan(seatAngle)` in the nominal frame, as manufacturers quote it.

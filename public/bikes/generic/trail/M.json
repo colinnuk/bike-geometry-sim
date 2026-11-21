@@ -1,0 +1,52 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Trail",
+  "year": null,
+  "size": "M",
+  "category": "trail",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike with plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 625,
+        "reach": 470,
+        "headAngle": 64.5,
+        "seatAngle": 77,
+        "headTubeLength": 110,
+        "seatTubeLength": 430,
+        "chainstayLength": 435,
+        "bbDrop": 30
+      },
+      "fork": {
+        "axleToCrown": 571,
+        "offset": 44,
+        "lowerHeadsetStack": 0
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 61
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 61
+        }
+      },
+      "published": {
+        "wheelbase": 1237,
+        "trail": 129,
+        "bbHeight": 342,
+        "effectiveTopTube": 614,
+        "frontCentre": 803
+      }
+    }
+  ]
+}
