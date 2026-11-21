@@ -72,12 +72,8 @@ export default function App() {
       </aside>
       <main className="flex min-h-[50vh] flex-1 md:min-h-0">
         <section aria-label="Bike drawing" className="flex flex-1 p-4">
-          {lastValid && (
-            <BikeCanvas
-              points={lastValid.points}
-              fitKey={`${selection?.path}#${configurationId}`}
-            />
-          )}
+          {/* Refit per size file only: configurations keep the scale so they can be compared. */}
+          {lastValid && <BikeCanvas points={lastValid.points} fitKey={selection?.path} />}
         </section>
       </main>
     </div>

@@ -405,4 +405,16 @@ describe('Drawing', () => {
     // The L is longer than the edited trail bike, so a fresh fit draws it smaller.
     expect(drawnTyreRadius()).toBeLessThan(initial)
   })
+
+  it('keeps the scale when switching configuration, so configurations can be compared', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+
+    await user.selectOptions(picker('Configuration'), 'High')
+    expect(drawnTyreRadius()).toBe(initial)
+  })
 })
