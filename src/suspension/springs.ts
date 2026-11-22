@@ -188,6 +188,16 @@ export function pistonArea(spring: AirSpring): number {
   return Math.PI * (spring.pistonDiameter / 2) ** 2
 }
 
+/**
+ * The travel (mm) that squeezes the positive chamber to nothing with every
+ * spacer fitted: the stroke or fork travel must stay short of it.
+ */
+export function airTravelLimit(spring: AirSpring): number {
+  return (
+    spring.positiveLength - (spring.maxSpacers * spring.spacerVolume * 1000) / pistonArea(spring)
+  )
+}
+
 /** Positive chamber volume (mm³) at top-out, less the fitted spacers. */
 function positiveVolume(spring: AirSpring, spacers = spring.spacers): number {
   return pistonArea(spring) * spring.positiveLength - spacers * spring.spacerVolume * 1000

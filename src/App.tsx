@@ -29,7 +29,7 @@ import ShockPanel from './components/ShockPanel'
 import SpringsPanel from './components/SpringsPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
-import { chipOverlays, type WorkingCopyAction } from './editing/workingCopy'
+import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
 
 export default function App() {
@@ -194,6 +194,7 @@ export default function App() {
             <ChipControls
               chips={workingCopy.suspension?.chips ?? []}
               selection={workingCopy.chips}
+              locked={chipsLocked(workingCopy)}
               onChange={(chip, position) => dispatch({ type: 'setChip', chip, position })}
             />
             <SagPanel

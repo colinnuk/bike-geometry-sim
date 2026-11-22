@@ -19,7 +19,7 @@ import {
   type ChipSelection,
   type Sweep,
 } from '../suspension/kinematics'
-import type { SpringSpec } from '../suspension/springs'
+import { airTravelLimit, type SpringSpec } from '../suspension/springs'
 import {
   clampToConfig,
   clampToField,
@@ -46,8 +46,8 @@ export interface WorkingCopyState {
   sweep: Sweep | null
   /** Sweeps memoised per chip combination of `suspension`; dropped when it changes. */
   sweeps: ReadonlyMap<string, Sweep | null>
-  /** The most recent successful solve, kept while the geometry is invalid. */
-  lastValid: { points: BikePoints; derived: Derived } | null
+  /** The most recent successful solve and its geometry, kept while the geometry is invalid. */
+  lastValid: { geometry: Geometry; points: BikePoints; derived: Derived } | null
   /** The current solve error, if the geometry is invalid. */
   error: SolveError | null
   /**
@@ -108,7 +108,7 @@ function withGeometry(state: WorkingCopyState, geometry: Geometry): WorkingCopyS
     ? {
         ...state,
         geometry,
-        lastValid: { points: result.points, derived: result.derived },
+        lastValid: { geometry, points: result.points, derived: result.derived },
         error: null,
       }
     : { ...state, geometry, error: result.error }
@@ -178,16 +178,27 @@ function describeCause(state: WorkingCopyState, cause: LinkageCause): string {
 }
 
 /**
+ * Whether the chips are locked: a pivot or shock edit has broken the linkage,
+ * so a chip change couldn't be swept or blamed until that edit is fixed.
+ */
+export function chipsLocked(state: WorkingCopyState): boolean {
+  const kind = state.linkageError?.cause?.kind
+  return kind === 'point' || kind === 'shock'
+}
+
+/**
  * Activates `chips` (resolved against the linkage, so a position that no longer
  * exists falls back to its chip's default), sweeping that combination unless
  * it's already in `state.sweeps`. When the active combination doesn't sweep,
  * the last valid linkage, sweep and overlays stay, and the error blames `cause`.
+ * Ignored while the chips are locked.
  */
 export function withChipSelection(
   state: WorkingCopyState,
   chips: ChipSelection,
   cause?: LinkageCause,
 ): WorkingCopyState {
+  if (chipsLocked(state)) return state
   // While the linkage is broken, `sweeps` holds the last valid overlays, not this linkage's memo.
   return activate(state, chips, state.linkageError ? new Map() : state.sweeps, cause)
 }
@@ -345,7 +356,14 @@ export function workingCopyReducer(
     case 'setShock': {
       const { suspension } = state
       if (!suspension || !Number.isFinite(action.value)) return state
-      const value = clampToConfig(SHOCK_FIELDS[action.field], action.value)
+      const config = SHOCK_FIELDS[action.field]
+      let value = clampToConfig(config, action.value)
+      const { spring } = suspension.shock
+      if (action.field === 'stroke' && spring?.type === 'air') {
+        // The last step short of squeezing the air chamber to nothing.
+        const limit = Math.ceil(airTravelLimit(spring) / config.step - 1) * config.step
+        value = Math.max(config.min, Math.min(value, limit))
+      }
       return withSuspension(
         state,
         { ...suspension, shock: { ...suspension.shock, [action.field]: value } },

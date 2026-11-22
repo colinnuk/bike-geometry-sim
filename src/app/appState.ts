@@ -36,6 +36,7 @@ import {
   LB_PER_IN,
   PSI_KPA,
   airForce,
+  airTravelLimit,
   coilForce,
   defaultAirSpring,
   forkCurve,
@@ -366,18 +367,33 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
 }
 
 /**
- * The bike at the current travel, with the chain on `cog`; the last valid
- * solve while the geometry is invalid.
+ * The working copy with its last valid geometry while the geometry is
+ * invalid, as a broken linkage keeps its last valid sweep: the drawing,
+ * travel and charts carry on from it. Null before anything has solved.
+ */
+function lastValidCopy(workingCopy: WorkingCopyState): WorkingCopyState | null {
+  if (!workingCopy.error) return workingCopy
+  const { lastValid } = workingCopy
+  return lastValid && { ...workingCopy, geometry: lastValid.geometry, error: null }
+}
+
+/**
+ * The bike at the current travel, with the chain on `cog`, drawn from the
+ * last valid geometry while the geometry is invalid.
  */
 export function livePose(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Pose | null {
-  const fallback = workingCopy.lastValid && {
-    ...workingCopy.lastValid,
-    linkage: null,
-    rearWheelTravel: null,
-    stance: null,
-  }
-  if (workingCopy.error) return fallback
-  return poseAt(workingCopy, travel, cog) ?? fallback
+  const valid = lastValidCopy(workingCopy)
+  const pose = valid && poseAt(valid, travel, cog)
+  if (pose) return pose
+  return (
+    workingCopy.lastValid && {
+      points: workingCopy.lastValid.points,
+      derived: workingCopy.lastValid.derived,
+      linkage: null,
+      rearWheelTravel: null,
+      stance: null,
+    }
+  )
 }
 
 /**
@@ -407,13 +423,12 @@ export function rearTravel(
  * combination's axle path at those poses. The viewport fits all of them, so
  * moving a slider never refits.
  */
-export function travelEnvelope(workingCopy: WorkingCopyState): {
+export function travelEnvelope(working: WorkingCopyState): {
   poses: BikePoints[]
   traces: Point[][]
 } {
-  if (workingCopy.error) {
-    return { poses: workingCopy.lastValid ? [workingCopy.lastValid.points] : [], traces: [] }
-  }
+  const workingCopy = lastValidCopy(working)
+  if (!workingCopy) return { poses: [], traces: [] }
   const fronts = [0, workingCopy.geometry.fork.travel ?? 0]
   const rears = [0, rearTravel(workingCopy)?.stroke ?? 0]
   const poses = fronts.flatMap((front) =>
@@ -618,14 +633,16 @@ export function springSetup(state: SpringInputs): Record<SpringEnd, SpringSetup 
 
 /**
  * The air spring an end switches to: the file's own air chamber if it has
- * one, else the approximate defaults for the current stroke or fork travel.
+ * one that takes the current stroke or fork travel, else the approximate
+ * defaults for that travel.
  */
 function airSpringFor(state: AppState, end: SpringEnd): AirSpring | null {
   const config = selectedConfiguration(state)
   const file = end === 'rear' ? config?.suspension?.shock.spring : config?.fork.spring
-  if (file?.type === 'air') return file
   const travel = end === 'rear' ? state.workingCopy?.suspension?.shock.stroke : forkTravel(state)
-  return travel ? defaultAirSpring(end === 'rear' ? 'shock' : 'fork', travel) : null
+  if (!travel) return null
+  if (file?.type === 'air' && travel < airTravelLimit(file)) return file
+  return defaultAirSpring(end === 'rear' ? 'shock' : 'fork', travel)
 }
 
 /** The working-copy edit that sets an end's spring. */
@@ -708,8 +725,9 @@ export function pedalling(
   sag: Travel,
   comOverride: number | null,
 ): Pedalling | null {
-  const { geometry, linkage, sweep } = workingCopy
-  if (workingCopy.error || !linkage || !sweep) return null
+  const valid = lastValidCopy(workingCopy)
+  if (!valid?.linkage || !valid.sweep) return null
+  const { geometry, linkage, sweep } = valid
   const solveAt = (rearAxle: Point) => solve(geometry, { rearAxle, forkCompression: sag.front })
   const rear = poseAtStroke(linkage, sweep, sag.rear)
   const atSag = rear.ok ? solveAt(rear.pose.rearAxle) : null

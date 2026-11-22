@@ -8,7 +8,7 @@
  */
 import { z } from 'zod'
 import type { Geometry, Rim } from '../geometry/solve'
-import type { SpringSpec } from '../suspension/springs'
+import { airTravelLimit, type SpringSpec } from '../suspension/springs'
 
 export const SCHEMA_VERSION = 1
 export const SCHEMA_URL = '/schema/bike.schema.json'
@@ -85,10 +85,7 @@ function checkAirChamber(
   ctx: z.RefinementCtx,
 ) {
   if (spring?.type !== 'air' || travel === undefined) return
-  const area = Math.PI * (spring.pistonDiameter / 2) ** 2
-  const left =
-    area * (spring.positiveLength - travel) - spring.maxSpacers * spring.spacerVolume * 1000
-  if (left <= 0) {
+  if (travel >= airTravelLimit(spring)) {
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'positiveLength'],
