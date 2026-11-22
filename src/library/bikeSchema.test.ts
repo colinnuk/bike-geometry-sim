@@ -474,6 +474,31 @@ describe('parseBikeFile: suspension', () => {
     })
   })
 
+  describe('provenance', () => {
+    const withProvenance = (provenance: unknown) => {
+      const file = trailFile() as Mutable
+      ;(file.configurations[0] as Record<string, unknown>).suspension = { ...horst(), provenance }
+      return parseBikeFile(file)
+    }
+
+    it('accepts a source and uncertainty per point, with an optional note', () => {
+      const result = withProvenance({
+        main: { source: 'photo', uncertainty: 8 },
+        axle: { source: 'typed', uncertainty: 0, note: 'From the chainstay and BB drop' },
+      })
+      expect(result.ok ? null : result.errors).toBeNull()
+    })
+
+    it('rejects an unknown point, source or a negative uncertainty', () => {
+      expect(withProvenance({ nowhere: { source: 'photo', uncertainty: 5 } })).toEqual({
+        ok: false,
+        errors: [expect.stringContaining('provenance.nowhere: Unknown point "nowhere"')],
+      })
+      expect(withProvenance({ main: { source: 'guessed', uncertainty: 5 } }).ok).toBe(false)
+      expect(withProvenance({ main: { source: 'photo', uncertainty: -1 } }).ok).toBe(false)
+    })
+  })
+
   it('rejects non-integer or descending cogs', () => {
     expectInvalidSuspension((s) => {
       s.drivetrain.cogs = [10, 12.5]

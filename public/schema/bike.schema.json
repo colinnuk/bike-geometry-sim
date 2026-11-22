@@ -760,6 +760,43 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "provenance": {
+                "description": "Per point: its source and uncertainty. Keys must be known points.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "photo",
+                        "measured",
+                        "typed",
+                        "estimated"
+                      ],
+                      "description": "Traced from a photo, measured on a bike, typed from a published figure, or estimated."
+                    },
+                    "uncertainty": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Roughly one standard deviation, in mm."
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "uncertainty"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Where a point came from and how far to trust it."
+                }
               }
             },
             "required": [

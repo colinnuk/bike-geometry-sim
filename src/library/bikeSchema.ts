@@ -183,67 +183,89 @@ export const chipSchema = z.strictObject({
     .min(2, 'A chip needs at least 2 positions'),
 })
 
-export const suspensionSchema = z
+export const provenanceSchema = z
   .strictObject({
-    points: z
-      .record(z.string().min(1), pointSchema)
-      .describe('Named points in the nominal frame, at full extension (top-out).'),
-    bodies: z
-      .array(
-        z.strictObject({
-          id: z.string().min(1),
-          points: z.array(z.string().min(1)).min(2, 'A body needs at least 2 points'),
-        }),
-      )
-      .min(2)
+    source: z
+      .enum(['photo', 'measured', 'typed', 'estimated'])
       .describe(
-        `Rigid bodies. "${FRAME_BODY}" is the fixed front frame; a point on 2+ bodies is a pivot joining them.`,
+        'Traced from a photo, measured on a bike, typed from a published figure, or estimated.',
       ),
-    shock: z.strictObject({
-      bodyEye: z.string().min(1),
-      shaftEye: z.string().min(1),
-      eyeToEye: length,
-      stroke: length,
-      spring: springSchema.optional().describe('Absent means coil.'),
-    }),
-    rearAxle: z.string().min(1).describe('Point on exactly one body, which is not the frame.'),
-    caliperBody: z.string().min(1).describe('Body the rear brake caliper is mounted on.'),
-    idler: z
-      .strictObject({
-        point: z.string().min(1).describe('Idler centre; must be on `body`.'),
-        body: z.string().min(1).describe('The frame or the link the idler is mounted on.'),
-        teeth,
-      })
-      .optional()
-      .describe('Chain idler on the tension run. Absent without one.'),
-    jackshaft: z
-      .strictObject({
-        point: z.string().min(1).describe('Shaft centre; must be on `body`.'),
-        body: z.string().min(1).describe('The frame or the link the shaft is mounted on.'),
-        inputTeeth: teeth.describe('Sprocket the primary chain from the chainring drives.'),
-        outputTeeth: teeth.describe('Sprocket that drives the main chain to the cog.'),
-      })
-      .optional()
-      .describe(
-        'Jackshaft: the chainring drives a primary chain to the input sprocket, and the output sprocket on the same shaft drives the main chain. Absent without one.',
-      ),
-    drivetrain: z.strictObject({
-      chainring: teeth,
-      cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
-    }),
-    chips: z
-      .array(chipSchema)
-      .optional()
-      .describe(
-        'Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.',
-      ),
-    outlines: z
-      .array(outlineSchema)
-      .optional()
-      .describe(
-        `Body silhouettes, each vertex anchored to two of its body's points (or, for "${FRAME_BODY}", frame landmarks).`,
-      ),
+    uncertainty: z.number().min(0).describe('Roughly one standard deviation, in mm.'),
+    note: z.string().optional(),
   })
+  .describe('Where a point came from and how far to trust it.')
+
+/**
+ * The suspension block's fields, unrefined, so the tracing project can reuse
+ * them as its topology without the points.
+ */
+export const suspensionFields = {
+  points: z
+    .record(z.string().min(1), pointSchema)
+    .describe('Named points in the nominal frame, at full extension (top-out).'),
+  bodies: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        points: z.array(z.string().min(1)).min(2, 'A body needs at least 2 points'),
+      }),
+    )
+    .min(2)
+    .describe(
+      `Rigid bodies. "${FRAME_BODY}" is the fixed front frame; a point on 2+ bodies is a pivot joining them.`,
+    ),
+  shock: z.strictObject({
+    bodyEye: z.string().min(1),
+    shaftEye: z.string().min(1),
+    eyeToEye: length,
+    stroke: length,
+    spring: springSchema.optional().describe('Absent means coil.'),
+  }),
+  rearAxle: z.string().min(1).describe('Point on exactly one body, which is not the frame.'),
+  caliperBody: z.string().min(1).describe('Body the rear brake caliper is mounted on.'),
+  idler: z
+    .strictObject({
+      point: z.string().min(1).describe('Idler centre; must be on `body`.'),
+      body: z.string().min(1).describe('The frame or the link the idler is mounted on.'),
+      teeth,
+    })
+    .optional()
+    .describe('Chain idler on the tension run. Absent without one.'),
+  jackshaft: z
+    .strictObject({
+      point: z.string().min(1).describe('Shaft centre; must be on `body`.'),
+      body: z.string().min(1).describe('The frame or the link the shaft is mounted on.'),
+      inputTeeth: teeth.describe('Sprocket the primary chain from the chainring drives.'),
+      outputTeeth: teeth.describe('Sprocket that drives the main chain to the cog.'),
+    })
+    .optional()
+    .describe(
+      'Jackshaft: the chainring drives a primary chain to the input sprocket, and the output sprocket on the same shaft drives the main chain. Absent without one.',
+    ),
+  drivetrain: z.strictObject({
+    chainring: teeth,
+    cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
+  }),
+  chips: z
+    .array(chipSchema)
+    .optional()
+    .describe(
+      'Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.',
+    ),
+  outlines: z
+    .array(outlineSchema)
+    .optional()
+    .describe(
+      `Body silhouettes, each vertex anchored to two of its body's points (or, for "${FRAME_BODY}", frame landmarks).`,
+    ),
+  provenance: z
+    .record(z.string().min(1), provenanceSchema)
+    .optional()
+    .describe('Per point: its source and uncertainty. Keys must be known points.'),
+}
+
+export const suspensionSchema = z
+  .strictObject(suspensionFields)
   .superRefine((s, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: 'custom', path, message })
@@ -316,6 +338,10 @@ export const suspensionSchema = z
         issue(['chips', i, 'default'], `No position with id "${chip.default}"`)
       }
     })
+
+    for (const point of Object.keys(s.provenance ?? {})) {
+      knownPoint(point, ['provenance', point])
+    }
 
     s.outlines?.forEach((outline, i) => {
       const { body } = outline
@@ -413,6 +439,7 @@ export type Point = z.infer<typeof pointSchema>
 export type Chip = z.infer<typeof chipSchema>
 export type Vertex = z.infer<typeof vertexSchema>
 export type Outline = z.infer<typeof outlineSchema>
+export type Provenance = z.infer<typeof provenanceSchema>
 
 // Compile-time checks: a configuration can be passed straight to `solve`,
 // and the rim enum matches the solver's presets.

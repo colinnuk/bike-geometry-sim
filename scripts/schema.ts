@@ -1,32 +1,48 @@
 /**
- * Writes (`emit`) or verifies (`check`) the published bike JSON Schema.
+ * Writes (`emit`) or verifies (`check`) the published JSON Schemas: the bike
+ * file and the tracing project.
  *   node scripts/schema.ts emit
- *   node scripts/schema.ts check   # exits 1 if the committed file is stale
+ *   node scripts/schema.ts check   # exits 1 if a committed file is stale
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { emitBikeJsonSchema, JSON_SCHEMA_PATH } from '../src/library/jsonSchema.ts'
+import {
+  emitBikeJsonSchema,
+  emitTraceJsonSchema,
+  JSON_SCHEMA_PATH,
+  TRACE_JSON_SCHEMA_PATH,
+} from '../src/library/jsonSchema.ts'
 
 const mode = process.argv[2]
-const target = resolve(import.meta.dirname, '..', JSON_SCHEMA_PATH)
-const fresh = emitBikeJsonSchema()
+const schemas = [
+  { path: JSON_SCHEMA_PATH, fresh: emitBikeJsonSchema() },
+  { path: TRACE_JSON_SCHEMA_PATH, fresh: emitTraceJsonSchema() },
+]
 
 if (mode === 'emit') {
-  mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(target, fresh)
-  console.log(`Wrote ${JSON_SCHEMA_PATH}`)
+  for (const { path, fresh } of schemas) {
+    const target = resolve(import.meta.dirname, '..', path)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, fresh)
+    console.log(`Wrote ${path}`)
+  }
 } else if (mode === 'check') {
-  let committed: string | null = null
-  try {
-    committed = readFileSync(target, 'utf8')
-  } catch {
-    // Missing file is reported as stale below.
+  let stale = false
+  for (const { path, fresh } of schemas) {
+    let committed: string | null = null
+    try {
+      committed = readFileSync(resolve(import.meta.dirname, '..', path), 'utf8')
+    } catch {
+      // Missing file is reported as stale below.
+    }
+    if (committed !== fresh) {
+      console.error(`${path} is stale. Run \`pnpm schema:emit\` and commit the result.`)
+      stale = true
+    } else {
+      console.log(`${path} is up to date.`)
+    }
   }
-  if (committed !== fresh) {
-    console.error(`${JSON_SCHEMA_PATH} is stale. Run \`pnpm schema:emit\` and commit the result.`)
-    process.exit(1)
-  }
-  console.log(`${JSON_SCHEMA_PATH} is up to date.`)
+  if (stale) process.exit(1)
 } else {
   console.error('Usage: node scripts/schema.ts <emit|check>')
   process.exit(2)

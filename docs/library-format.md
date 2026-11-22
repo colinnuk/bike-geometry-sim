@@ -124,6 +124,7 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending). With a jackshaft, `chainring` is still the crank chainring.
 - **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
 - **`outlines`** (optional): body silhouettes for drawing. See [Outlines](#outlines).
+- **`provenance`** (optional): per point, `{ "source", "uncertainty", "note" }`. `source` is `photo`, `measured`, `typed` (from a published figure) or `estimated`; `uncertainty` is roughly one standard deviation in mm (photo-traced pivots are typically 5–10); `note` is optional. Keys must be known points. The app doesn't use it yet; it records how far a later re-fit may move each point.
 
 ### Conventions
 
@@ -310,3 +311,27 @@ Each file has one or more `configurations`. Chips in a rear linkage are first-cl
 An optional per-configuration block of numbers the manufacturer quotes: `wheelbase`, `trail`, `bbHeight`, `effectiveTopTube`, `frontCentre`. Every field is optional. The app doesn't display them; the library build solves each configuration and **warns** when a published value differs from the solver by more than ±5 mm (lengths) or ±0.2° (angles). The tolerances live in `TOLERANCES` in `src/library/crossCheck.ts`. A warning usually means a typo, a different measuring convention (check BB drop and `lowerHeadsetStack`), or tyre-size approximation.
 
 All derived values are measured with the bike standing on flat ground on both tyres, except effective top tube, which is `reach + stack / tan(seatAngle)` in the nominal frame, as manufacturers quote it.
+
+## Tracing projects
+
+A tracing project (`tracing/<brand>/<model-year>/<size>.trace.json`) records how a bike file's points were traced from a side-on photo, so the trace can be reopened and re-fitted. Its JSON Schema is `public/schema/trace.schema.json`, emitted from `src/tracing/traceSchema.ts` alongside the bike schema. Photos are never committed; `photo` identifies one by `url`, `filename`, pixel `width` and `height`, and `sha256`.
+
+Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates are the bike file's (BB at the origin, y up).
+
+- **`bike`**, **`configuration`:** the bike file's identity fields, and the id and label of the traced configuration.
+- **`photo`:** as above, or `null` for a project opened from a bike file.
+- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `tyreTop` and `tyreBottom` (any subset); and `dimensions`, known lengths in mm: `wheelbase` (axle to axle), `chainstay` (rear axle to BB), `eyeToEye` (shock eyes) and `wheelDiameter` (tyre top to bottom).
+- **`points`:** clicked point positions, in pixels.
+- **`typed`:** exact positions in mm. They win over clicks and stay fixed in the fit.
+- **`provenance`:** per point, as in the bike file.
+- **`constraints`:** `{ "a", "b", "length", "tolerance" }`, known distances in mm, such as a link length.
+- **`topology`** (optional until picked): the suspension block without `points`, `outlines`, `provenance` and `drivetrain`.
+- **`outlines`:** per body, a `path` and optional `holes`, in pixels.
+- **`geometry`:** the configuration's `frame`, `fork`, `wheels`, optional `published`, and the suspension `drivetrain`.
+
+The schema checks that every constraint end, provenance key and topology body point is clicked or typed, that constraints join two different points, and that outlines name topology bodies.
+
+### Fitting
+
+1. **Calibration** maps pixels to mm with a least-squares similarity (scale, rotation, translation). The `bb`, `rearAxle`, `frontAxle`, `headTubeTop` and `headTubeBottom` clicks are matched to where the geometry puts them; known dimensions add scale terms between their two clicks. It needs at least two matched landmarks, and reports the RMS and each landmark's residual in mm.
+2. **The point fit** adjusts the clicked points (mapped to mm) to honour the constraints, minimising Σ(displacement ÷ uncertainty)² + Σ(constraint residual ÷ tolerance)². A click's uncertainty comes from its provenance (5 mm without one); typed points and zero-uncertainty points don't move. It reports each constraint's fitted distance and residual.

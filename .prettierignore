@@ -2,3 +2,4 @@ dist
 coverage
 pnpm-lock.yaml
 public/schema/bike.schema.json
+public/schema/trace.schema.json
