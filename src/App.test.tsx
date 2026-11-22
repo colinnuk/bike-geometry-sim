@@ -688,14 +688,15 @@ describe('Charts', () => {
     ).toBeInTheDocument()
   })
 
-  it('hardtails and rigid bikes show no chart panel', async () => {
+  it('hardtails show no linkage charts, and rigid bikes no chart panel', async () => {
     const user = userEvent.setup()
     await renderApp()
     expect(screen.getByRole('region', { name: 'Suspension charts' })).toBeInTheDocument()
 
     await user.selectOptions(picker('Model'), 'Hardtail')
     await waitForInput('Reach', 460)
-    expect(screen.queryByRole('region', { name: 'Suspension charts' })).not.toBeInTheDocument()
+    expect(chart('Leverage ratio')).not.toBeInTheDocument()
+    expect(chart('Rear wheel travel vs shock stroke')).not.toBeInTheDocument()
 
     await user.selectOptions(picker('Model'), 'XC')
     await waitForInput('Reach', 450)
@@ -799,6 +800,168 @@ describe('Sag', () => {
 
     expect(inputValue('Rear sag')).toBe(25)
     expect(inputValue('Front sag')).toBe(15)
+  })
+})
+
+describe('Springs', () => {
+  function springsPanel() {
+    return screen.queryByRole('region', { name: 'Springs' })
+  }
+
+  /** The "Recommended: X lb/in (nearest standard Y lb/in)" line for one end. */
+  function recommended(end: 'Shock' | 'Fork') {
+    const group = screen.getByRole('group', { name: `${end} spring` })
+    const text = within(group).getByText(/^Recommended/).textContent ?? ''
+    const [, exact, standard] =
+      /^Recommended: (\d+) lb\/in \(nearest standard (\d+) lb\/in\)$/.exec(text) ?? []
+    return { exact: Number(exact), standard: Number(standard) }
+  }
+
+  function actualSag(end: 'Shock' | 'Fork') {
+    const group = screen.getByRole('group', { name: `${end} spring` })
+    return within(group).getByText(/^Actual sag/).textContent
+  }
+
+  async function typeInto(name: string, value: string) {
+    const user = userEvent.setup()
+    const field = screen.getByRole('spinbutton', { name })
+    await user.clear(field)
+    await user.type(field, `${value}{Enter}`)
+  }
+
+  function chart(name: string) {
+    return screen.queryByRole('figure', { name })
+  }
+
+  it('recommends coil rates for an 80 kg rider at 60% rear, from the targets', async () => {
+    await renderApp()
+
+    expect(inputValue('Rider weight')).toBe(80)
+    expect(inputValue('Rear bias')).toBe(60)
+    // Fork: 80 × 9.81 × 0.4 = 313.92 N over 20% of 150 mm = 30 mm → 10.464 N/mm = 59.75 lb/in.
+    expect(recommended('Fork')).toEqual({ exact: 60, standard: 50 })
+    expect(actualSag('Fork')).toBe('Actual sag: 20%, 30 mm fork travel')
+    // Shock: a plausible rate, with the nearest standard a 25 lb/in step within 12.5 lb/in.
+    const shock = recommended('Shock')
+    expect(shock.exact).toBeGreaterThan(250)
+    expect(shock.exact).toBeLessThan(700)
+    expect(shock.standard % 25).toBe(0)
+    expect(Math.abs(shock.standard - shock.exact)).toBeLessThanOrEqual(13)
+    expect(actualSag('Shock')).toBe('Actual sag: 30%, 16.5 mm stroke')
+    // Without an override, the rate in use is the recommended one.
+    expect(inputValue('Shock spring rate')).toBe(shock.exact)
+    expect(inputValue('Fork spring rate')).toBe(60)
+  })
+
+  it('a heavier rider or a different bias changes the recommended rates', async () => {
+    await renderApp()
+    const shock = recommended('Shock').exact
+
+    await typeInto('Rider weight', '100')
+    // Fork: 100 × 9.81 × 0.4 / 30 mm = 13.08 N/mm = 74.69 lb/in.
+    expect(recommended('Fork')).toEqual({ exact: 75, standard: 75 })
+    expect(recommended('Shock').exact).toBeGreaterThan(shock)
+
+    await typeInto('Rear bias', '50')
+    // Fork: 100 × 9.81 × 0.5 / 30 mm = 16.35 N/mm = 93.36 lb/in.
+    expect(recommended('Fork')).toEqual({ exact: 93, standard: 100 })
+  })
+
+  it('an override changes the actual sag, and "Use recommended" restores it', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    // 50 lb/in = 8.75635 N/mm: 313.92 N / 8.75635 = 35.85 mm = 23.9% of 150 mm.
+    await typeInto('Fork spring rate', '50')
+    expect(actualSag('Fork')).toBe('Actual sag: 23.9%, 35.9 mm fork travel')
+    // A softer shock spring sags further.
+    const shock = recommended('Shock').exact
+    await typeInto('Shock spring rate', String(shock - 100))
+    const [, percent] = /^Actual sag: ([\d.]+)%/.exec(actualSag('Shock') ?? '')!
+    expect(Number(percent)).toBeGreaterThan(30)
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Use recommended fork rate' }))
+    expect(actualSag('Fork')).toBe('Actual sag: 20%, 30 mm fork travel')
+    expect(inputValue('Fork spring rate')).toBe(60)
+  })
+
+  it('a spring too soft for the rider bottoms out', async () => {
+    await renderApp()
+
+    await typeInto('Fork spring rate', '10')
+    expect(actualSag('Fork')).toBe('Actual sag: bottoms out, 150 mm fork travel')
+  })
+
+  it('the Sag preset and the sag display follow the actual sag', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await typeInto('Fork spring rate', '50')
+    const shock = recommended('Shock').exact
+    await typeInto('Shock spring rate', String(shock - 100))
+    await user.click(screen.getByRole('button', { name: 'Sag' }))
+
+    expect(sliderValue('Front travel')).toBe(35.9)
+    expect(sliderValue('Rear travel')).toBeGreaterThan(16.5)
+    expect(screen.getByText(/^Front sag at/)).toHaveTextContent(
+      'Front sag at 23.9%: 35.9 mm fork travel',
+    )
+  })
+
+  it('shows rear wheel and fork force charts, each with a load line and a sag marker', async () => {
+    await renderApp()
+
+    const rear = chart('Rear wheel force')!
+    expect(within(rear).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
+    expect(within(rear).getByText('Rear wheel force (N)')).toBeInTheDocument()
+    expect(within(rear).getByRole('img', { name: 'Wheel load 471 N' })).toBeInTheDocument()
+    expect(within(rear).getByRole('img', { name: /^Sag: rear wheel travel \d+ mm$/ })).toBeVisible()
+    expect(within(rear).getByRole('img', { name: /current travel/i })).toBeInTheDocument()
+
+    const fork = chart('Fork force')!
+    expect(within(fork).getByText('Fork travel (mm)')).toBeInTheDocument()
+    expect(within(fork).getByText('Fork force (N)')).toBeInTheDocument()
+    expect(within(fork).getByRole('img', { name: 'Wheel load 314 N' })).toBeInTheDocument()
+    expect(within(fork).getByRole('img', { name: 'Sag: fork travel 30 mm' })).toBeInTheDocument()
+    expect(within(fork).getByRole('img', { name: /current travel/i })).toBeInTheDocument()
+  })
+
+  it('a hardtail shows only the fork spring and the fork force chart; a rigid bike neither', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(screen.queryByRole('group', { name: 'Shock spring' })).not.toBeInTheDocument()
+    // 313.92 N over 20% of 130 mm = 26 mm → 12.074 N/mm = 68.94 lb/in.
+    expect(recommended('Fork')).toEqual({ exact: 69, standard: 75 })
+    expect(chart('Fork force')).toBeInTheDocument()
+    expect(chart('Rear wheel force')).not.toBeInTheDocument()
+    expect(chart('Leverage ratio')).not.toBeInTheDocument()
+
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
+    expect(springsPanel()).not.toBeInTheDocument()
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument()
+  })
+
+  it('rider weight and bias are rider state; overrides are per-bike session state', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await typeInto('Rider weight', '90')
+    await typeInto('Rear bias', '65')
+    await typeInto('Fork spring rate', '55')
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(inputValue('Fork spring rate')).toBe(55)
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(inputValue('Rider weight')).toBe(90)
+    expect(inputValue('Rear bias')).toBe(65)
+    // 90 × 9.81 × 0.35 / 26 mm = 11.885 N/mm = 67.87 lb/in: the override is gone.
+    expect(inputValue('Fork spring rate')).toBe(68)
   })
 })
 

@@ -23,6 +23,14 @@ export interface ChartMarker {
   label: string
 }
 
+/** A reference line across the plot: a vertical one at x, or a horizontal one at y. */
+export interface ChartGuide {
+  axis: 'x' | 'y'
+  value: number
+  /** Accessible name, e.g. "Wheel load 471 N". */
+  label: string
+}
+
 interface Props {
   /** The figure's accessible name and caption. */
   title: string
@@ -31,6 +39,8 @@ interface Props {
   yLabel: string
   series: readonly ChartSeries[]
   marker?: ChartMarker
+  /** Reference lines, e.g. a load line and a sag marker; the y range includes them. */
+  guides?: readonly ChartGuide[]
   legend?: boolean
   /** A caveat shown under the chart, e.g. that the overlays are hidden. */
   note?: string
@@ -47,6 +57,7 @@ const PLOT = {
 }
 const SERIES_COLOUR = '#2563eb'
 const MARKER_COLOUR = '#dc2626'
+const GUIDE_COLOUR = '#059669'
 
 /** Round tick values covering [min, max], about `count` of them. */
 function ticks(min: number, max: number, count = 5): number[] {
@@ -98,13 +109,17 @@ export default function Chart({
   yLabel,
   series,
   marker,
+  guides = [],
   legend = false,
   note,
 }: Props) {
   const captionId = useId()
   const all = series.flatMap((s) => s.points)
   const [x0, x1] = extent(all.map((p) => p.x))
-  const [y0, y1] = extent(all.flatMap((p) => (p.y === null || !Number.isFinite(p.y) ? [] : [p.y])))
+  const [y0, y1] = extent([
+    ...all.flatMap((p) => (p.y === null || !Number.isFinite(p.y) ? [] : [p.y])),
+    ...guides.filter((g) => g.axis === 'y' && Number.isFinite(g.value)).map((g) => g.value),
+  ])
   const yTicks = ticks(y0, y1)
   // Widen y to whole ticks so the curve doesn't touch the frame.
   const yStep = yTicks.length > 1 ? yTicks[1]! - yTicks[0]! : 0
@@ -180,6 +195,31 @@ export default function Chart({
             </g>
           )
         })}
+        {guides
+          .filter((g) => Number.isFinite(g.value))
+          .map((g) => (
+            <g key={g.label} role="img" aria-label={g.label}>
+              {g.axis === 'x' ? (
+                <line
+                  x1={sx(g.value)}
+                  x2={sx(g.value)}
+                  y1={PLOT.top}
+                  y2={PLOT.bottom}
+                  stroke={GUIDE_COLOUR}
+                  strokeDasharray="2 2"
+                />
+              ) : (
+                <line
+                  x1={PLOT.left}
+                  x2={PLOT.right}
+                  y1={sy(g.value)}
+                  y2={sy(g.value)}
+                  stroke={GUIDE_COLOUR}
+                  strokeDasharray="2 2"
+                />
+              )}
+            </g>
+          ))}
         {marker && Number.isFinite(marker.x) && (
           <g role="img" aria-label={marker.label}>
             <line

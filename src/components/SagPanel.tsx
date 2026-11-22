@@ -13,7 +13,12 @@ interface Props {
 
 const field = (label: string): FieldConfig => ({ label, ...SAG_RANGE, step: 1, unit: '%' })
 
-/** Sag targets, the "Sag" preset and the sag display; only the ends the bike has. */
+const tenths = (value: number) => Number(value.toFixed(1))
+
+/**
+ * Sag targets, the "Sag" preset and the actual sag the springs give; only the
+ * ends the bike has.
+ */
 export default function SagPanel({
   sag,
   rearSag,
@@ -44,14 +49,14 @@ export default function SagPanel({
       <div className="flex flex-col gap-1 text-sm text-slate-600 tabular-nums">
         {sag.rear && (
           <p>
-            Rear sag at {sag.rear.percent}%: {Number(sag.rear.stroke.toFixed(1))} mm stroke,{' '}
+            Rear sag at {tenths(sag.rear.percent)}%: {tenths(sag.rear.stroke)} mm stroke,{' '}
             {Math.round(sag.rear.wheelTravel)} mm wheel travel (
             {Math.round(sag.rear.wheelTravelPercent)}%)
           </p>
         )}
         {sag.front && (
           <p>
-            Front sag at {sag.front.percent}%: {Number(sag.front.travel.toFixed(1))} mm fork travel
+            Front sag at {tenths(sag.front.percent)}%: {tenths(sag.front.travel)} mm fork travel
           </p>
         )}
       </div>

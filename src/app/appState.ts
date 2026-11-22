@@ -32,6 +32,17 @@ import {
   type SuspensionSample,
   type Sweep,
 } from '../suspension/kinematics'
+import {
+  LB_PER_IN,
+  coilForce,
+  forkCurve,
+  nearestStandardRate,
+  recommendedCoilRate,
+  solveSag,
+  wheelLoad,
+  type LeverageCurve,
+  type Sag,
+} from '../suspension/springs'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -54,6 +65,8 @@ export interface AppState {
   plottedCogs: number[] | null
   /** Per-bike session state, like `frontTravel`: the CoM height (mm) override; null for derived. */
   comOverride: number | null
+  /** Per-bike session state, like `frontTravel`: coil rate overrides (lb/in); null for recommended. */
+  rateOverrides: RateOverrides
   /**
    * Rider state, kept across bike switches: moving either travel slider sets
    * the other end to the same % of its wheel travel.
@@ -63,6 +76,10 @@ export interface AppState {
   rearSag: number
   /** Rider state: front target sag, % of fork travel. */
   frontSag: number
+  /** Rider state: rider weight with kit (kg). */
+  riderWeight: number
+  /** Rider state: the share of the rider's weight on the rear wheel (%). */
+  rearBias: number
   loadError: string | null
 }
 
@@ -84,10 +101,21 @@ export type AppAction =
   | { type: 'setLinkTravel'; value: boolean }
   | { type: 'setRearSag'; value: number }
   | { type: 'setFrontSag'; value: number }
+  | { type: 'setRiderWeight'; value: number }
+  | { type: 'setRearBias'; value: number }
+  /** Per-bike session state, kept by Reset: an end's coil rate (lb/in); null for recommended. */
+  | { type: 'setRateOverride'; end: SpringEnd; value: number | null }
   /** The "Sag" preset: every available end to its sag point. */
   | { type: 'goToSag' }
   /** Every available end to `value` (0–1) of its wheel travel, as the animation plays it. */
   | { type: 'setTravelFraction'; value: number }
+
+export type SpringEnd = 'front' | 'rear'
+
+/** Coil rate overrides (lb/in) per end; null uses the recommended rate. */
+export type RateOverrides = Record<SpringEnd, number | null>
+
+const NO_RATE_OVERRIDES: RateOverrides = { front: null, rear: null }
 
 export const initialAppState: AppState = {
   index: null,
@@ -99,9 +127,12 @@ export const initialAppState: AppState = {
   rearStroke: 0,
   plottedCogs: null,
   comOverride: null,
+  rateOverrides: NO_RATE_OVERRIDES,
   linkTravel: true,
   rearSag: 30,
   frontSag: 20,
+  riderWeight: 80,
+  rearBias: 60,
   loadError: null,
 }
 
@@ -144,8 +175,25 @@ function clampTravel(value: number, travel: number | undefined): number {
 /** Target sag range, in %, for both ends. */
 export const SAG_RANGE = { min: 0, max: 50 } as const
 
+/** Rider weight with kit (kg). */
+export const RIDER_WEIGHT_RANGE = { min: 30, max: 200 } as const
+
+/** The rider's weight on the rear wheel (%). */
+export const REAR_BIAS_RANGE = { min: 30, max: 80 } as const
+
+/** Coil rate override range per end (lb/in). */
+export const RATE_RANGE = {
+  rear: { min: 100, max: 1500 },
+  front: { min: 10, max: 300 },
+} as const
+
+/** `value` rounded to a whole number inside `range`. */
+function clampTo(range: { min: number; max: number }, value: number): number {
+  return Math.min(range.max, Math.max(range.min, Math.round(value)))
+}
+
 function clampSag(value: number): number {
-  return Math.min(SAG_RANGE.max, Math.max(SAG_RANGE.min, Math.round(value)))
+  return clampTo(SAG_RANGE, value)
 }
 
 function withConfiguration(
@@ -155,6 +203,7 @@ function withConfiguration(
   chips: ChipSelection = {},
   cogs: number[] | null = null,
   comOverride: number | null = null,
+  rateOverrides: RateOverrides = NO_RATE_OVERRIDES,
 ): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
@@ -166,6 +215,7 @@ function withConfiguration(
     rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
     plottedCogs: cogs,
     comOverride,
+    rateOverrides,
   }
 }
 
@@ -351,6 +401,73 @@ function rearStrokeAt(state: AppState, fraction: number): number {
   return interpolate(samples, 'wheelTravel', 'stroke', fraction * total)
 }
 
+/** One end's coil spring, set up for the rider. */
+export interface SpringSetup {
+  /** The static wheel load (N). */
+  load: number
+  /** The leverage over the shock stroke, or 1:1 over the fork travel. */
+  curve: LeverageCurve
+  /** The recommended rate (lb/in), exact and the nearest standard; null for a 0% target. */
+  recommended: { exact: number; standard: number } | null
+  /** The rate in use (lb/in): the override, else the exact recommendation. */
+  rate: number | null
+  overridden: boolean
+  /** Where the rate in use settles under the load. */
+  sag: Sag
+}
+
+function endSetup(
+  load: number,
+  curve: LeverageCurve,
+  target: number,
+  override: number | null,
+): SpringSetup {
+  const exact = recommendedCoilRate(load, curve, target)
+  const rate = override ?? (exact === null ? null : exact / LB_PER_IN)
+  return {
+    load,
+    curve,
+    recommended:
+      exact === null ? null : { exact: exact / LB_PER_IN, standard: nearestStandardRate(exact) },
+    rate,
+    overridden: override !== null,
+    sag:
+      rate === null
+        ? { status: 'topOut', stroke: 0 }
+        : solveSag((s) => coilForce(rate * LB_PER_IN, s), curve, load),
+  }
+}
+
+/**
+ * Each end's coil spring for the rider's weight, bias and target sag: null
+ * without a working rear linkage, or for a rigid fork.
+ */
+export function springSetup(state: AppState): Record<SpringEnd, SpringSetup | null> {
+  const rear = rearTravel(state.workingCopy)
+  const samples = state.workingCopy?.sweep?.samples
+  const fork = forkTravel(state)
+  const bias = state.rearBias / 100
+  return {
+    rear:
+      rear && samples && rear.wheelTravel > 0
+        ? endSetup(
+            wheelLoad(state.riderWeight, bias),
+            samples,
+            (state.rearSag / 100) * rear.stroke,
+            state.rateOverrides.rear,
+          )
+        : null,
+    front: fork
+      ? endSetup(
+          wheelLoad(state.riderWeight, 1 - bias),
+          forkCurve(fork),
+          (state.frontSag / 100) * fork,
+          state.rateOverrides.front,
+        )
+      : null,
+  }
+}
+
 export interface SagPoint {
   /** Null without a working rear linkage. */
   rear: {
@@ -360,34 +477,40 @@ export interface SagPoint {
     wheelTravel: number
     /** % of total rear wheel travel. */
     wheelTravelPercent: number
+    status: Sag['status']
   } | null
   /** Null for a rigid fork. */
-  front: { percent: number; travel: number } | null
+  front: { percent: number; travel: number; status: Sag['status'] } | null
 }
 
 /**
- * Where each end sits at sag: the "Sag" preset, the sag display and later the
- * CoM and anti-squat stance all read it from here. Until springs land, the sag
- * point is the rider's target.
+ * Where each end sits at sag: the actual sag of its spring under the rider.
+ * The "Sag" preset, the sag display, the CoM and the anti-squat stance all
+ * read it from here.
  */
-export function sagPoint(state: AppState): SagPoint {
+export function sagPoint(state: AppState, springs = springSetup(state)): SagPoint {
   const rear = rearTravel(state.workingCopy)
   const samples = state.workingCopy?.sweep?.samples
   const fork = forkTravel(state)
   let rearSag: SagPoint['rear'] = null
-  if (rear && samples && rear.wheelTravel > 0) {
-    const stroke = (state.rearSag / 100) * rear.stroke
+  if (rear && samples && springs.rear) {
+    const { stroke, status } = springs.rear.sag
     const wheelTravel = interpolate(samples, 'stroke', 'wheelTravel', stroke)
     rearSag = {
-      percent: state.rearSag,
+      percent: (stroke / rear.stroke) * 100,
       stroke,
       wheelTravel,
       wheelTravelPercent: (wheelTravel / rear.wheelTravel) * 100,
+      status,
     }
   }
+  const front = springs.front?.sag
   return {
     rear: rearSag,
-    front: fork ? { percent: state.frontSag, travel: (state.frontSag / 100) * fork } : null,
+    front:
+      fork && front
+        ? { percent: (front.stroke / fork) * 100, travel: front.stroke, status: front.status }
+        : null,
   }
 }
 
@@ -484,6 +607,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             state.workingCopy?.chips,
             state.plottedCogs,
             state.comOverride,
+            state.rateOverrides,
           )
         : state
     case 'setChip':
@@ -517,6 +641,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, rearSag: clampSag(action.value) }
     case 'setFrontSag':
       return { ...state, frontSag: clampSag(action.value) }
+    case 'setRiderWeight':
+      return { ...state, riderWeight: clampTo(RIDER_WEIGHT_RANGE, action.value) }
+    case 'setRearBias':
+      return { ...state, rearBias: clampTo(REAR_BIAS_RANGE, action.value) }
+    case 'setRateOverride':
+      return {
+        ...state,
+        rateOverrides: {
+          ...state.rateOverrides,
+          [action.end]:
+            action.value === null ? null : clampTo(RATE_RANGE[action.end], action.value),
+        },
+      }
     case 'goToSag': {
       // Each end goes to its own sag point; the link doesn't apply.
       const sag = sagPoint(state)

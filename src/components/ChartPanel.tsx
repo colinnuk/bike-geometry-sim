@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Pedalling } from '../app/appState'
+import type { Pedalling, SagPoint, SpringSetup } from '../app/appState'
 import type { ChipOverlay } from '../editing/workingCopy'
 import type { Suspension } from '../library/bikeSchema'
 import {
@@ -12,6 +12,7 @@ import {
   type Sweep,
   type SuspensionSample,
 } from '../suspension/kinematics'
+import { LB_PER_IN, coilForce } from '../suspension/springs'
 import Chart, { type ChartPoint, type ChartSeries } from './Chart'
 
 interface Props {
@@ -31,6 +32,10 @@ interface Props {
   cogs: readonly number[]
   /** The CoM height and the sag stance for anti-squat and anti-rise; null draws gaps. */
   pedalling: Pedalling | null
+  /** The shock's spring, for the rear wheel force chart; null hides it. */
+  spring: SpringSetup | null
+  /** The rear sag point, for the force chart's sag marker. */
+  sag: SagPoint['rear']
 }
 
 const mm = (value: number) => `${Math.round(value)} mm`
@@ -89,7 +94,7 @@ function cogSeriesOf(
   }))
 }
 
-/** The full-suspension charts below the canvas, each with a current-travel marker. */
+/** The linkage charts below the canvas, each with a current-travel marker. */
 export default function ChartPanel({
   sweep,
   overlays,
@@ -98,6 +103,8 @@ export default function ChartPanel({
   linkage,
   cogs,
   pedalling,
+  spring,
+  sag,
 }: Props) {
   // Only rebuilt when the linkage or the chips change, not on every slider move.
   const [leverage, travel] = useMemo(
@@ -179,6 +186,23 @@ export default function ChartPanel({
       ),
     ]
   }, [sweep, overlays, linkage, cogs, pedalling])
+  const rate = spring?.rate ?? null
+  const force = useMemo(
+    () =>
+      rate === null
+        ? null
+        : seriesOf(
+            'rear-force',
+            'Rear wheel force',
+            sweep,
+            overlays,
+            samplePoints((s) => ({
+              x: s.wheelTravel,
+              y: coilForce(rate * LB_PER_IN, s.stroke) / s.leverageRatio,
+            })),
+          ),
+    [sweep, overlays, rate],
+  )
   const note = overlays === null ? CAPPED_NOTE : undefined
   const comNote =
     pedalling &&
@@ -194,10 +218,7 @@ export default function ChartPanel({
         }
 
   return (
-    <section
-      aria-label="Suspension charts"
-      className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 lg:grid-cols-2"
-    >
+    <>
       <Chart
         title="Leverage ratio"
         xLabel="Rear wheel travel (mm)"
@@ -252,6 +273,29 @@ export default function ChartPanel({
         note={pedallingNote}
         marker={travelMarker}
       />
-    </section>
+      {force && spring && (
+        <Chart
+          title="Rear wheel force"
+          xLabel="Rear wheel travel (mm)"
+          yLabel="Rear wheel force (N)"
+          series={force}
+          legend={force.length > 1}
+          note={note}
+          marker={travelMarker}
+          guides={[
+            { axis: 'y', value: spring.load, label: `Wheel load ${Math.round(spring.load)} N` },
+            ...(sag
+              ? [
+                  {
+                    axis: 'x' as const,
+                    value: sag.wheelTravel,
+                    label: `Sag: rear wheel travel ${mm(sag.wheelTravel)}`,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+    </>
   )
 }

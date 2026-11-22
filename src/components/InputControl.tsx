@@ -35,7 +35,7 @@ export default function InputControl({ config, value, onChange, error }: Props) 
             onChange={onChange}
             className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums"
           />
-          <span className="w-6 text-xs text-slate-500">{config.unit}</span>
+          <span className="min-w-6 text-xs text-slate-500">{config.unit}</span>
         </span>
       </div>
       <input

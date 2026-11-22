@@ -8,6 +8,7 @@ import {
   plottedCogs,
   rearTravel,
   sagPoint,
+  springSetup,
   travelEnvelope,
   useAppState,
   type AppAction,
@@ -19,11 +20,13 @@ import ChipControls from './components/ChipControls'
 import ComPanel from './components/ComPanel'
 import DerivedPanel from './components/DerivedPanel'
 import DrivetrainPanel from './components/DrivetrainPanel'
+import ForkForceChart from './components/ForkForceChart'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
 import PivotsPanel from './components/PivotsPanel'
 import SagPanel from './components/SagPanel'
 import ShockPanel from './components/ShockPanel'
+import SpringsPanel from './components/SpringsPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, type WorkingCopyAction } from './editing/workingCopy'
@@ -75,7 +78,8 @@ export default function App() {
         : null,
     [workingCopy, frontTravel, rearStroke, chainCog],
   )
-  const sag = sagPoint(state)
+  const springs = springSetup(state)
+  const sag = sagPoint(state, springs)
   const sagRear = sag.rear?.stroke ?? 0
   const sagFront = sag.front?.travel ?? 0
   // Rebuilt when the linkage, the sag point or the CoM override changes, not on a slider move.
@@ -187,6 +191,14 @@ export default function App() {
               onFrontSag={(value) => dispatch({ type: 'setFrontSag', value })}
               onGoToSag={() => stopThen({ type: 'goToSag' })}
             />
+            <SpringsPanel
+              springs={springs}
+              riderWeight={state.riderWeight}
+              onRiderWeight={(value) => dispatch({ type: 'setRiderWeight', value })}
+              rearBias={state.rearBias}
+              onRearBias={(value) => dispatch({ type: 'setRearBias', value })}
+              onRateOverride={(end, value) => dispatch({ type: 'setRateOverride', end, value })}
+            />
             {drivetrain && (
               <DrivetrainPanel
                 drivetrain={drivetrain}
@@ -262,16 +274,33 @@ export default function App() {
             </BikeCanvas>
           )}
         </section>
-        {workingCopy?.sweep && workingCopy.linkage && (
-          <ChartPanel
-            sweep={workingCopy.sweep}
-            linkage={workingCopy.linkage}
-            cogs={cogs}
-            pedalling={pedallingSetup}
-            overlays={overlays}
-            rearStroke={rearStroke}
-            rearWheelTravel={pose?.rearWheelTravel ?? null}
-          />
+        {(springs.rear || springs.front) && (
+          <section
+            aria-label="Suspension charts"
+            className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 lg:grid-cols-2"
+          >
+            {workingCopy?.sweep && workingCopy.linkage && (
+              <ChartPanel
+                sweep={workingCopy.sweep}
+                linkage={workingCopy.linkage}
+                cogs={cogs}
+                pedalling={pedallingSetup}
+                overlays={overlays}
+                rearStroke={rearStroke}
+                rearWheelTravel={pose?.rearWheelTravel ?? null}
+                spring={springs.rear}
+                sag={sag.rear}
+              />
+            )}
+            {springs.front && travel !== null && (
+              <ForkForceChart
+                spring={springs.front}
+                forkTravel={travel}
+                frontTravel={frontTravel}
+                sag={sag.front}
+              />
+            )}
+          </section>
         )}
       </main>
     </div>
