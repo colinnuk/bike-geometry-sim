@@ -3,24 +3,33 @@
  * y up) and a viewport, and issues 2D context calls in CSS pixels.
  *
  * Tubes, links and plates are thick round-capped strokes (plates also filled),
- * pivots are circles with a contrasting centre, the shock and fork are drawn
- * as sliding body and stanchion parts, and the chain as arcs round its
- * sprockets joined by tangent segments. Bodies with a silhouette are drawn as
+ * pivots are circles with a contrasting centre, the fork is drawn as sliding
+ * lowers and stanchions, and the chain as arcs round its sprockets joined by
+ * tangent segments. The wheels, the cockpit and saddle, and the shock (a coil
+ * or an air can, as the working copy's spring) come from `parts`. Bodies with a silhouette are drawn as
  * that instead: a smooth closed outline, filled even-odd so holes show.
  */
 
 import type { BikePoints, Point } from '../geometry/solve'
 import type { ChainWrap } from '../suspension/kinematics'
+import { cockpitParts, shockParts, wheelsOf, type Bar, type ShockInput } from './parts'
 import { toScreen, type Viewport } from './viewport'
 
 const COLOURS = {
   ground: '#cbd5e1',
   tyre: '#1e293b',
+  rim: '#64748b',
+  hub: '#334155',
   frame: '#334155',
   link: '#64748b',
   forkLowers: '#1e293b',
   stanchion: '#d4a017',
-  shockBody: '#ea580c',
+  shockBody: '#1e293b',
+  coil: '#ea580c',
+  collar: '#0f172a',
+  airCan: '#94a3b8',
+  cockpit: '#1e293b',
+  saddle: '#0f172a',
   axlePath: '#0284c7',
   chain: '#475569',
   pivot: '#0f172a',
@@ -32,7 +41,6 @@ const COLOURS = {
 
 /** Stroke widths (mm, scaled with the view). */
 const WIDTHS = {
-  tyre: 8,
   frameTube: 36,
   headTube: 44,
   stay: 22,
@@ -41,8 +49,6 @@ const WIDTHS = {
   lowers: 30,
   stanchion: 18,
   blade: 24,
-  shockBody: 30,
-  shockStanchion: 14,
   chain: 6,
 }
 
@@ -71,8 +77,8 @@ export interface LinkageDrawing {
   pivots: Point[]
   /** Pivots some chip moves, drawn in the highlight colour. */
   chipPivots: Point[]
-  /** The body runs `bodyLength` (mm) from its eye towards the shaft eye. */
-  shock: { bodyEye: Point; shaftEye: Point; bodyLength: number }
+  /** The shock at its eyes, drawn as the working copy's spring type. */
+  shock: ShockInput
   /** The rear axle over the full stroke. */
   axlePath: Point[]
   /** The other chip combinations' axle paths, drawn ghosted. */
@@ -168,18 +174,29 @@ export function draw(
   ctx.lineTo(cssWidth, viewport.offsetY)
   ctx.stroke()
 
-  // Tyres, outlined at their outer radius so they sit on the ground line.
-  ctx.strokeStyle = COLOURS.tyre
-  ctx.lineWidth = width(WIDTHS.tyre)
-  for (const [axle, radius] of [
-    [points.rearAxle, points.rearRadius],
-    [points.frontAxle, points.frontRadius],
-  ] as const) {
-    const c = s(axle)
+  // Wheels: the tyre band out to the outer radius, so it sits on the ground, the rim ring and the hub.
+  for (const { centre, tyre, rim, hubRadius } of wheelsOf(points)) {
+    const c = s(centre)
+    for (const [colour, ring] of [
+      [COLOURS.tyre, tyre],
+      [COLOURS.rim, rim],
+    ] as const) {
+      ctx.beginPath()
+      ctx.strokeStyle = colour
+      ctx.lineWidth = ring.width * scale
+      ctx.arc(c.x, c.y, ring.radius * scale, 0, Math.PI * 2)
+      ctx.stroke()
+    }
     ctx.beginPath()
-    ctx.arc(c.x, c.y, radius * scale, 0, Math.PI * 2)
-    ctx.stroke()
+    ctx.fillStyle = COLOURS.hub
+    ctx.arc(c.x, c.y, hubRadius * scale, 0, Math.PI * 2)
+    ctx.fill()
   }
+
+  // The seatpost and saddle, under the frame so it covers the post's foot.
+  const cockpit = cockpitParts(points)
+  bars(ctx, viewport, COLOURS.cockpit, [cockpit.seatpost])
+  bars(ctx, viewport, COLOURS.saddle, [cockpit.saddle])
 
   if (linkage) {
     drawOutlines(ctx, linkage.outlines, viewport)
@@ -203,6 +220,9 @@ export function draw(
     tubes(COLOURS.forkLowers, WIDTHS.blade, [fork.lowers, fork.dropout])
   }
 
+  // The steerer and stem over the fork, and the bar on the stem.
+  bars(ctx, viewport, COLOURS.cockpit, [cockpit.steerer, cockpit.stem, cockpit.bar])
+
   // The front frame's tubes, unless a silhouette stands in for them.
   if (!linkage?.outlines.frame.length) {
     tubes(COLOURS.frame, WIDTHS.frameTube, [
@@ -214,6 +234,20 @@ export function draw(
   }
 
   if (linkage) drawShockAndPivots(ctx, linkage, viewport)
+}
+
+/** Strokes each part as its own round-capped bar in `colour`. */
+function bars(ctx: CanvasRenderingContext2D, viewport: Viewport, colour: string, parts: Bar[]) {
+  ctx.strokeStyle = colour
+  for (const { from, to, width } of parts) {
+    const p = toScreen(viewport, from)
+    const q = toScreen(viewport, to)
+    ctx.beginPath()
+    ctx.lineWidth = Math.max(1.5, width * viewport.scale)
+    ctx.moveTo(p.x, p.y)
+    ctx.lineTo(q.x, q.y)
+    ctx.stroke()
+  }
 }
 
 /**
@@ -339,26 +373,23 @@ function drawShockAndPivots(
   ctx.strokeStyle = ctx.fillStyle = COLOURS.frame
   body(ctx, linkage.frame.map(s))
 
-  // Shock: the body from its eye, then the stanchion on to the shaft eye.
-  const { bodyEye, shaftEye, bodyLength } = linkage.shock
-  const apart = Math.hypot(shaftEye.x - bodyEye.x, shaftEye.y - bodyEye.y)
-  const t = apart > 0 ? Math.min(1, bodyLength / apart) : 0
-  const bodyEnd = {
-    x: bodyEye.x + (shaftEye.x - bodyEye.x) * t,
-    y: bodyEye.y + (shaftEye.y - bodyEye.y) * t,
-  }
-  const segment = (colour: string, mm: number, a: Point, b: Point) => {
-    const p = s(a)
-    const q = s(b)
+  // Shock: the shaft, the damper body and its reservoir, then the coil or the air can over them.
+  const shock = shockParts(linkage.shock)
+  const bar = (colour: string, part: Bar) => bars(ctx, viewport, colour, [part])
+  bar(COLOURS.stanchion, shock.shaft)
+  bar(COLOURS.shockBody, shock.reservoir)
+  bar(COLOURS.shockBody, shock.body)
+  if (shock.sleeve) bar(COLOURS.airCan, shock.sleeve)
+  if (shock.coil) {
+    const [first, ...rest] = shock.coil.path.map(s)
     ctx.beginPath()
-    ctx.strokeStyle = colour
-    ctx.lineWidth = Math.max(1.5, mm * scale)
-    ctx.moveTo(p.x, p.y)
-    ctx.lineTo(q.x, q.y)
+    ctx.strokeStyle = COLOURS.coil
+    ctx.lineWidth = Math.max(1, shock.coil.wire * scale)
+    ctx.moveTo(first!.x, first!.y)
+    for (const p of rest) ctx.lineTo(p.x, p.y)
     ctx.stroke()
+    for (const collar of shock.coil.collars) bar(COLOURS.collar, collar)
   }
-  segment(COLOURS.stanchion, WIDTHS.shockStanchion, bodyEnd, shaftEye)
-  segment(COLOURS.shockBody, WIDTHS.shockBody, bodyEye, bodyEnd)
 
   // Pivots: filled, so they never count as stroked tyre outlines.
   const circles = (pivots: Point[], colour: string, radius: number) => {

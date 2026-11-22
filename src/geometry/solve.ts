@@ -80,6 +80,11 @@ export interface BikePoints {
   seatTubeTop: Point
   frontRadius: number
   rearRadius: number
+  /** Tyre widths (mm): the tyre band's thickness inside each wheel's outer radius. */
+  frontTyreWidth: number
+  rearTyreWidth: number
+  /** The frame's rotation (radians, front up) from the nominal frame into the stance. */
+  pitch: number
   frontContact: Point
   rearContact: Point
   /** Fork travel (mm); 0 for a rigid fork. */
@@ -289,6 +294,9 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     seatTubeTop: toStance(seatTubeTop),
     frontRadius,
     rearRadius,
+    frontTyreWidth: wheels.front.tyreWidth,
+    rearTyreWidth: wheels.rear.tyreWidth,
+    pitch,
     frontContact: { x: 0, y: 0 },
     rearContact: { x: 0, y: 0 },
     forkTravel: fork.travel ?? 0,

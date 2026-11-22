@@ -40,6 +40,7 @@ import {
   airTravelLimit,
   coilForce,
   defaultAirSpring,
+  isCoil,
   forkCurve,
   nearestStandardRate,
   recommendedAirPressure,
@@ -354,6 +355,10 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
         bodyEye: at(suspension.shock.bodyEye),
         shaftEye: at(suspension.shock.shaftEye),
         bodyLength: shockBodyLength(suspension.shock),
+        eyeToEye: suspension.shock.eyeToEye,
+        stroke: suspension.shock.stroke,
+        // The working copy's spring, as the Springs panel has it: absent means coil.
+        spring: isCoil(suspension.shock.spring) ? 'coil' : 'air',
       },
       axlePath: axlePath(sweep),
       ghostAxlePaths: (chipOverlays(workingCopy) ?? [])

@@ -110,6 +110,10 @@ export function recordingContext() {
     hasFilledSegment(a: Point, b: Point) {
       return filled.some((path) => path.segments.some((s) => has(s, a, b)))
     },
+    /** Every stroked path: its segments, arcs and the style it was stroked with. */
+    strokedPaths(): readonly Path[] {
+      return stroked
+    },
     strokedArcs() {
       return stroked.flatMap((path) => path.arcs)
     },

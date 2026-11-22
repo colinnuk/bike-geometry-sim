@@ -7,6 +7,7 @@ import { buildLibrary } from './library/buildLibrary'
 import type { BikeFile } from './library/bikeSchema'
 import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
+import type { Point } from './geometry/solve'
 
 beforeEach(() => {
   stubLibrary()
@@ -1983,6 +1984,35 @@ describe('Drawing', () => {
 
     await vi.waitFor(() => expect(ctx.strokedArcs().length).toBeGreaterThan(draws))
     expect(drawnTyreRadius()).toBe(initial)
+  })
+
+  it('draws the shock as the Springs panel’s spring type: a coil, or an air can', async () => {
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    // The coil is a zig-zag: a run of straight segments that turns left, right, left…
+    const turn = ([a, b]: [Point, Point], [, c]: [Point, Point]) =>
+      Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x))
+    const zigZag = (segments: [Point, Point][]) =>
+      segments.length >= 10 &&
+      segments
+        .slice(2)
+        .every((s, i) => turn(segments[i]!, segments[i + 1]!) === -turn(segments[i + 1]!, s))
+    const coils = (since: number) =>
+      ctx
+        .strokedPaths()
+        .slice(since)
+        .filter((path) => path.arcs.length === 0 && zigZag(path.segments))
+    expect(coils(0).length).toBeGreaterThan(0)
+
+    const before = ctx.strokedPaths().length
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock spring type' }), 'Air')
+    await vi.waitFor(() => expect(ctx.strokedPaths().length).toBeGreaterThan(before))
+    expect(coils(before)).toHaveLength(0)
+
+    const air = ctx.strokedPaths().length
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock spring type' }), 'Coil')
+    await vi.waitFor(() => expect(coils(air).length).toBeGreaterThan(0))
   })
 
   it('keeps the scale when switching configuration, so configurations can be compared', async () => {

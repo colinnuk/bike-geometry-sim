@@ -12,6 +12,7 @@ import {
   type LinkageDrawing,
 } from './draw'
 import { bikeBounds, fitViewport, toScreen } from './viewport'
+import { cockpitParts, shockParts } from './parts'
 import { recordingContext } from '../test/recordingContext'
 import { sprocketRadius, type ChainWrap } from '../suspension/kinematics'
 
@@ -128,15 +129,15 @@ describe('draw', () => {
       }
     })
 
-    it('draws a hardtail with no suspension calls: no fills and only the tyre arcs', () => {
+    it('draws a hardtail with no rear linkage: the fixed stays as tubes', () => {
       const p = at(40)
       const viewport = fitViewport(bikeBounds(p), { width: 1000, height: 600, dpr: 1 }, FIT)
       const ctx = recordingContext()
       draw(ctx.context, p, viewport)
       const s = (q: Point) => toScreen(viewport, q)
 
-      expect(ctx.calls.filter((c) => c.name === 'arc')).toHaveLength(2)
-      expect(ctx.calls.some((c) => c.name === 'fill')).toBe(false)
+      expect(ctx.filledArcs().every((a) => a.full)).toBe(true)
+      expect(ctx.strokedArcs().every((a) => a.full)).toBe(true)
       expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.bb))).toBe(true)
       expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.seatTubeTop))).toBe(true)
     })
@@ -150,17 +151,73 @@ describe('draw', () => {
     ).toBe(true)
   })
 
-  it('draws both tyres as arcs with radii equal to wheel radius × scale', () => {
+  it('draws each tyre as a band as thick as the tyre is wide, inside the wheel’s outer radius', () => {
     const { points: p, ctx, s, viewport } = setup()
 
-    const arcs = ctx.strokedArcs()
-    expect(arcs).toHaveLength(2)
-    const rear = arcs.find((a) => Math.abs(a.x - s(p.rearAxle).x) < 1e-6)
-    const front = arcs.find((a) => Math.abs(a.x - s(p.frontAxle).x) < 1e-6)
-    expect(rear?.radius).toBeCloseTo(p.rearRadius * viewport.scale)
-    expect(front?.radius).toBeCloseTo(p.frontRadius * viewport.scale)
-    expect(rear?.y).toBeCloseTo(s(p.rearAxle).y)
-    expect(front?.y).toBeCloseTo(s(p.frontAxle).y)
+    for (const [axle, radius, tyreWidth] of [
+      [p.rearAxle, p.rearRadius, GENERIC_TRAIL.wheels.rear.tyreWidth],
+      [p.frontAxle, p.frontRadius, GENERIC_TRAIL.wheels.front.tyreWidth],
+    ] as const) {
+      const band = ctx
+        .strokedPaths()
+        .find(
+          (path) =>
+            path.arcs.length === 1 &&
+            path.arcs[0]!.full &&
+            Math.abs(path.arcs[0]!.x - s(axle).x) < 1e-6 &&
+            Math.abs(path.arcs[0]!.y - s(axle).y) < 1e-6 &&
+            Math.abs(path.lineWidth - tyreWidth * viewport.scale) < 1e-6,
+        )
+      expect(band).toBeDefined()
+      // Its outer edge is the wheel's outer radius, so it sits on the ground.
+      expect(band!.arcs[0]!.radius + band!.lineWidth / 2).toBeCloseTo(radius * viewport.scale, 6)
+    }
+  })
+
+  it('draws a rim ring inside each tyre and a filled hub at each axle', () => {
+    const { points: p, ctx, s, viewport } = setup()
+
+    for (const [axle, radius, tyreWidth] of [
+      [p.rearAxle, p.rearRadius, GENERIC_TRAIL.wheels.rear.tyreWidth],
+      [p.frontAxle, p.frontRadius, GENERIC_TRAIL.wheels.front.tyreWidth],
+    ] as const) {
+      const centred = (a: { x: number; y: number }) =>
+        Math.abs(a.x - s(axle).x) < 1e-6 && Math.abs(a.y - s(axle).y) < 1e-6
+      const rimEdge = (radius - tyreWidth) * viewport.scale
+      const rings = ctx.strokedArcs().filter((a) => centred(a) && a.radius < rimEdge)
+      expect(rings.length).toBeGreaterThan(0)
+      const hubs = ctx.filledArcs().filter((a) => centred(a) && a.full)
+      expect(hubs.length).toBeGreaterThan(0)
+      expect(hubs[0]!.radius).toBeLessThan(rings[0]!.radius / 4)
+    }
+  })
+
+  it('draws a seatpost up the seat tube’s line, a saddle on it, and a stem and riser bar on the head tube', () => {
+    const { points: p, ctx, s } = setup()
+    const cockpit = cockpitParts(p)
+    const seatLine = minus(p.seatTubeTop, p.bb)
+
+    // The post leaves the seat tube top on the seat tube's own line, upwards.
+    expect(cockpit.seatpost.from).toEqual(p.seatTubeTop)
+    expect(cross(minus(cockpit.seatpost.to, p.bb), seatLine)).toBeCloseTo(0, 6)
+    expect(cockpit.seatpost.to.y).toBeGreaterThan(p.seatTubeTop.y + 100)
+    // The saddle sits above the post top; the bar above the head tube.
+    for (const end of [cockpit.saddle.from, cockpit.saddle.to]) {
+      expect(end.y).toBeGreaterThan(cockpit.seatpost.to.y)
+    }
+    expect(cockpit.steerer.from).toEqual(p.headTubeTop)
+    expect(cockpit.stem.to.x).toBeGreaterThan(cockpit.stem.from.x)
+    expect(cockpit.bar.to.y).toBeGreaterThan(cockpit.bar.from.y)
+
+    for (const part of [
+      cockpit.seatpost,
+      cockpit.saddle,
+      cockpit.steerer,
+      cockpit.stem,
+      cockpit.bar,
+    ]) {
+      expect(ctx.hasStrokedSegment(s(part.from), s(part.to))).toBe(true)
+    }
   })
 
   it('applies the device pixel ratio as the backing transform and clears first', () => {
@@ -170,11 +227,14 @@ describe('draw', () => {
     expect(ctx.calls.some((c) => c.name === 'clearRect')).toBe(true)
   })
 
-  it('draws no linkage for a rigid bike: only the two tyre arcs, nothing filled', () => {
+  it('draws no linkage for a rigid bike: no chain, plates or pivots, only the wheels’ circles', () => {
     const { ctx } = setup()
 
-    expect(ctx.calls.filter((c) => c.name === 'arc')).toHaveLength(2)
-    expect(ctx.calls.some((c) => c.name === 'fill')).toBe(false)
+    // Two tyre bands, two rim rings and two hubs: whole circles only.
+    expect(ctx.strokedArcs()).toHaveLength(4)
+    expect(ctx.filledArcs()).toHaveLength(2)
+    expect(ctx.strokedArcs().every((a) => a.full)).toBe(true)
+    expect(ctx.calls.some((c) => c.name === 'fill' && c.args[0] === 'evenodd')).toBe(false)
   })
 })
 
@@ -192,7 +252,14 @@ describe('draw: suspension bike', () => {
       pivots: [main, eye],
       chipPivots: [frameEye],
       outlines: { frame: [], bodies: [] },
-      shock: { bodyEye: frameEye, shaftEye: eye, bodyLength: 120 },
+      shock: {
+        bodyEye: frameEye,
+        shaftEye: eye,
+        bodyLength: 120,
+        eyeToEye: 210,
+        stroke: 55,
+        spring: 'coil',
+      },
       axlePath: [
         points.rearAxle,
         { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 },
@@ -495,6 +562,90 @@ describe('draw: the shock on the live pose', () => {
   })
 })
 
+describe('draw: shock parts', () => {
+  // A 210 × 55 shock lying level: the body eye in front, the shaft eye behind.
+  const bodyEye = { x: 150, y: 500 }
+  const shockAt = (stroke: number, spring: 'coil' | 'air'): LinkageDrawing['shock'] => ({
+    bodyEye,
+    shaftEye: { x: bodyEye.x - (210 - stroke), y: 500 },
+    bodyLength: shockBodyLength({ eyeToEye: 210, stroke: 55 }),
+    eyeToEye: 210,
+    stroke: 55,
+    spring,
+  })
+
+  function drawShock(shock: LinkageDrawing['shock']) {
+    const points = trailPoints()
+    const viewport = fitViewport(bikeBounds(points), { width: 1000, height: 600, dpr: 1 }, FIT)
+    const linkage: LinkageDrawing = {
+      frame: [],
+      bodies: [],
+      outlines: { frame: [], bodies: [] },
+      pivots: [],
+      chipPivots: [],
+      shock,
+      axlePath: [],
+      ghostAxlePaths: [],
+      chain: [],
+    }
+    const ctx = recordingContext()
+    draw(ctx.context, points, viewport, linkage)
+    return { ctx, s: (p: Point) => toScreen(viewport, p) }
+  }
+
+  /** Whether every edge of `path` was stroked. */
+  const strokedPath = (ctx: ReturnType<typeof recordingContext>, path: Point[]) =>
+    path.slice(1).every((p, i) => ctx.hasStrokedSegment(path[i]!, p))
+
+  it('draws a coil whose turns bunch up by the stroke used, between two collars', () => {
+    const top = shockParts(shockAt(0, 'coil'))
+    const bottom = shockParts(shockAt(40, 'coil'))
+    const turns = (top.coil!.path.length - 1) / 2
+    // Distance along the shock (x here) between one turn's peaks.
+    const spacing = (path: Point[]) => Math.abs(path[2]!.x - path[0]!.x)
+
+    expect(turns).toBeGreaterThanOrEqual(5)
+    expect(bottom.coil!.path).toHaveLength(top.coil!.path.length)
+    expect(spacing(top.coil!.path) - spacing(bottom.coil!.path)).toBeCloseTo(40 / turns, 6)
+    expect(top.coil!.collars).toHaveLength(2)
+
+    for (const stroke of [0, 40]) {
+      const { ctx, s } = drawShock(shockAt(stroke, 'coil'))
+      const parts = shockParts(shockAt(stroke, 'coil'))
+      expect(strokedPath(ctx, parts.coil!.path.map(s))).toBe(true)
+      for (const collar of parts.coil!.collars) {
+        expect(ctx.hasStrokedSegment(s(collar.from), s(collar.to))).toBe(true)
+      }
+      expect(ctx.hasStrokedSegment(s(parts.reservoir.from), s(parts.reservoir.to))).toBe(true)
+    }
+  })
+
+  it('keeps the eyes where they are: the body starts at its eye, the shaft ends at its eye', () => {
+    for (const spring of ['coil', 'air'] as const) {
+      const parts = shockParts(shockAt(30, spring))
+      expect(parts.body.from).toEqual(bodyEye)
+      expect(parts.shaft.to).toEqual(shockAt(30, spring).shaftEye)
+    }
+  })
+
+  it('draws air as a sleeve wider than the body that slides over it, and no coil', () => {
+    const top = shockParts(shockAt(0, 'air'))
+    const bottom = shockParts(shockAt(40, 'air'))
+    const { ctx, s } = drawShock(shockAt(0, 'air'))
+
+    expect(top.coil).toBeNull()
+    expect(top.sleeve!.width).toBeGreaterThan(top.body.width)
+    expect(ctx.hasStrokedSegment(s(top.sleeve!.from), s(top.sleeve!.to))).toBe(true)
+    expect(strokedPath(ctx, shockParts(shockAt(0, 'coil')).coil!.path.map(s))).toBe(false)
+    // The sleeve's open end runs 40 mm further up the body.
+    expect(top.sleeve!.to.x - bottom.sleeve!.to.x).toBeCloseTo(-40, 6)
+    // It overlaps the body at top-out, and stops short of the body eye when bottomed out.
+    expect(top.sleeve!.to.x).toBeGreaterThan(top.body.to.x)
+    const full = shockParts(shockAt(55, 'air'))
+    expect(full.sleeve!.to.x).toBeLessThan(bodyEye.x)
+  })
+})
+
 describe('draw: silhouettes', () => {
   const square = (x: number, y: number, size: number): Point[] => [
     { x, y },
@@ -526,7 +677,14 @@ describe('draw: silhouettes', () => {
       pivots: [pivot],
       chipPivots: [],
       outlines: { frame: [frameOutline], bodies: [linkOutline] },
-      shock: { bodyEye: { x: 150, y: 500 }, shaftEye: { x: -40, y: 500 }, bodyLength: 120 },
+      shock: {
+        bodyEye: { x: 150, y: 500 },
+        shaftEye: { x: -40, y: 500 },
+        bodyLength: 120,
+        eyeToEye: 210,
+        stroke: 55,
+        spring: 'coil',
+      },
       axlePath: [points.rearAxle, { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 }],
       ghostAxlePaths: [],
       chain: [],
