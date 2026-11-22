@@ -270,6 +270,7 @@ describe('solve: live reach, stack and chainstay', () => {
     const { derived } = solveOk(levelGeometry(), { rearAxle: { x: -420, y: 100 } })
 
     expect(derived.chainstayLength).toBeCloseTo(431.74, 2)
+    expect(derived.bbDrop).toBe(100)
     expect(derived.reach).toBeCloseTo(399.84, 1)
     expect(derived.stack).toBeCloseTo(615.25, 1)
     expect(derived.nominalReach).toBe(450)

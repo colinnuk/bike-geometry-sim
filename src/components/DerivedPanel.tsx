@@ -32,6 +32,7 @@ export default function DerivedPanel({ derived }: { derived: Derived }) {
     ['Reach', <Length nominal={derived.nominalReach} effective={derived.reach} />],
     ['Stack', <Length nominal={derived.nominalStack} effective={derived.stack} />],
     ['Chainstay', mm(derived.chainstayLength)],
+    ['BB drop', mm(derived.bbDrop)],
     ['Wheelbase', mm(derived.wheelbase)],
     ['Front centre', mm(derived.frontCentre)],
     ['Trail', mm(derived.trail)],

@@ -108,6 +108,8 @@ export interface Derived {
   nominalStack: number
   /** BB to rear axle. */
   chainstayLength: number
+  /** Rear axle height above the BB, in the frame: live from the linkage on a suspension bike. */
+  bbDrop: number
 }
 
 /** Optional suspension state; with none, `solve` uses the frame's static geometry. */
@@ -292,6 +294,7 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     nominalReach: frame.reach,
     nominalStack: frame.stack,
     chainstayLength: Math.hypot(rearAxle.x - bb.x, rearAxle.y - bb.y),
+    bbDrop: rearAxle.y - bb.y,
   }
 
   if (!Number.isFinite(derived.effectiveTopTube)) {

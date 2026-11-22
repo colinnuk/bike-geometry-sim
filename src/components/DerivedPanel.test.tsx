@@ -17,6 +17,7 @@ const base: Derived = {
   nominalReach: 470,
   nominalStack: 625,
   chainstayLength: 435.2,
+  bbDrop: 29.6,
 }
 
 function value(label: string) {
@@ -64,9 +65,10 @@ describe('DerivedPanel', () => {
     expect(value('Stack')).not.toHaveTextContent(/effective/i)
   })
 
-  it('shows the chainstay length', () => {
+  it('shows the chainstay length and BB drop', () => {
     render(<DerivedPanel derived={base} />)
 
     expect(value('Chainstay')).toHaveTextContent('435 mm')
+    expect(value('BB drop')).toHaveTextContent('30 mm')
   })
 })
