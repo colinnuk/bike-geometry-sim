@@ -369,7 +369,7 @@ describe('buildLibrary', () => {
     // From the spec's seed table: rear travel ±5 mm, shock eye-to-eye × stroke, fork travel.
     const SEEDS = [
       { model: 'xc', travel: 120, shock: [190, 45], fork: 120, springs: ['air', 'air'] },
-      { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: [] },
+      { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: ['air', 'air'] },
       { model: 'enduro', travel: 170, shock: [230, 65], fork: 170, springs: ['air', 'air'] },
       { model: 'enduro-6-bar', travel: 160, shock: [205, 60], fork: 160, springs: ['air', 'air'] },
       { model: 'downhill', travel: 200, shock: [250, 75], fork: 200, springs: ['coil', 'coil'] },
@@ -451,18 +451,20 @@ describe('buildLibrary', () => {
     }
   })
 
-  it('seeds a hardtail with a 130 mm fork, and keeps road and gravel rigid', () => {
-    const seedFork = (model: string) => {
+  it('seeds a hardtail with a 130 mm air fork, and keeps road and gravel rigid', () => {
+    const seedForks = (model: string) => {
       const json = JSON.parse(
         readFileSync(
           resolve(import.meta.dirname, `../../public/bikes/generic/${model}/M.json`),
           'utf8',
         ),
-      ) as { configurations: { fork: { travel?: number } }[] }
-      return json.configurations.map((c) => c.fork.travel)
+      ) as { configurations: { fork: { travel?: number; spring?: { type: string } } }[] }
+      return json.configurations.map((c) => c.fork)
     }
+    const seedFork = (model: string) => seedForks(model).map((fork) => fork.travel)
 
     expect(seedFork('hardtail')).toEqual([130])
+    expect(seedForks('hardtail').map((fork) => fork.spring?.type)).toEqual(['air'])
     expect(seedFork('road')).toEqual([undefined])
     expect(seedFork('gravel')).toEqual([undefined])
   })

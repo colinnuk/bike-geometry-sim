@@ -29,7 +29,16 @@
         "axleToCrown": 551,
         "offset": 44,
         "lowerHeadsetStack": 0,
-        "travel": 130
+        "travel": 130,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 200,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
       },
       "wheels": {
         "front": {

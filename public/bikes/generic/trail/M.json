@@ -29,7 +29,16 @@
         "axleToCrown": 571,
         "offset": 44,
         "lowerHeadsetStack": 0,
-        "travel": 150
+        "travel": 150,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 220,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
       },
       "wheels": {
         "front": {
@@ -68,7 +77,16 @@
           "bodyEye": "shockFrameEye",
           "shaftEye": "shockRockerEye",
           "eyeToEye": 210,
-          "stroke": 55
+          "stroke": 55,
+          "spring": {
+            "type": "air",
+            "pistonDiameter": 36,
+            "positiveLength": 131,
+            "negativeLength": 20,
+            "spacerVolume": 3,
+            "spacers": 0,
+            "maxSpacers": 6
+          }
         },
         "rearAxle": "rearAxle",
         "caliperBody": "seatstay",
