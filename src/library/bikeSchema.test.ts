@@ -353,6 +353,79 @@ describe('parseBikeFile: suspension', () => {
   })
 })
 
+const airSpring = () => ({
+  type: 'air',
+  pistonDiameter: 36,
+  positiveLength: 131,
+  negativeLength: 20,
+  spacerVolume: 3,
+  spacers: 1,
+  maxSpacers: 6,
+})
+
+describe('parseBikeFile: springs', () => {
+  const withFork = (fork: Record<string, unknown>) => {
+    const file = trailFile() as Mutable
+    Object.assign(file.configurations[0]!.fork, fork)
+    return parseBikeFile(file)
+  }
+  const withShockSpring = (spring: unknown) => {
+    const file = trailFile() as Mutable
+    const suspension = horst()
+    ;(suspension.shock as Record<string, unknown>).spring = spring
+    ;(file.configurations[0] as Record<string, unknown>).suspension = suspension
+    return parseBikeFile(file)
+  }
+
+  it('accepts a coil or an air spring on the shock and the fork', () => {
+    const forkAir = { ...airSpring(), positiveLength: 220, spacerVolume: 8 }
+    for (const [shock, fork] of [
+      [{ type: 'coil' }, { type: 'coil' }],
+      [airSpring(), forkAir],
+    ]) {
+      expect(withShockSpring(shock)).toMatchObject({ ok: true })
+      expect(withFork({ travel: 150, spring: fork })).toMatchObject({ ok: true })
+    }
+  })
+
+  it('accepts an air spring with a polytropic index and equalisation stroke', () => {
+    const spring = { ...airSpring(), polytropicIndex: 1.4, equalisationStroke: 2 }
+    const result = withShockSpring(spring)
+    expect(result.ok ? null : result.errors).toBeNull()
+    if (result.ok) expect(result.bike.configurations[0]?.suspension?.shock.spring).toEqual(spring)
+  })
+
+  it('rejects a fork spring without fork travel', () => {
+    expectInvalid((f) => {
+      ;(f.configurations[0]!.fork as Record<string, unknown>).spring = { type: 'coil' }
+    }, 'configurations.0.fork.spring: A fork spring needs fork travel')
+  })
+
+  it('rejects an unknown spring type and a missing air parameter', () => {
+    expect(withShockSpring({ type: 'leaf' }).ok).toBe(false)
+    const { pistonDiameter: _, ...partial } = airSpring()
+    expect(withShockSpring(partial).ok).toBe(false)
+  })
+
+  it('rejects more spacers than fit, and negative or fractional spacer counts', () => {
+    for (const spacers of [7, -1, 1.5]) {
+      const result = withShockSpring({ ...airSpring(), spacers })
+      expect(result.ok ? null : result.errors.join('\n')).toContain('suspension.shock.spring')
+    }
+  })
+
+  it('rejects a positive chamber that the stroke would exhaust with every spacer fitted', () => {
+    // 36 mm piston, 55 mm stroke: 60 mm of chamber less 6 × 3 cm³ (≈ 17.7 mm) leaves too little.
+    const result = withShockSpring({ ...airSpring(), positiveLength: 60 })
+    expect(result.ok ? null : result.errors.join('\n')).toContain(
+      'suspension.shock.spring.positiveLength',
+    )
+    expect(withFork({ travel: 150, spring: { ...airSpring(), positiveLength: 150 } }).ok).toBe(
+      false,
+    )
+  })
+})
+
 describe('published JSON Schema', () => {
   const committedPath = resolve(JSON_SCHEMA_PATH)
 

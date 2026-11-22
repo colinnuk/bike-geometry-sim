@@ -4,6 +4,7 @@
  * Frame coordinates: BB at the origin, x forward, y up, mm.
  * Output points are in the ground-stance frame: ground is y = 0, BB at x = 0.
  */
+import type { SpringSpec } from '../suspension/springs'
 
 export type Rim = '29' | '27.5' | '26'
 
@@ -35,6 +36,8 @@ export interface Fork {
   lowerHeadsetStack?: number
   /** Suspension travel (mm); `axleToCrown` is at full extension. Absent for a rigid fork. */
   travel?: number
+  /** The fork spring (only with travel); absent means coil. The solver ignores it. */
+  spring?: SpringSpec
 }
 
 export interface Wheel {
@@ -56,7 +59,7 @@ export interface Geometry {
 
 export type InputField =
   | keyof Frame
-  | Exclude<keyof Fork, 'travel'>
+  | Exclude<keyof Fork, 'travel' | 'spring'>
   | 'frontRim'
   | 'frontTyreWidth'
   | 'rearRim'

@@ -1,4 +1,11 @@
 import {
+  ATMOSPHERE_KPA,
+  PSI_KPA,
+  airForce,
+  airPressures,
+  defaultAirSpring,
+  forkCurve,
+  recommendedAirPressure,
   LB_PER_IN,
   coilForce,
   nearestStandardRate,
@@ -92,5 +99,90 @@ describe('coil rate recommendation', () => {
     expect(nearestStandardRate(76.6)).toBe(425) // 437.4 lb/in
     expect(nearestStandardRate(76.7)).toBe(450) // 437.97 lb/in
     expect(nearestStandardRate(1)).toBe(25) // 5.7 lb/in: never below the softest spring
+  })
+})
+
+describe('air spring', () => {
+  // A 60 mm stroke shock with the default chamber, 200 psi.
+  const shock = defaultAirSpring('shock', 60)
+  const area = Math.PI * 18 ** 2
+  const gauge = 200 * PSI_KPA
+
+  it('is at the set pressure at top-out', () => {
+    expect(airPressures(shock, gauge, 0).positive).toBeCloseTo(gauge + ATMOSPHERE_KPA, 9)
+  })
+
+  it('keeps P·Vⁿ constant in the positive chamber along the stroke', () => {
+    const volume = (s: number) =>
+      area * shock.positiveLength - shock.spacers * shock.spacerVolume * 1000 - area * s
+    const constant = (s: number) => airPressures(shock, gauge, s).positive * volume(s) ** 1.3
+    expect(constant(20)).toBeCloseTo(constant(0), 3)
+    expect(constant(60)).toBeCloseTo(constant(0), 3)
+  })
+
+  it('equalises the negative chamber at the equalisation stroke', () => {
+    const at = (s: number) => airPressures({ ...shock, equalisationStroke: 5 }, gauge, s)
+    expect(at(5).negative).toBeCloseTo(at(5).positive, 9)
+    expect(airForce({ ...shock, equalisationStroke: 5 }, gauge, 5)).toBeCloseTo(0, 9)
+  })
+
+  it('pushes (P⁺ − P⁻)·A', () => {
+    const { positive, negative } = airPressures(shock, gauge, 20)
+    // kPa × mm² = 1e-3 N.
+    expect(airForce(shock, gauge, 20)).toBeCloseTo(((positive - negative) * area) / 1000, 9)
+    expect(airForce(shock, gauge, 0)).toBeCloseTo(0, 9)
+  })
+
+  it('pushes harder at the end of the stroke with more spacers', () => {
+    const spaced = { ...shock, spacers: 3 }
+    expect(airForce(spaced, gauge, 60)).toBeGreaterThan(airForce(shock, gauge, 60))
+  })
+
+  it('recommends a pressure that reproduces the target sag', () => {
+    const curve: LeverageCurve = Array.from({ length: 121 }, (_, i) => ({
+      stroke: i / 2,
+      leverageRatio: 3 - i / 2 / 60,
+    }))
+    const pressure = recommendedAirPressure(shock, 470.88, curve, 18)!
+    const sag = solveSag((s) => airForce(shock, pressure, s), curve, 470.88)
+    expect(sag.status).toBe('ok')
+    expect(sag.stroke).toBeCloseTo(18, 4)
+  })
+
+  it('has no recommendation for a 0 mm target', () => {
+    expect(recommendedAirPressure(shock, 470.88, constant(2.5, 60), 0)).toBeNull()
+  })
+
+  it('recommends plausible pressures for a 60–100 kg rider with the default chambers', () => {
+    for (const kg of [60, 80, 100]) {
+      // Shocks: 50–65 mm of stroke at a typical 2.3–2.8 leverage ratio, 30% sag.
+      for (const [stroke, ratio] of [
+        [50, 2.8],
+        [60, 2.5],
+        [65, 2.3],
+      ] as const) {
+        const psi =
+          recommendedAirPressure(
+            defaultAirSpring('shock', stroke),
+            wheelLoad(kg, 0.6),
+            constant(ratio, stroke),
+            0.3 * stroke,
+          )! / PSI_KPA
+        expect(psi, `${kg} kg, ${stroke} mm shock`).toBeGreaterThanOrEqual(100)
+        expect(psi, `${kg} kg, ${stroke} mm shock`).toBeLessThanOrEqual(350)
+      }
+      // Forks: 100–180 mm of travel, 1:1, 20% sag.
+      for (const travel of [100, 150, 180]) {
+        const psi =
+          recommendedAirPressure(
+            defaultAirSpring('fork', travel),
+            wheelLoad(kg, 0.4),
+            forkCurve(travel),
+            0.2 * travel,
+          )! / PSI_KPA
+        expect(psi, `${kg} kg, ${travel} mm fork`).toBeGreaterThanOrEqual(50)
+        expect(psi, `${kg} kg, ${travel} mm fork`).toBeLessThanOrEqual(150)
+      }
+    }
   })
 })

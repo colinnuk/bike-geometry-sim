@@ -113,3 +113,139 @@ export function recommendedCoilRate(
 export function nearestStandardRate(rate: number): number {
   return Math.max(RATE_STEP, Math.round(rate / LB_PER_IN / RATE_STEP) * RATE_STEP)
 }
+
+/** A coil, or an air spring with its chambers. Lengths in mm, spacer volume in cm³. */
+export type SpringSpec = CoilSpring | AirSpring
+
+export interface CoilSpring {
+  type: 'coil'
+}
+
+export interface AirSpring {
+  type: 'air'
+  pistonDiameter: number
+  /** Positive chamber length at top-out, before spacers. */
+  positiveLength: number
+  /** Negative chamber length at top-out. */
+  negativeLength: number
+  /** Volume of one spacer (cm³). */
+  spacerVolume: number
+  spacers: number
+  maxSpacers: number
+  /** Defaults to 1.3. */
+  polytropicIndex?: number
+  /** Stroke (mm) where the negative chamber equalises with the positive; defaults to 0. */
+  equalisationStroke?: number
+}
+
+/** Atmospheric pressure (kPa): gauge + this is absolute. */
+export const ATMOSPHERE_KPA = 101.325
+
+/** 1 psi in kPa. */
+export const PSI_KPA = 6.894757
+
+/** The polytropic index air springs use unless they say otherwise. */
+export const POLYTROPIC_INDEX = 1.3
+
+/** Whether `spring` is coil: the default when a file doesn't give one. */
+export function isCoil(spring: SpringSpec | undefined): boolean {
+  return spring?.type !== 'air'
+}
+
+/**
+ * The approximate default air chamber for a shock of `travel` mm stroke, or a
+ * fork of `travel` mm travel, with no spacers fitted.
+ */
+export function defaultAirSpring(end: 'shock' | 'fork', travel: number): AirSpring {
+  return end === 'shock'
+    ? {
+        type: 'air',
+        // The spec's approximate 32 mm put heavy riders on short, high-leverage
+        // shocks over 350 psi; 36 mm keeps 60–100 kg riders at 100–350 psi.
+        pistonDiameter: 36,
+        positiveLength: 2.2 * travel + 10,
+        negativeLength: 20,
+        spacerVolume: 3,
+        spacers: 0,
+        maxSpacers: 6,
+      }
+    : {
+        type: 'air',
+        // The spec's approximate 32 mm put light riders on long-travel forks
+        // under 50 psi; 28 mm keeps 60–100 kg riders at a plausible 50–150 psi.
+        pistonDiameter: 28,
+        positiveLength: travel + 70,
+        negativeLength: 40,
+        spacerVolume: 8,
+        spacers: 0,
+        maxSpacers: 6,
+      }
+}
+
+/** Piston area (mm²). */
+export function pistonArea(spring: AirSpring): number {
+  return Math.PI * (spring.pistonDiameter / 2) ** 2
+}
+
+/** Positive chamber volume (mm³) at top-out, less the fitted spacers. */
+function positiveVolume(spring: AirSpring, spacers = spring.spacers): number {
+  return pistonArea(spring) * spring.positiveLength - spacers * spring.spacerVolume * 1000
+}
+
+/**
+ * Absolute chamber pressures (kPa) at `stroke` mm, set to `gauge` kPa: the
+ * positive chamber starts at the set pressure, the negative equalises with it
+ * at the equalisation stroke, and both follow P·Vⁿ = constant.
+ */
+export function airPressures(
+  spring: AirSpring,
+  gauge: number,
+  stroke: number,
+): { positive: number; negative: number } {
+  const area = pistonArea(spring)
+  const n = spring.polytropicIndex ?? POLYTROPIC_INDEX
+  const v0 = positiveVolume(spring)
+  const positiveAt = (s: number) => (gauge + ATMOSPHERE_KPA) * (v0 / (v0 - area * s)) ** n
+  const negativeVolume = (s: number) => area * (spring.negativeLength + s)
+  const e = spring.equalisationStroke ?? 0
+  return {
+    positive: positiveAt(stroke),
+    negative: positiveAt(e) * (negativeVolume(e) / negativeVolume(stroke)) ** n,
+  }
+}
+
+/** An air spring's force (N) at `stroke` mm, set to `gauge` kPa: (P⁺ − P⁻)·A. */
+export function airForce(spring: AirSpring, gauge: number, stroke: number): number {
+  const { positive, negative } = airPressures(spring, gauge, stroke)
+  // kPa × mm² = 1e-3 N.
+  return ((positive - negative) * pistonArea(spring)) / 1000
+}
+
+/** Pressure search stops below this interval (kPa). */
+const PRESSURE_TOLERANCE = 1e-9
+
+/**
+ * The set pressure (gauge kPa) that sags to `target` mm of stroke under
+ * `load`, by bisection: more pressure never sags further. None for a 0 mm target.
+ */
+export function recommendedAirPressure(
+  spring: AirSpring,
+  load: number,
+  curve: LeverageCurve,
+  target: number,
+): number | null {
+  if (!(target > 0)) return null
+  // Whether `gauge` holds the wheel at or above the target.
+  const holds = (gauge: number) =>
+    solveSag((s) => airForce(spring, gauge, s), curve, load).stroke <= target
+  let lo = 0
+  let hi = 1000
+  while (!holds(hi)) hi *= 2
+  if (holds(lo)) return lo
+  while (hi - lo > PRESSURE_TOLERANCE * Math.max(1, hi)) {
+    const mid = (lo + hi) / 2
+    if (holds(mid)) hi = mid
+    else lo = mid
+  }
+  return (lo + hi) / 2
+}
