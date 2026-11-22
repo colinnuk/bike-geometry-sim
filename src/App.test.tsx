@@ -88,8 +88,6 @@ describe('Editable inputs', () => {
     ['Seat angle', '77'],
     ['Head tube', '110'],
     ['Seat tube', '430'],
-    ['Chainstay', '435'],
-    ['BB drop', '30'],
     ['Axle to crown', '571'],
     ['Fork offset', '44'],
     ['Front tyre width', '61'],
@@ -147,18 +145,18 @@ describe('Editable inputs', () => {
     const user = userEvent.setup()
     await renderApp()
     const headAngle = screen.getByRole('spinbutton', { name: 'Head angle' })
-    const chainstay = screen.getByRole('spinbutton', { name: 'Chainstay' })
+    const headTube = screen.getByRole('spinbutton', { name: 'Head tube' })
 
     await user.clear(headAngle)
     await user.type(headAngle, '80{Enter}')
-    await user.clear(chainstay)
-    await user.type(chainstay, '441.6')
+    await user.clear(headTube)
+    await user.type(headTube, '111.6')
     await user.tab()
 
     expect(headAngle).toHaveValue(75)
     expect(derivedValue('Head angle')).toHaveTextContent('75.0°')
-    expect(chainstay).toHaveValue(442)
-    expect(screen.getByRole('slider', { name: 'Chainstay' })).toHaveValue('442')
+    expect(headTube).toHaveValue(112)
+    expect(screen.getByRole('slider', { name: 'Head tube' })).toHaveValue('112')
   })
 
   it('rounds head angle to 0.1° steps', async () => {
@@ -1216,6 +1214,166 @@ describe('Centre of mass, anti-squat and anti-rise', () => {
     await user.selectOptions(picker('Model'), 'Trail')
     await waitForInput('Reach', 470)
     expect(inputValue('CoM height')).toBe(derived)
+  })
+})
+
+describe('Pivot and shock editing', () => {
+  async function typeInto(name: string, value: string) {
+    const user = userEvent.setup()
+    const field = screen.getByRole('spinbutton', { name })
+    await user.clear(field)
+    await user.type(field, `${value}{Enter}`)
+  }
+
+  function totalRearTravel() {
+    const text = readout(/^Rear wheel travel/)?.textContent ?? ''
+    return Number(/\/ (\d+) mm$/.exec(text)?.[1])
+  }
+
+  it('lists an x/y field pair for every suspension point, in reference coordinates', async () => {
+    await renderApp()
+
+    const panel = screen.getByRole('region', { name: 'Pivots' })
+    expect(within(panel).getByRole('spinbutton', { name: 'mainPivot x' })).toHaveValue(-55)
+    expect(within(panel).getByRole('spinbutton', { name: 'mainPivot y' })).toHaveValue(65)
+    expect(within(panel).getByRole('spinbutton', { name: 'rearAxle x' })).toHaveValue(-433.964)
+    expect(within(panel).getAllByRole('spinbutton')).toHaveLength(14)
+  })
+
+  it('editing a pivot’s x changes the Derived values and shows Modified; Reset restores them', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    expect(derivedValue('Chainstay')).toHaveTextContent('435 mm')
+    const wheelbase = mmValue('Wheelbase')
+
+    await typeInto('rearAxle x', '-450')
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(mmValue('Chainstay')).toBe(451)
+    expect(mmValue('Wheelbase')).toBeGreaterThan(wheelbase)
+
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+    expect(inputValue('rearAxle x')).toBe(-433.964)
+    expect(derivedValue('Chainstay')).toHaveTextContent('435 mm')
+    expect(mmValue('Wheelbase')).toBe(wheelbase)
+  })
+
+  it('an impossible pivot shows an error naming the point and keeps the last valid readouts', async () => {
+    await renderApp()
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '20' },
+    })
+    const bbHeight = mmValue('BB height')
+    const travel = readout(/^Rear wheel travel/)?.textContent
+    const leverage = screen.getByRole('figure', { name: 'Leverage ratio' }).innerHTML
+
+    // Far beyond the shock's reach from its frame eye.
+    await typeInto('shockRockerEye y', '2000')
+
+    const panel = screen.getByRole('region', { name: 'Pivots' })
+    expect(within(panel).getByRole('alert')).toHaveTextContent(/shockRockerEye/)
+    expect(within(panel).getByRole('spinbutton', { name: 'shockRockerEye y' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(inputValue('shockRockerEye y')).toBe(2000)
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(mmValue('BB height')).toBe(bbHeight)
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent(travel!)
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' }).innerHTML).toBe(leverage)
+
+    await typeInto('shockRockerEye y', '370')
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('shows the shock’s eye-to-eye and stroke', async () => {
+    await renderApp()
+
+    const panel = screen.getByRole('region', { name: 'Shock' })
+    expect(within(panel).getByRole('spinbutton', { name: 'Eye to eye' })).toHaveValue(210)
+    expect(within(panel).getByRole('spinbutton', { name: 'Stroke' })).toHaveValue(55)
+  })
+
+  it('a shorter stroke reduces the total travel and the rear slider’s range', async () => {
+    await renderApp()
+    const total = totalRearTravel()
+
+    await typeInto('Stroke', '50')
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(totalRearTravel()).toBeLessThan(total - 5)
+    expect(screen.getByRole('slider', { name: 'Rear travel' })).toHaveAttribute('max', '50')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 0 / 50 mm')
+  })
+
+  it('a shorter stroke pulls the rear slider back inside it', async () => {
+    await renderApp()
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '55' },
+    })
+
+    await typeInto('Stroke', '45')
+
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 45 / 45 mm')
+  })
+
+  it('a longer eye-to-eye re-assembles the top-out pose and changes the total travel', async () => {
+    await renderApp()
+    const total = totalRearTravel()
+    const bbHeight = mmValue('BB height')
+
+    await typeInto('Eye to eye', '220')
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(totalRearTravel()).not.toBe(total)
+    expect(mmValue('BB height')).toBeGreaterThan(bbHeight)
+  })
+
+  it('a stroke the linkage can’t reach shows an error on the Stroke field', async () => {
+    await renderApp()
+    const total = totalRearTravel()
+
+    await typeInto('Stroke', '100')
+
+    const panel = screen.getByRole('region', { name: 'Shock' })
+    expect(within(panel).getByRole('alert')).toHaveTextContent(/stroke/i)
+    expect(totalRearTravel()).toBe(total)
+  })
+
+  it('hides Chainstay and BB drop for the trail bike, and shows them for the hardtail', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    expect(screen.queryByRole('spinbutton', { name: 'Chainstay' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: 'BB drop' })).not.toBeInTheDocument()
+    expect(derivedValue('Chainstay')).toHaveTextContent('435 mm')
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+
+    expect(inputValue('Chainstay')).toBe(430)
+    expect(inputValue('BB drop')).toBe(50)
+    expect(screen.queryByRole('region', { name: 'Pivots' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Shock' })).not.toBeInTheDocument()
+  })
+
+  it('Reset after a pivot edit keeps the chips and the travel', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'Low')
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '20' },
+    })
+
+    await typeInto('mainPivot y', '70')
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+
+    expect(screen.getByRole('combobox', { name: 'Shock mount' })).toHaveValue('low')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 20 / 55 mm')
   })
 })
 

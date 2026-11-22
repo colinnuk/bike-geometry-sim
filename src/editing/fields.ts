@@ -30,7 +30,11 @@ export const FIELDS: Record<NumericField, FieldConfig> = {
 
 /** Clamp to the field's range and snap to its step. */
 export function clampToField(field: NumericField, value: number): number {
-  const { min, max, step } = FIELDS[field]
+  return clampToConfig(FIELDS[field], value)
+}
+
+/** Clamp to the config's range and snap to its step. */
+export function clampToConfig({ min, max, step }: FieldConfig, value: number): number {
   const snapped = min + Math.round((value - min) / step) * step
   const decimals = (String(step).split('.')[1] ?? '').length
   return Number(Math.min(max, Math.max(min, snapped)).toFixed(decimals))

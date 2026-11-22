@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import type { FieldConfig } from '../editing/fields'
+import NumberInput from './NumberInput'
 
 interface Props {
   config: FieldConfig
@@ -14,15 +15,6 @@ interface Props {
  */
 export default function InputControl({ config, value, onChange, error }: Props) {
   const id = useId()
-  // While the rider is typing, the field shows their draft instead of `value`.
-  const [draft, setDraft] = useState<string | null>(null)
-
-  const commit = () => {
-    if (draft === null) return
-    const parsed = Number(draft)
-    if (draft.trim() !== '' && Number.isFinite(parsed)) onChange(parsed)
-    setDraft(null)
-  }
 
   return (
     <div className="flex flex-col gap-1">
@@ -31,21 +23,16 @@ export default function InputControl({ config, value, onChange, error }: Props) 
           {config.label}
         </label>
         <span className="flex items-center gap-1">
-          <input
+          <NumberInput
             id={`${id}-number`}
-            type="number"
             aria-labelledby={`${id}-label`}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             min={config.min}
             max={config.max}
             step={config.step}
-            value={draft ?? value}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commit()
-            }}
+            value={value}
+            onChange={onChange}
             className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums"
           />
           <span className="w-6 text-xs text-slate-500">{config.unit}</span>

@@ -27,13 +27,18 @@ const GROUPS: { title: string; fields: NumericField[] }[] = [
   { title: 'Fork', fields: ['axleToCrown', 'offset'] },
 ]
 
+/** Defined by a rear linkage's pivots, so not edited directly on a suspension bike. */
+const LINKAGE_FIELDS: NumericField[] = ['chainstayLength', 'bbDrop']
+
 interface Props {
   geometry: Geometry
   error: SolveError | null
   dispatch: Dispatch<WorkingCopyAction>
+  /** Hides the inputs the linkage defines. */
+  hasLinkage?: boolean
 }
 
-export default function GeometryControls({ geometry, error, dispatch }: Props) {
+export default function GeometryControls({ geometry, error, dispatch, hasLinkage }: Props) {
   const errorFor = (field: InputField) => (error?.field === field ? error.message : undefined)
 
   const control = (field: NumericField) => (
@@ -83,7 +88,9 @@ export default function GeometryControls({ geometry, error, dispatch }: Props) {
       {GROUPS.map((group) => (
         <fieldset key={group.title} className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-semibold">{group.title}</legend>
-          {group.fields.map(control)}
+          {group.fields
+            .filter((field) => !(hasLinkage && LINKAGE_FIELDS.includes(field)))
+            .map(control)}
         </fieldset>
       ))}
       {wheel('front')}

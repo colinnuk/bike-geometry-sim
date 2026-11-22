@@ -20,7 +20,9 @@ import DerivedPanel from './components/DerivedPanel'
 import DrivetrainPanel from './components/DrivetrainPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
+import PivotsPanel from './components/PivotsPanel'
 import SagPanel from './components/SagPanel'
+import ShockPanel from './components/ShockPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, type WorkingCopyAction } from './editing/workingCopy'
@@ -55,7 +57,8 @@ export default function App() {
     setPlaying(false)
     dispatch(action)
   }
-  const drivetrain = workingCopy?.suspension?.drivetrain
+  const suspension = workingCopy?.suspension ?? null
+  const drivetrain = suspension?.drivetrain
   const cogs = useMemo(
     () => plottedCogs(drivetrain?.cogs ?? [], state.plottedCogs),
     [drivetrain, state.plottedCogs],
@@ -178,10 +181,25 @@ export default function App() {
               />
             )}
             {pose && <DerivedPanel derived={pose.derived} />}
+            {suspension && (
+              <>
+                <ShockPanel
+                  shock={suspension.shock}
+                  error={workingCopy.linkageError}
+                  onChange={edit}
+                />
+                <PivotsPanel
+                  points={suspension.points}
+                  error={workingCopy.linkageError}
+                  onChange={edit}
+                />
+              </>
+            )}
             <GeometryControls
               geometry={workingCopy.geometry}
               error={workingCopy.error}
               dispatch={edit}
+              hasLinkage={suspension !== null}
             />
           </>
         )}

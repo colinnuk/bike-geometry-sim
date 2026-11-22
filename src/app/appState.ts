@@ -446,10 +446,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, loadError: action.message }
     case 'selectConfiguration':
       return withConfiguration(state, action.id)
-    case 'edit':
-      return state.workingCopy
-        ? { ...state, workingCopy: workingCopyReducer(state.workingCopy, action.action) }
-        : state
+    case 'edit': {
+      if (!state.workingCopy) return state
+      const workingCopy = workingCopyReducer(state.workingCopy, action.action)
+      // A shorter stroke pulls the rear back inside it.
+      const rearStroke = clampTravel(state.rearStroke, rearTravel(workingCopy)?.stroke)
+      return { ...state, workingCopy, rearStroke }
+    }
     case 'reset':
       return state.configurationId
         ? withConfiguration(
@@ -465,10 +468,11 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return state.workingCopy
         ? {
             ...state,
-            workingCopy: withChipSelection(state.workingCopy, {
-              ...state.workingCopy.chips,
-              [action.chip]: action.position,
-            }),
+            workingCopy: withChipSelection(
+              state.workingCopy,
+              { ...state.workingCopy.chips, [action.chip]: action.position },
+              { kind: 'chip', chip: action.chip },
+            ),
           }
         : state
     case 'setFrontTravel':

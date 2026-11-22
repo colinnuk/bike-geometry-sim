@@ -18,7 +18,13 @@ import {
   type ChipSelection,
   type Sweep,
 } from '../suspension/kinematics'
-import { clampToField, setField, type NumericField } from './fields'
+import {
+  clampToConfig,
+  clampToField,
+  setField,
+  type FieldConfig,
+  type NumericField,
+} from './fields'
 
 export interface WorkingCopyState {
   /** The geometry being edited. */
@@ -40,6 +46,26 @@ export interface WorkingCopyState {
   lastValid: { points: BikePoints; derived: Derived } | null
   /** The current solve error, if the geometry is invalid. */
   error: SolveError | null
+  /**
+   * Why the edited `suspension` doesn't sweep, if it doesn't. `linkage`,
+   * `sweep` and `sweeps` then stay at their last valid values.
+   */
+  linkageError: LinkageError | null
+}
+
+export type ShockField = 'eyeToEye' | 'stroke'
+
+/** The edit or chip that broke the linkage. */
+export type LinkageCause =
+  | { kind: 'point'; point: string }
+  | { kind: 'shock'; field: ShockField }
+  | { kind: 'chip'; chip: string }
+
+export interface LinkageError {
+  /** Null when no edit or chip is to blame (a library linkage that doesn't sweep). */
+  cause: LinkageCause | null
+  /** Names the cause, then says what failed. */
+  message: string
 }
 
 export type WorkingCopyAction =
@@ -48,10 +74,22 @@ export type WorkingCopyAction =
   | { type: 'setChainring'; teeth: number }
   /** In any order; kept as unique teeth in range, ascending. Ignored when none are valid. */
   | { type: 'setCogs'; cogs: number[] }
+  /** Moves a suspension point, in reference coordinates (top-out, default chips). */
+  | { type: 'setPoint'; point: string; axis: 'x' | 'y'; value: number }
+  | { type: 'setShock'; field: ShockField; value: number }
 
 /** Editable tooth counts. */
 export const CHAINRING_RANGE = { min: 20, max: 60 } as const
 export const COG_RANGE = { min: 9, max: 60 } as const
+
+/** Editable shock sizes (mm). */
+export const SHOCK_FIELDS: Record<ShockField, FieldConfig> = {
+  eyeToEye: { label: 'Eye to eye', min: 120, max: 320, step: 0.5, unit: 'mm' },
+  stroke: { label: 'Stroke', min: 15, max: 100, step: 0.5, unit: 'mm' },
+}
+
+/** How far (mm) from the BB a point may be placed, on either axis. */
+export const POINT_LIMIT = 2500
 
 const teethIn = (range: { min: number; max: number }, teeth: number) =>
   Math.min(range.max, Math.max(range.min, Math.round(teeth)))
@@ -82,28 +120,81 @@ function withDrivetrain(
   }
 }
 
+function describeCause(state: WorkingCopyState, cause: LinkageCause): string {
+  switch (cause.kind) {
+    case 'point':
+      return `Point "${cause.point}"`
+    case 'shock':
+      return SHOCK_FIELDS[cause.field].label
+    case 'chip': {
+      const chip = state.suspension?.chips?.find((c) => c.id === cause.chip)
+      return `Chip "${chip?.label ?? cause.chip}"`
+    }
+  }
+}
+
 /**
  * Activates `chips` (resolved against the linkage, so a position that no longer
  * exists falls back to its chip's default), sweeping that combination unless
- * it's already in `state.sweeps`.
+ * it's already in `state.sweeps`. When the active combination doesn't sweep,
+ * the last valid linkage, sweep and overlays stay, and the error blames `cause`.
  */
-export function withChipSelection(state: WorkingCopyState, chips: ChipSelection): WorkingCopyState {
+export function withChipSelection(
+  state: WorkingCopyState,
+  chips: ChipSelection,
+  cause?: LinkageCause,
+): WorkingCopyState {
+  // While the linkage is broken, `sweeps` holds the last valid overlays, not this linkage's memo.
+  return activate(state, chips, state.linkageError ? new Map() : state.sweeps, cause)
+}
+
+/**
+ * Replaces the file-backed linkage and re-assembles it at eyeToEye from the
+ * edited reference points, blaming `cause` when it doesn't sweep.
+ */
+function withSuspension(
+  state: WorkingCopyState,
+  suspension: Suspension,
+  cause: LinkageCause,
+): WorkingCopyState {
+  return activate({ ...state, suspension }, state.chips, new Map(), cause)
+}
+
+/** `withChipSelection`, starting from `memo`: the sweeps already known for `state.suspension`. */
+function activate(
+  state: WorkingCopyState,
+  chips: ChipSelection,
+  memo: ReadonlyMap<string, Sweep | null>,
+  cause?: LinkageCause,
+): WorkingCopyState {
   const { suspension } = state
-  if (!suspension) return { ...state, chips: {}, linkage: null, sweep: null }
+  if (!suspension) {
+    return { ...state, chips: {}, linkage: null, sweep: null, linkageError: null }
+  }
   const resolved = resolveChips(suspension, chips)
   const linkage = withChips(suspension, resolved)
   const key = JSON.stringify(resolved)
   // At or below the cap every combination is swept, for the overlays.
   const wanted =
     chipCombinationCount(suspension) <= CHIP_CAP ? chipCombinations(suspension) : [resolved]
-  let sweeps = state.sweeps
+  let sweeps = memo
   for (const combination of wanted) {
     const id = JSON.stringify(combination)
     if (sweeps.has(id)) continue
     const result = sweepSuspension(withChips(suspension, combination))
     sweeps = new Map(sweeps).set(id, result.ok ? result.sweep : null)
   }
-  return { ...state, chips: resolved, linkage, sweep: sweeps.get(key)!, sweeps }
+  const sweep = sweeps.get(key)!
+  if (sweep) return { ...state, chips: resolved, linkage, sweep, sweeps, linkageError: null }
+  // Only failures re-sweep, to recover the error the memo doesn't keep.
+  const result = sweepSuspension(linkage)
+  const message = result.ok ? 'Linkage does not sweep' : result.error.message
+  const prefix = cause ? `${describeCause(state, cause)}: ` : ''
+  return {
+    ...state,
+    chips: resolved,
+    linkageError: { cause: cause ?? null, message: prefix + message },
+  }
 }
 
 /** One chip combination's sweep, for the chart and canvas overlays. */
@@ -148,6 +239,7 @@ export function initWorkingCopy(
     sweeps: new Map(),
     lastValid: null,
     error: null,
+    linkageError: null,
   }
   return withGeometry(withChipSelection(state, chips), geometry)
 }
@@ -185,6 +277,30 @@ export function workingCopyReducer(
       ].sort((a, b) => a - b)
       if (!drivetrain || cogs.length === 0) return state
       return withDrivetrain(state, { ...drivetrain, cogs })
+    }
+    case 'setPoint': {
+      const { suspension } = state
+      const point = suspension?.points[action.point]
+      if (!point || !Number.isFinite(action.value)) return state
+      const value = Math.min(POINT_LIMIT, Math.max(-POINT_LIMIT, action.value))
+      return withSuspension(
+        state,
+        {
+          ...suspension,
+          points: { ...suspension.points, [action.point]: { ...point, [action.axis]: value } },
+        },
+        { kind: 'point', point: action.point },
+      )
+    }
+    case 'setShock': {
+      const { suspension } = state
+      if (!suspension || !Number.isFinite(action.value)) return state
+      const value = clampToConfig(SHOCK_FIELDS[action.field], action.value)
+      return withSuspension(
+        state,
+        { ...suspension, shock: { ...suspension.shock, [action.field]: value } },
+        { kind: 'shock', field: action.field },
+      )
     }
   }
 }
