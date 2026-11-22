@@ -4,6 +4,7 @@ import {
   antiSquat,
   chainGrowth,
   chainPath,
+  chainWraps,
   chipCombinationLabel,
   chipCombinationCount,
   chipCombinations,
@@ -15,6 +16,7 @@ import {
   sprocketRadius,
   sweepSuspension,
   withChips,
+  type ChainWrap,
   type GroundStance,
   type Sweep,
 } from './kinematics'
@@ -607,5 +609,60 @@ describe('chainPath', () => {
     const top = polylineLength(chainPath(suspension, sweep.samples[0]!, 10))
     const bottom = polylineLength(chainPath(suspension, sweep.samples.at(-1)!, 10))
     expect(bottom - top).toBeCloseTo(growth, 0)
+  })
+})
+
+describe('chainWraps', () => {
+  /** Where a wrap leaves its sprocket. */
+  const end = (w: ChainWrap) => {
+    const angle = Math.atan2(w.from.y - w.centre.y, w.from.x - w.centre.x) + w.sweep
+    return {
+      x: w.centre.x + w.radius * Math.cos(angle),
+      y: w.centre.y + w.radius * Math.sin(angle),
+    }
+  }
+
+  it('wraps the chainring, the idler and the cog in order, from the bottom of the ring to the bottom of the cog', () => {
+    const suspension = highPivot({ point: 'pivot', body: 'swingarm', teeth: 16 })
+    const pose = okSweep(suspension).samples[0]!
+    const wraps = chainWraps(suspension, pose, 10)
+
+    expect(wraps.map((w) => w.radius)).toEqual([
+      sprocketRadius(32),
+      sprocketRadius(16),
+      sprocketRadius(10),
+    ])
+    const [ring, idler, cog] = wraps
+    expect(ring!.centre).toEqual({ x: 0, y: 0 })
+    expect(ring!.from.x).toBeCloseTo(0, 9)
+    expect(ring!.from.y).toBeCloseTo(-sprocketRadius(32), 9)
+    // Over the top of the ring, counter-clockwise: about half a turn.
+    expect(ring!.sweep).toBeGreaterThan(Math.PI / 2)
+    expect(idler!.centre).toEqual(pose.points.pivot)
+    expect(idler!.sweep).toBeGreaterThan(0)
+    expect(cog!.centre).toEqual(pose.rearAxle)
+    expect(end(cog!).x).toBeCloseTo(pose.rearAxle.x, 9)
+    expect(end(cog!).y).toBeCloseTo(pose.rearAxle.y - sprocketRadius(10), 9)
+  })
+
+  it('wraps an idler below the straight chain line clockwise', () => {
+    const base = highPivot()
+    const suspension: Suspension = {
+      ...base,
+      points: { ...base.points, idler: { x: -200, y: 30 } },
+      bodies: [{ id: 'frame', points: ['pivot', 'frameEye', 'idler'] }, base.bodies[1]!],
+      idler: { point: 'idler', body: 'frame', teeth: 14 },
+    }
+    const idler = chainWraps(suspension, okSweep(suspension).samples[0]!, 10)[1]!
+    expect(idler.sweep).toBeLessThan(0)
+  })
+
+  it('traces the same run as chainPath', () => {
+    const suspension = highPivot({ point: 'pivot', body: 'swingarm', teeth: 16 })
+    const pose = okSweep(suspension).samples.at(-1)!
+    const wraps = chainWraps(suspension, pose, 10)
+    const path = chainPath(suspension, pose, 10)
+    expect(path[0]!.x).toBeCloseTo(wraps[0]!.from.x, 9)
+    expect(path.at(-1)!.y).toBeCloseTo(end(wraps.at(-1)!).y, 9)
   })
 })

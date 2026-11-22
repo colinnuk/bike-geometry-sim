@@ -692,30 +692,49 @@ function sprocketsOf(
   return sprockets
 }
 
+/** The chain's arc round one sprocket; tangent segments join consecutive wraps. */
+export interface ChainWrap {
+  centre: Point
+  radius: number
+  /** Where the chain meets the sprocket. */
+  from: Point
+  /** The angle (rad) it turns through to leave; positive counter-clockwise. */
+  sweep: number
+}
+
 function chainRun(
   suspension: Suspension,
   pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
   cog: number,
-): { length: number; path: Point[] } {
+): { length: number; wraps: ChainWrap[] } {
   const sprockets = sprocketsOf(suspension, pose, cog)
   const tangents = sprockets.slice(1).map((s, i) => tangent(sprockets[i]!, s))
   const headings = [0, ...tangents.map((t) => t.heading), 0]
   let length = tangents.reduce((sum, t) => sum + t.length, 0)
-  const path: Point[] = []
-  sprockets.forEach((s, i) => {
+  const wraps = sprockets.map((s, i) => {
     const w = wrap(s, headings[i]!, headings[i + 1]!)
     length += s.radius * w
     const start = contactAngle(s, headings[i]!)
-    const steps = Math.max(1, Math.ceil(Math.abs(w) / ARC_STEP))
-    for (let j = 0; j <= steps; j++) {
-      const angle = start + (s.sense * w * j) / steps
-      path.push({
-        x: s.centre.x + s.radius * Math.cos(angle),
-        y: s.centre.y + s.radius * Math.sin(angle),
-      })
+    return {
+      centre: s.centre,
+      radius: s.radius,
+      from: {
+        x: s.centre.x + s.radius * Math.cos(start),
+        y: s.centre.y + s.radius * Math.sin(start),
+      },
+      sweep: s.sense * w,
     }
   })
-  return { length, path }
+  return { length, wraps }
+}
+
+/** The chain's tension run at a pose, as the arcs round each sprocket in order. */
+export function chainWraps(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): ChainWrap[] {
+  return chainRun(suspension, pose, cog).wraps
 }
 
 /** The chain's tension run at a pose, as a polyline (tangent segments and sampled arcs). */
@@ -724,7 +743,14 @@ export function chainPath(
   pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
   cog: number,
 ): Point[] {
-  return chainRun(suspension, pose, cog).path
+  return chainWraps(suspension, pose, cog).flatMap(({ centre, radius, from, sweep }) => {
+    const start = Math.atan2(from.y - centre.y, from.x - centre.x)
+    const steps = Math.max(1, Math.ceil(Math.abs(sweep) / ARC_STEP))
+    return Array.from({ length: steps + 1 }, (_, j) => {
+      const angle = start + (sweep * j) / steps
+      return { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) }
+    })
+  })
 }
 
 export interface ChainSample {

@@ -82,6 +82,10 @@ export interface BikePoints {
   rearRadius: number
   frontContact: Point
   rearContact: Point
+  /** Fork travel (mm); 0 for a rigid fork. */
+  forkTravel: number
+  /** Fork compression (mm) from full extension. */
+  forkCompression: number
 }
 
 export interface Derived {
@@ -258,6 +262,8 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     rearRadius,
     frontContact: { x: 0, y: 0 },
     rearContact: { x: 0, y: 0 },
+    forkTravel: fork.travel ?? 0,
+    forkCompression: compression,
   }
   points.frontContact = { x: points.frontAxle.x, y: 0 }
   points.rearContact = { x: points.rearAxle.x, y: 0 }

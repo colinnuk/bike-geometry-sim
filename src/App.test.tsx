@@ -1866,7 +1866,13 @@ describe('Drawing', () => {
 
   /** Last drawn tyre radius on screen: a fixed radius in mm times the scale. */
   function drawnTyreRadius() {
-    return ctx.strokedArcs().at(-1)?.radius ?? NaN
+    // Tyres are the whole stroked circles; the chain's wraps are partial arcs.
+    return (
+      ctx
+        .strokedArcs()
+        .filter((arc) => arc.full)
+        .at(-1)?.radius ?? NaN
+    )
   }
 
   it('refits when another bike is selected, but not for a small edit', async () => {

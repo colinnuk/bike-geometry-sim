@@ -180,6 +180,16 @@ describe('solve: stance state', () => {
     expectSameSolve(levelGeometry(), { forkCompression: 80 }, shorter)
   })
 
+  it('reports the fork’s travel and compression with the points, for drawing', () => {
+    const suspended = levelGeometry()
+    suspended.fork.travel = 140
+    expect(solveOk(suspended, { forkCompression: 30 }).points).toMatchObject({
+      forkTravel: 140,
+      forkCompression: 30,
+    })
+    expect(solveOk(levelGeometry()).points).toMatchObject({ forkTravel: 0, forkCompression: 0 })
+  })
+
   it('maps nominal-frame points onto the stance points', () => {
     const geometry = levelGeometry()
     geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }

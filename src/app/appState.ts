@@ -13,8 +13,8 @@ import {
   type WorkingCopyState,
 } from '../editing/workingCopy'
 import { solve, type BikePoints, type Derived, type Geometry, type Point } from '../geometry/solve'
-import type { LinkageDrawing } from '../drawing/draw'
-import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
+import { shockBodyLength, type LinkageDrawing } from '../drawing/draw'
+import { FRAME_BODY, type BikeConfiguration, type BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
 import {
@@ -24,7 +24,7 @@ import {
   type SelectionRequest,
 } from '../library/selection'
 import {
-  chainPath,
+  chainWraps,
   chipMovedPoints,
   poseAtStroke,
   type ChipSelection,
@@ -338,16 +338,26 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
     points: result.points,
     derived: result.derived,
     linkage: {
-      bodies: suspension.bodies.map((b) => b.points.map(at)),
+      frame: suspension.bodies.find((b) => b.id === FRAME_BODY)?.points.map(at) ?? [],
+      bodies: suspension.bodies.filter((b) => b.id !== FRAME_BODY).map((b) => b.points.map(at)),
       pivots: pivots.filter((point) => !moved.has(point)).map(at),
       chipPivots: pivots.filter((point) => moved.has(point)).map(at),
-      shock: [at(suspension.shock.bodyEye), at(suspension.shock.shaftEye)],
+      shock: {
+        bodyEye: at(suspension.shock.bodyEye),
+        shaftEye: at(suspension.shock.shaftEye),
+        bodyLength: shockBodyLength(suspension.shock),
+      },
       axlePath: axlePath(sweep),
       ghostAxlePaths: (chipOverlays(workingCopy) ?? [])
         .filter((overlay) => !overlay.active)
         .map((overlay) => axlePath(overlay.sweep)),
-      chain: chainPath(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs)).map(
-        result.toStance,
+      // Rotating into the stance keeps each wrap's radius and sweep.
+      chain: chainWraps(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs)).map(
+        (wrap) => ({
+          ...wrap,
+          centre: result.toStance(wrap.centre),
+          from: result.toStance(wrap.from),
+        }),
       ),
     },
     rearWheelTravel: pose.wheelTravel,
