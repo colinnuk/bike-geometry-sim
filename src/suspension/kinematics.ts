@@ -108,7 +108,13 @@ function prepare(suspension: Suspension): Prepared {
     error: { kind, culprit, stroke: 0, message },
   })
 
-  const referenced = [...bodies.flatMap((b) => b.points), shock.bodyEye, shock.shaftEye, rearAxle]
+  const referenced = [
+    ...bodies.flatMap((b) => b.points),
+    shock.bodyEye,
+    shock.shaftEye,
+    rearAxle,
+    ...(suspension.idler ? [suspension.idler.point] : []),
+  ]
   const unknown = referenced.find((p) => !Object.hasOwn(points, p))
   if (unknown !== undefined) return fail('reference', unknown, `Unknown point "${unknown}"`)
 
@@ -598,4 +604,137 @@ export function poseAtStroke(suspension: Suspension, sweep: Sweep, stroke: numbe
   const result = newton(model, unknownsOf(model, nearest), suspension.shock.eyeToEye - s)
   if (!result.ok) return { ok: false, error: assemblyError(s, result.culprit) }
   return { ok: true, pose: poseOf(model, result.q, s, first.rearAxle.y - first.wheelTravel) }
+}
+
+/** Chain pitch (mm): half an inch. */
+const CHAIN_PITCH = 12.7
+/** Largest angle (rad) between the points `chainPath` puts on an arc. */
+const ARC_STEP = Math.PI / 90
+
+/** Pitch radius (mm) of a sprocket with `teeth` teeth. */
+export function sprocketRadius(teeth: number): number {
+  return CHAIN_PITCH / (2 * Math.sin(Math.PI / teeth))
+}
+
+/** Pedal kickback (°) for `growth` mm of chain growth on a `chainring`-tooth ring. */
+export function pedalKickback(growth: number, chainring: number): number {
+  return (growth * 360) / (chainring * CHAIN_PITCH)
+}
+
+interface Sprocket {
+  centre: Point
+  radius: number
+  /** +1: the chain wraps it counter-clockwise (centre on the chain's left); −1: clockwise. */
+  sense: 1 | -1
+}
+
+/** Where the chain touches `s` while heading at angle `heading`. */
+const contactAngle = (s: Sprocket, heading: number) => heading - (s.sense * Math.PI) / 2
+
+/**
+ * The tangent leaving `a` for `b`: its heading (rad) and length. The contact
+ * points are centre + sense·r·right(d), and the segment between them runs along d.
+ */
+function tangent(a: Sprocket, b: Sprocket): { heading: number; length: number } {
+  const dx = b.centre.x - a.centre.x
+  const dy = b.centre.y - a.centre.y
+  const m = Math.hypot(dx, dy)
+  const k = b.sense * b.radius - a.sense * a.radius
+  const ratio = m > 0 ? Math.min(1, Math.max(-1, -k / m)) : 0
+  return { heading: Math.atan2(dy, dx) + Math.asin(ratio), length: Math.sqrt(Math.max(0, m * m - k * k)) }
+}
+
+/** How far (rad) the chain wraps `s` turning from heading `from` to `to`. */
+function wrap(s: Sprocket, from: number, to: number): number {
+  const turn = s.sense * (to - from)
+  const full = 2 * Math.PI
+  // In [−π/2, 3π/2): an idler wraps a little, the ring and cog about half a turn.
+  return turn - full * Math.floor((turn + Math.PI / 2) / full)
+}
+
+/**
+ * The tension run at a linkage pose: from a frame-fixed reference at the
+ * bottom of the chainring, over the top of the ring, round any idler (on the
+ * side away from the straight ring-to-cog line) and over the top of the cog
+ * to a frame-fixed reference at its bottom. Both references are where the
+ * chain heads forward (+x).
+ */
+function chainRun(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): { length: number; path: Point[] } {
+  const ring: Sprocket = {
+    centre: { x: 0, y: 0 },
+    radius: sprocketRadius(suspension.drivetrain.chainring),
+    sense: 1,
+  }
+  const rear: Sprocket = { centre: pose.rearAxle, radius: sprocketRadius(cog), sense: 1 }
+  const sprockets = [ring, rear]
+  const idlerCentre = suspension.idler && pose.points[suspension.idler.point]
+  if (suspension.idler && idlerCentre) {
+    // The straight run leaves the ring's contact point along d; right(d) points
+    // above it, so the idler centre's offset along right(d) says which side it's on.
+    const { heading } = tangent(ring, rear)
+    const right = { x: Math.sin(heading), y: -Math.cos(heading) }
+    const side =
+      right.x * (idlerCentre.x - ring.radius * right.x) +
+      right.y * (idlerCentre.y - ring.radius * right.y)
+    sprockets.splice(1, 0, {
+      centre: idlerCentre,
+      radius: sprocketRadius(suspension.idler.teeth),
+      sense: side >= 0 ? 1 : -1,
+    })
+  }
+
+  const tangents = sprockets.slice(1).map((s, i) => tangent(sprockets[i]!, s))
+  const headings = [0, ...tangents.map((t) => t.heading), 0]
+  let length = tangents.reduce((sum, t) => sum + t.length, 0)
+  const path: Point[] = []
+  sprockets.forEach((s, i) => {
+    const w = wrap(s, headings[i]!, headings[i + 1]!)
+    length += s.radius * w
+    const start = contactAngle(s, headings[i]!)
+    const steps = Math.max(1, Math.ceil(Math.abs(w) / ARC_STEP))
+    for (let j = 0; j <= steps; j++) {
+      const angle = start + (s.sense * w * j) / steps
+      path.push({
+        x: s.centre.x + s.radius * Math.cos(angle),
+        y: s.centre.y + s.radius * Math.sin(angle),
+      })
+    }
+  })
+  return { length, path }
+}
+
+/** The chain's tension run at a pose, as a polyline (tangent segments and sampled arcs). */
+export function chainPath(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): Point[] {
+  return chainRun(suspension, pose, cog).path
+}
+
+export interface ChainSample {
+  stroke: number
+  wheelTravel: number
+  /** Change in the tension run's length from top-out (mm). */
+  growth: number
+  /** Pedal kickback (°). */
+  kickback: number
+}
+
+/** Chain growth and pedal kickback in `cog` over a sweep of `suspension`. */
+export function chainGrowth(suspension: Suspension, sweep: Sweep, cog: number): ChainSample[] {
+  const lengths = sweep.samples.map((sample) => chainRun(suspension, sample, cog).length)
+  return sweep.samples.map((sample, i) => {
+    const growth = lengths[i]! - lengths[0]!
+    return {
+      stroke: sample.stroke,
+      wheelTravel: sample.wheelTravel,
+      growth,
+      kickback: pedalKickback(growth, suspension.drivetrain.chainring),
+    }
+  })
 }

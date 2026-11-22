@@ -353,6 +353,33 @@
                 "minLength": 1,
                 "description": "Body the rear brake caliper is mounted on."
               },
+              "idler": {
+                "description": "Chain idler on the tension run. Absent without one.",
+                "type": "object",
+                "properties": {
+                  "point": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Idler centre; must be on `body`."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The frame or the link the idler is mounted on."
+                  },
+                  "teeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "point",
+                  "body",
+                  "teeth"
+                ],
+                "additionalProperties": false
+              },
               "drivetrain": {
                 "type": "object",
                 "properties": {

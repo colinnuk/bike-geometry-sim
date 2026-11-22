@@ -1,12 +1,16 @@
 import type { Suspension } from '../library/bikeSchema'
 import {
+  chainGrowth,
+  chainPath,
   chipCombinationLabel,
   chipCombinationCount,
   chipCombinations,
   chipMovedPoints,
   defaultChips,
+  pedalKickback,
   poseAtStroke,
   resolveChips,
+  sprocketRadius,
   sweepSuspension,
   withChips,
   type Sweep,
@@ -376,5 +380,132 @@ describe('sweepSuspension: single pivot', () => {
       expect(ic.x).toBeCloseTo(0, 6)
       expect(ic.y).toBeCloseTo(0, 6)
     }
+  })
+})
+
+/**
+ * High single pivot at (−60, 250), well above the chain line. The swingarm
+ * carries the axle and a shock eye 100 mm above the pivot; the shock runs
+ * 200 mm forward to a frame eye. An idler can sit on the pivot.
+ */
+const highPivot = (idler?: Suspension['idler']): Suspension => ({
+  points: {
+    pivot: { x: -60, y: 250 },
+    axle: { x: -430, y: 30 },
+    armEye: { x: -60, y: 350 },
+    frameEye: { x: 140, y: 350 },
+  },
+  bodies: [
+    { id: 'frame', points: ['pivot', 'frameEye'] },
+    { id: 'swingarm', points: ['pivot', 'axle', 'armEye'] },
+  ],
+  shock: { bodyEye: 'frameEye', shaftEye: 'armEye', eyeToEye: 200, stroke: 50 },
+  rearAxle: 'axle',
+  caliperBody: 'swingarm',
+  idler,
+  drivetrain,
+})
+
+const polylineLength = (path: readonly { x: number; y: number }[]) =>
+  path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y), 0)
+
+describe('sprocketRadius', () => {
+  it('is the pitch radius 12.7 / (2 sin(π/N))', () => {
+    expect(sprocketRadius(32)).toBeCloseTo(12.7 / (2 * Math.sin(Math.PI / 32)), 12)
+    expect(sprocketRadius(10)).toBeCloseTo(20.549, 3)
+  })
+})
+
+describe('chainGrowth', () => {
+  /** The swingarm's rotation from top-out (rad, counter-clockwise positive). */
+  const rotation = (sweep: Sweep, i: number) =>
+    sweep.samples[i]!.poses.swingarm!.angle - sweep.samples[0]!.poses.swingarm!.angle
+
+  it('is (r_idler − r_cog)·Δφ with the idler concentric with the main pivot', () => {
+    for (const body of ['frame', 'swingarm']) {
+      const suspension = highPivot({ point: 'pivot', body, teeth: 16 })
+      const sweep = okSweep(suspension)
+      for (const cog of [10, 52]) {
+        const growth = chainGrowth(suspension, sweep, cog)
+        expect(growth).toHaveLength(sweep.samples.length)
+        expect(growth[0]!.growth).toBeCloseTo(0, 9)
+        growth.forEach((g, i) => {
+          expect(g.wheelTravel).toBe(sweep.samples[i]!.wheelTravel)
+          expect(g.growth).toBeCloseTo(
+            (sprocketRadius(16) - sprocketRadius(cog)) * rotation(sweep, i),
+            6,
+          )
+        })
+      }
+    }
+  })
+
+  it('is zero when the concentric idler and the cog have equal teeth', () => {
+    const suspension = highPivot({ point: 'pivot', body: 'frame', teeth: 16 })
+    for (const g of chainGrowth(suspension, okSweep(suspension), 16)) {
+      expect(g.growth).toBeCloseTo(0, 6)
+      expect(g.kickback).toBeCloseTo(0, 6)
+    }
+  })
+
+  it('without an idler, a pivot at the BB grows by (r_ring − r_cog)·Δφ', () => {
+    const suspension = singlePivot()
+    const sweep = okSweep(suspension)
+    const growth = chainGrowth(suspension, sweep, 10)
+    growth.forEach((g, i) => {
+      expect(g.growth).toBeCloseTo((sprocketRadius(32) - sprocketRadius(10)) * rotation(sweep, i), 6)
+    })
+  })
+
+  it('a high pivot without an idler grows the chain under compression', () => {
+    const suspension = highPivot()
+    const growth = chainGrowth(suspension, okSweep(suspension), 10)
+    expect(growth.at(-1)!.growth).toBeGreaterThan(5)
+  })
+
+  it('gives pedal kickback = growth × 360 / (chainring teeth × 12.7)', () => {
+    const suspension = highPivot()
+    for (const g of chainGrowth(suspension, okSweep(suspension), 24)) {
+      expect(g.kickback).toBeCloseTo((g.growth * 360) / (32 * 12.7), 9)
+    }
+    expect(pedalKickback(12.7, 36)).toBeCloseTo(10, 12)
+  })
+})
+
+describe('chainPath', () => {
+  it('runs from the bottom of the chainring, over both sprockets, to the bottom of the cog', () => {
+    const suspension = highPivot({ point: 'pivot', body: 'swingarm', teeth: 16 })
+    const sweep = okSweep(suspension)
+    const pose = sweep.samples[0]!
+    const path = chainPath(suspension, pose, 10)
+    expect(path[0]!.x).toBeCloseTo(0, 9)
+    expect(path[0]!.y).toBeCloseTo(-sprocketRadius(32), 9)
+    expect(path.at(-1)!.x).toBeCloseTo(pose.rearAxle.x, 9)
+    expect(path.at(-1)!.y).toBeCloseTo(pose.rearAxle.y - sprocketRadius(10), 9)
+    // Over the top of the chainring and the idler.
+    expect(Math.max(...path.map((p) => p.y))).toBeCloseTo(250 + sprocketRadius(16), 0)
+  })
+
+  it('passes under an idler that sits below the straight chain line', () => {
+    const base = highPivot()
+    const suspension: Suspension = {
+      ...base,
+      points: { ...base.points, idler: { x: -200, y: 30 } },
+      bodies: [{ id: 'frame', points: ['pivot', 'frameEye', 'idler'] }, base.bodies[1]!],
+      idler: { point: 'idler', body: 'frame', teeth: 14 },
+    }
+    const path = chainPath(suspension, okSweep(suspension).samples[0]!, 10)
+    const near = path.filter((p) => Math.abs(p.x + 200) < 1)
+    expect(near.length).toBeGreaterThan(0)
+    expect(Math.max(...near.map((p) => p.y))).toBeCloseTo(30 - sprocketRadius(14), 1)
+  })
+
+  it('grows in length by the chain growth', () => {
+    const suspension = highPivot()
+    const sweep = okSweep(suspension)
+    const growth = chainGrowth(suspension, sweep, 10).at(-1)!.growth
+    const top = polylineLength(chainPath(suspension, sweep.samples[0]!, 10))
+    const bottom = polylineLength(chainPath(suspension, sweep.samples.at(-1)!, 10))
+    expect(bottom - top).toBeCloseTo(growth, 0)
   })
 })

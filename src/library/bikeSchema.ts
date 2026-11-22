@@ -117,6 +117,14 @@ export const suspensionSchema = z
     }),
     rearAxle: z.string().min(1).describe('Point on exactly one body, which is not the frame.'),
     caliperBody: z.string().min(1).describe('Body the rear brake caliper is mounted on.'),
+    idler: z
+      .strictObject({
+        point: z.string().min(1).describe('Idler centre; must be on `body`.'),
+        body: z.string().min(1).describe('The frame or the link the idler is mounted on.'),
+        teeth,
+      })
+      .optional()
+      .describe('Chain idler on the tension run. Absent without one.'),
     drivetrain: z.strictObject({
       chainring: teeth,
       cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
@@ -164,6 +172,15 @@ export const suspensionSchema = z
     }
 
     if (!ids.has(s.caliperBody)) issue(['caliperBody'], `Unknown body "${s.caliperBody}"`)
+
+    if (s.idler) {
+      const { point, body } = s.idler
+      const knownBody = ids.has(body)
+      if (!knownBody) issue(['idler', 'body'], `Unknown body "${body}"`)
+      if (knownPoint(point, ['idler', 'point']) && knownBody && !bodiesOf(point).includes(body)) {
+        issue(['idler', 'point'], `Point "${point}" is not on body "${body}"`)
+      }
+    }
 
     if (s.drivetrain.cogs.some((cog, i, cogs) => i > 0 && cog <= cogs[i - 1]!)) {
       issue(['drivetrain', 'cogs'], 'Cogs must be in ascending order')

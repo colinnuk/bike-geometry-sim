@@ -307,6 +307,42 @@ describe('parseBikeFile: suspension', () => {
     })
   })
 
+  describe('idler', () => {
+    it('accepts an idler on the frame or on a link', () => {
+      for (const idler of [
+        { point: 'main', body: 'frame', teeth: 16 },
+        { point: 'main', body: 'chainstay', teeth: 16 },
+      ]) {
+        const file = trailFile() as Mutable
+        ;(file.configurations[0] as Record<string, unknown>).suspension = { ...horst(), idler }
+        const result = parseBikeFile(file)
+        expect(result.ok ? null : result.errors).toBeNull()
+        if (result.ok) expect(result.bike.configurations[0]?.suspension?.idler).toEqual(idler)
+      }
+    })
+
+    it('rejects an unknown idler point or body', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, { idler: { point: 'nope', body: 'frame', teeth: 16 } })
+      }, 'suspension.idler.point: Unknown point "nope"')
+      expectInvalidSuspension((s) => {
+        Object.assign(s, { idler: { point: 'main', body: 'swingarm', teeth: 16 } })
+      }, 'suspension.idler.body: Unknown body "swingarm"')
+    })
+
+    it('rejects an idler point that is not on its body', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, { idler: { point: 'horst', body: 'frame', teeth: 16 } })
+      }, 'suspension.idler.point: Point "horst" is not on body "frame"')
+    })
+
+    it('rejects non-integer idler teeth', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, { idler: { point: 'main', body: 'frame', teeth: 14.5 } })
+      }, 'suspension.idler.teeth')
+    })
+  })
+
   it('rejects non-integer or descending cogs', () => {
     expectInvalidSuspension((s) => {
       s.drivetrain.cogs = [10, 12.5]
