@@ -178,7 +178,8 @@ export function defaultAirSpring(end: 'shock' | 'fork', travel: number): AirSpri
         negativeLength: 40,
         spacerVolume: 8,
         spacers: 0,
-        maxSpacers: 6,
+        // The 70 mm past full travel holds about 43 cm³, so 6 spacers (48 cm³) wouldn't fit.
+        maxSpacers: 4,
       }
 }
 
@@ -225,10 +226,13 @@ export function airForce(spring: AirSpring, gauge: number, stroke: number): numb
 
 /** Pressure search stops below this interval (kPa). */
 const PRESSURE_TOLERANCE = 1e-9
+/** No recommendation past this set pressure (kPa, about 14,500 psi): the target can't be reached. */
+const MAX_PRESSURE = 100_000
 
 /**
  * The set pressure (gauge kPa) that sags to `target` mm of stroke under
- * `load`, by bisection: more pressure never sags further. None for a 0 mm target.
+ * `load`, by bisection: more pressure never sags further. None for a 0 mm
+ * target, or one no pressure reaches (inside the negative chamber's equalisation stroke).
  */
 export function recommendedAirPressure(
   spring: AirSpring,
@@ -242,7 +246,10 @@ export function recommendedAirPressure(
     solveSag((s) => airForce(spring, gauge, s), curve, load).stroke <= target
   let lo = 0
   let hi = 1000
-  while (!holds(hi)) hi *= 2
+  while (!holds(hi)) {
+    if (hi >= MAX_PRESSURE) return null
+    hi *= 2
+  }
   if (holds(lo)) return lo
   while (hi - lo > PRESSURE_TOLERANCE * Math.max(1, hi)) {
     const mid = (lo + hi) / 2

@@ -230,7 +230,7 @@ The app recommends a coil rate or an air pressure (in psi, by root search) that 
 |       | pistonDiameter | positiveLength       | negativeLength | spacerVolume | spacers / max |
 | ----- | -------------- | -------------------- | -------------- | ------------ | ------------- |
 | Shock | 36 mm          | 2.2 × stroke + 10 mm | 20 mm          | 3 cm³        | 0 / 6         |
-| Fork  | 28 mm          | travel + 70 mm       | 40 mm          | 8 cm³        | 0 / 6         |
+| Fork  | 28 mm          | travel + 70 mm       | 40 mm          | 8 cm³        | 0 / 4         |
 
 They're tuned so a 60–100 kg rider gets about 100–350 psi in the shock and 50–150 psi in the fork. Real chambers differ, so give a bike its own `spring` when you know it.
 

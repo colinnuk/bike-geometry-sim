@@ -92,7 +92,7 @@ function SpringGroup({
           />
           <p className="text-sm text-slate-600 tabular-nums">
             {spring.recommended === null
-              ? 'Recommended: none at 0% sag'
+              ? 'Recommended: none for this sag target'
               : `Recommended: ${Math.round(spring.recommended)} psi (approximate)`}
           </p>
           <InputControl

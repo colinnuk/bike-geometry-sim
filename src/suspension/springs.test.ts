@@ -153,6 +153,26 @@ describe('air spring', () => {
     expect(recommendedAirPressure(shock, 470.88, constant(2.5, 60), 0)).toBeNull()
   })
 
+  it('has no recommendation, rather than searching forever, for a target inside the negative-chamber equalisation', () => {
+    // Below the equalisation stroke the negative chamber wins at any pressure.
+    const equalised = { ...shock, equalisationStroke: 5 }
+    expect(recommendedAirPressure(equalised, 470.88, constant(2.5, 60), 1)).toBeNull()
+  })
+
+  it('keeps every default chamber deep enough for the full travel with all spacers fitted', () => {
+    for (const [end, travel] of [
+      ['shock', 45],
+      ['shock', 75],
+      ['fork', 100],
+      ['fork', 130],
+      ['fork', 200],
+    ] as const) {
+      const spring = defaultAirSpring(end, travel)
+      const full = { ...spring, spacers: spring.maxSpacers }
+      expect(Number.isFinite(airForce(full, 700, travel)), `${end} ${travel} mm`).toBe(true)
+    }
+  })
+
   it('recommends plausible pressures for a 60–100 kg rider with the default chambers', () => {
     for (const kg of [60, 80, 100]) {
       // Shocks: 50–65 mm of stroke at a typical 2.3–2.8 leverage ratio, 30% sag.
