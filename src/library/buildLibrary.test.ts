@@ -355,6 +355,7 @@ describe('buildLibrary', () => {
     expect(warnings).toEqual([])
     expect(index.brands.find((b) => b.name === 'Generic')?.models.map((m) => m.name)).toEqual([
       'Enduro',
+      'Enduro 6-Bar',
       'Gravel',
       'Hardtail',
       'Road',
@@ -365,9 +366,14 @@ describe('buildLibrary', () => {
 
   describe('full-suspension seeds are plausible at their default configuration', () => {
     // From the spec's seed table: rear travel ±5 mm, shock eye-to-eye × stroke, fork travel.
-    const SEEDS = [{ model: 'trail', travel: 140, shock: [210, 55], fork: 150 }]
+    const SEEDS = [
+      { model: 'xc', travel: 120, shock: [190, 45], fork: 120, springs: ['air', 'air'] },
+      { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: [] },
+      { model: 'enduro', travel: 170, shock: [230, 65], fork: 170, springs: ['air', 'air'] },
+      { model: 'enduro-6-bar', travel: 160, shock: [205, 60], fork: 160, springs: ['air', 'air'] },
+    ]
 
-    it.each(SEEDS)('$model', ({ model, travel, shock, fork }) => {
+    it.each(SEEDS)('$model', ({ model, travel, shock, fork, springs }) => {
       const parsed = parseBikeFile(
         JSON.parse(
           readFileSync(
@@ -382,6 +388,10 @@ describe('buildLibrary', () => {
       const suspension = config.suspension!
       expect([suspension.shock.eyeToEye, suspension.shock.stroke]).toEqual(shock)
       expect(config.fork.travel).toBe(fork)
+      // The [shock, fork] spring types the file gives (an absent spring is a coil).
+      expect([suspension.shock.spring?.type, config.fork.spring?.type].filter(Boolean)).toEqual(
+        springs,
+      )
       // Every full-suspension seed has a chip; the build checks every combination.
       expect(suspension.chips?.length).toBeGreaterThan(0)
 

@@ -28,7 +28,17 @@
       "fork": {
         "axleToCrown": 515,
         "offset": 44,
-        "lowerHeadsetStack": 0
+        "lowerHeadsetStack": 0,
+        "travel": 120,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 190,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
       },
       "wheels": {
         "front": {
@@ -46,6 +56,101 @@
         "bbHeight": 317,
         "effectiveTopTube": 608,
         "frontCentre": 721
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -50.1,
+            "y": 39.8
+          },
+          "rearAxle": {
+            "x": -427.083,
+            "y": 50
+          },
+          "flexPivot": {
+            "x": -397.083,
+            "y": 95
+          },
+          "seatstayPivot": {
+            "x": -130.1,
+            "y": 390.3
+          },
+          "rockerPivot": {
+            "x": -42.2,
+            "y": 285
+          },
+          "shockRockerEye": {
+            "x": 2.5,
+            "y": 325
+          },
+          "shockFrameEye": {
+            "x": 99.503,
+            "y": 161.628
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "rockerPivot", "shockFrameEye"]
+          },
+          {
+            "id": "swingarm",
+            "points": ["mainPivot", "rearAxle", "flexPivot"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["flexPivot", "seatstayPivot"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 190,
+          "stroke": 45,
+          "spring": {
+            "type": "air",
+            "pistonDiameter": 36,
+            "positiveLength": 109.00000000000001,
+            "negativeLength": 20,
+            "spacerVolume": 3,
+            "spacers": 0,
+            "maxSpacers": 6
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "swingarm",
+        "drivetrain": {
+          "chainring": 32,
+          "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52]
+        },
+        "chips": [
+          {
+            "id": "shockMount",
+            "label": "Shock mount",
+            "default": "high",
+            "positions": [
+              {
+                "id": "high",
+                "label": "High",
+                "points": {}
+              },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": {
+                  "shockFrameEye": {
+                    "x": 101.035,
+                    "y": 159.048
+                  }
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ]

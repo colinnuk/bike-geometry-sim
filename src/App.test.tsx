@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { buildLibrary } from './library/buildLibrary'
 import type { BikeFile } from './library/bikeSchema'
 import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
@@ -1967,4 +1970,51 @@ describe('Drawing', () => {
     await user.selectOptions(picker('Configuration'), 'High')
     expect(drawnTyreRadius()).toBe(initial)
   })
+})
+
+describe('Seed library', () => {
+  const ROOT = resolve(import.meta.dirname, '../public/bikes')
+
+  /** The committed seed files, served as the library. */
+  function seedLibrary() {
+    const { index } = buildLibrary(ROOT)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
+    }
+    return files
+  }
+
+  it.each([
+    { model: 'XC', reach: 450, travel: 119, stroke: 45, fork: 120 },
+    { model: 'Enduro', reach: 480, travel: 170, stroke: 65, fork: 170 },
+    { model: 'Enduro 6-Bar', reach: 475, travel: 159, stroke: 60, fork: 160 },
+  ])(
+    'the $model seed loads with its chip, both sliders, air springs and charts',
+    async ({ model, reach, travel, stroke, fork }) => {
+      stubLibrary(seedLibrary())
+      const user = userEvent.setup()
+      await renderApp()
+
+      await user.selectOptions(picker('Model'), model)
+      await waitForInput('Reach', reach)
+
+      expect(screen.getByRole('slider', { name: 'Rear travel' })).toBeInTheDocument()
+      expect(screen.getByRole('slider', { name: 'Front travel' })).toBeInTheDocument()
+      expect(readout(/^Rear wheel travel/)).toHaveTextContent(`0 mm / ${travel} mm`)
+      expect(readout(/^Shock stroke/)).toHaveTextContent(`0 / ${stroke} mm`)
+      expect(readout(/^Fork travel/)).toHaveTextContent(`0 / ${fork} mm`)
+      expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+      expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('air')
+      expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
+
+      // Each seed's chip flips between High and Low, and High sits higher.
+      const shockMount = screen.getByRole('combobox', { name: 'Shock mount' })
+      expect(optionLabels(shockMount).sort()).toEqual(['High', 'Low'])
+      await user.selectOptions(shockMount, 'High')
+      const high = mmValue('BB height')
+      await user.selectOptions(shockMount, 'Low')
+      expect(mmValue('BB height')).toBeLessThan(high - 3)
+    },
+  )
 })
