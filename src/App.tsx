@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   canDragPivots,
   forkTravel,
@@ -28,9 +28,12 @@ import SagPanel from './components/SagPanel'
 import ShockPanel from './components/ShockPanel'
 import SpringsPanel from './components/SpringsPanel'
 import TravelControls from './components/TravelControls'
+import TraceMode from './components/trace/TraceMode'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
+import { newProject } from './tracing/session'
+import type { TraceProject } from './tracing/traceSchema'
 
 const NO_COGS: readonly number[] = []
 
@@ -50,6 +53,9 @@ export default function App() {
     loadError,
   } = state
   const modified = isModified(state)
+  const [tracing, setTracing] = useState(false)
+  /** Started on first entry and kept, so leaving Trace mode doesn't lose the trace. */
+  const [traceStart, setTraceStart] = useState<TraceProject | null>(null)
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
@@ -130,201 +136,232 @@ export default function App() {
     if (to.x !== current.x || to.y !== current.y) edit({ type: 'movePoint', point, to })
   }
 
+  const enterTrace = () => {
+    if (!bike || !configurationId || !workingCopy) return
+    setPlaying(false)
+    if (!traceStart) {
+      setTraceStart(
+        newProject(bike, configurationId, workingCopy.geometry, workingCopy.suspension?.drivetrain),
+      )
+    }
+    setTracing(true)
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
-      <aside
-        aria-label="Bike controls"
-        className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-80 md:overflow-y-auto md:border-r md:border-b-0"
+    <>
+      {traceStart && (
+        <div hidden={!tracing}>
+          <TraceMode initial={traceStart} onExit={() => setTracing(false)} />
+        </div>
+      )}
+      <div
+        hidden={tracing}
+        className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row"
       >
-        <h1 className="text-lg font-semibold">Bike Geometry Sim</h1>
-        {loadError && (
-          <p
-            role="alert"
-            className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
-          >
-            {loadError}
-          </p>
-        )}
-        {index && selection && bike && configurationId && (
-          <LibraryPicker
-            index={index}
-            selection={selection}
-            bike={bike}
-            configurationId={configurationId}
-            onSelect={(request) => {
-              setPlaying(false)
-              select(request)
-            }}
-            onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}
-          />
-        )}
-        {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
-        {workingCopy && (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              {modified ? (
-                <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                  Modified
-                </span>
-              ) : (
-                <span />
-              )}
-              <button
-                type="button"
-                onClick={() => dispatch({ type: 'reset' })}
-                disabled={!modified}
-                className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
-              >
-                Reset to selected
-              </button>
-            </div>
-            <TravelControls
-              forkTravel={travel}
-              frontTravel={frontTravel}
-              onFrontTravel={(value) => stopThen({ type: 'setFrontTravel', value })}
-              shockStroke={rear?.stroke ?? null}
-              rearStroke={rearStroke}
-              onRearStroke={(value) => stopThen({ type: 'setRearStroke', value })}
-              linkTravel={linkTravel}
-              onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
-              playing={playing}
-              onPlaying={setPlaying}
-            />
-            <ChipControls
-              chips={workingCopy.suspension?.chips ?? []}
-              selection={workingCopy.chips}
-              locked={chipsLocked(workingCopy)}
-              onChange={(chip, position) => dispatch({ type: 'setChip', chip, position })}
-            />
-            <SagPanel
-              sag={sag}
-              rearSag={rearSag}
-              onRearSag={(value) => dispatch({ type: 'setRearSag', value })}
-              frontSag={frontSag}
-              onFrontSag={(value) => dispatch({ type: 'setFrontSag', value })}
-              onGoToSag={() => stopThen({ type: 'goToSag' })}
-            />
-            <SpringsPanel
-              springs={springs}
-              riderWeight={state.riderWeight}
-              onRiderWeight={(value) => dispatch({ type: 'setRiderWeight', value })}
-              rearBias={state.rearBias}
-              onRearBias={(value) => dispatch({ type: 'setRearBias', value })}
-              onRateOverride={(end, value) => dispatch({ type: 'setRateOverride', end, value })}
-              onSpringType={(end, springType) =>
-                dispatch({ type: 'setSpringType', end, springType })
-              }
-              onSpacers={(end, value) => dispatch({ type: 'setSpacers', end, value })}
-              onPressureOverride={(end, value) =>
-                dispatch({ type: 'setPressureOverride', end, value })
-              }
-            />
-            {drivetrain && (
-              <DrivetrainPanel
-                drivetrain={drivetrain}
-                onChainring={(teeth) => edit({ type: 'setChainring', teeth })}
-                onCogs={(cogs) => edit({ type: 'setCogs', cogs })}
-                plotted={chainCog ?? null}
-                onPlotted={(cog) => dispatch({ type: 'setPlottedCog', cog })}
-              />
-            )}
-            {pedallingSetup && (
-              <ComPanel
-                com={pedallingSetup.com}
-                onOverride={(value) => dispatch({ type: 'setComOverride', value })}
-              />
-            )}
-            {pose && <DerivedPanel derived={pose.derived} />}
-            {suspension && (
-              <>
-                <ShockPanel
-                  shock={suspension.shock}
-                  error={workingCopy.linkageError}
-                  onChange={edit}
-                />
-                <PivotsPanel
-                  points={suspension.points}
-                  error={workingCopy.linkageError}
-                  onChange={edit}
-                />
-              </>
-            )}
-            <GeometryControls
-              geometry={workingCopy.geometry}
-              error={workingCopy.error}
-              dispatch={edit}
-              hasLinkage={suspension !== null}
-            />
-          </>
-        )}
-      </aside>
-      {/* The drawing stays in view; only the charts beneath it scroll. */}
-      <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0">
-        <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4 md:min-h-0">
-          {/* Refit per size file only: configurations keep the scale so they can be compared. */}
-          {pose && (
-            <BikeCanvas
-              points={pose.points}
-              linkage={pose.linkage}
-              bounds={bounds ?? undefined}
-              fitKey={selection?.path}
-              handles={handles}
-              onDrag={dragPivot}
+        <aside
+          aria-label="Bike controls"
+          className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-80 md:overflow-y-auto md:border-r md:border-b-0"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-semibold">Bike Geometry Sim</h1>
+            <button
+              type="button"
+              onClick={enterTrace}
+              disabled={!workingCopy}
+              className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
             >
-              {rear && (
-                <>
-                  <p>
-                    Rear wheel travel {Math.round(pose.rearWheelTravel ?? 0)} mm /{' '}
-                    {Math.round(rear.wheelTravel)} mm
-                  </p>
-                  <p>
-                    Shock stroke {Number(rearStroke.toFixed(1))} / {rear.stroke} mm
-                  </p>
-                </>
-              )}
-              {travel !== null && (
-                <p>
-                  Fork travel {Math.round(frontTravel)} / {travel} mm
-                </p>
-              )}
-              {suspension && !draggable && (
-                <p className="text-xs text-slate-500">
-                  Return to top-out with default chips to drag pivots.
-                </p>
-              )}
-            </BikeCanvas>
+              Trace a bike
+            </button>
+          </div>
+          {loadError && (
+            <p
+              role="alert"
+              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
+            >
+              {loadError}
+            </p>
           )}
-        </section>
-        {(springs.rear || springs.front) && (
-          <section
-            aria-label="Suspension charts"
-            className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 md:max-h-[45%] md:overflow-y-auto lg:grid-cols-2"
-          >
-            {workingCopy?.sweep && workingCopy.linkage && (
-              <ChartPanel
-                sweep={workingCopy.sweep}
-                linkage={workingCopy.linkage}
-                cogs={cogs}
-                plottedCog={chainCog ?? null}
-                pedalling={pedallingSetup}
-                overlays={overlays}
-                rearStroke={rearStroke}
-                rearWheelTravel={pose?.rearWheelTravel ?? null}
-                spring={springs.rear}
-                sag={sag.rear}
-              />
-            )}
-            {springs.front && travel !== null && (
-              <ForkForceChart
-                spring={springs.front}
+          {index && selection && bike && configurationId && (
+            <LibraryPicker
+              index={index}
+              selection={selection}
+              bike={bike}
+              configurationId={configurationId}
+              onSelect={(request) => {
+                setPlaying(false)
+                select(request)
+              }}
+              onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}
+            />
+          )}
+          {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
+          {workingCopy && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                {modified ? (
+                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                    Modified
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: 'reset' })}
+                  disabled={!modified}
+                  className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
+                >
+                  Reset to selected
+                </button>
+              </div>
+              <TravelControls
                 forkTravel={travel}
                 frontTravel={frontTravel}
-                sag={sag.front}
+                onFrontTravel={(value) => stopThen({ type: 'setFrontTravel', value })}
+                shockStroke={rear?.stroke ?? null}
+                rearStroke={rearStroke}
+                onRearStroke={(value) => stopThen({ type: 'setRearStroke', value })}
+                linkTravel={linkTravel}
+                onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
+                playing={playing}
+                onPlaying={setPlaying}
               />
+              <ChipControls
+                chips={workingCopy.suspension?.chips ?? []}
+                selection={workingCopy.chips}
+                locked={chipsLocked(workingCopy)}
+                onChange={(chip, position) => dispatch({ type: 'setChip', chip, position })}
+              />
+              <SagPanel
+                sag={sag}
+                rearSag={rearSag}
+                onRearSag={(value) => dispatch({ type: 'setRearSag', value })}
+                frontSag={frontSag}
+                onFrontSag={(value) => dispatch({ type: 'setFrontSag', value })}
+                onGoToSag={() => stopThen({ type: 'goToSag' })}
+              />
+              <SpringsPanel
+                springs={springs}
+                riderWeight={state.riderWeight}
+                onRiderWeight={(value) => dispatch({ type: 'setRiderWeight', value })}
+                rearBias={state.rearBias}
+                onRearBias={(value) => dispatch({ type: 'setRearBias', value })}
+                onRateOverride={(end, value) => dispatch({ type: 'setRateOverride', end, value })}
+                onSpringType={(end, springType) =>
+                  dispatch({ type: 'setSpringType', end, springType })
+                }
+                onSpacers={(end, value) => dispatch({ type: 'setSpacers', end, value })}
+                onPressureOverride={(end, value) =>
+                  dispatch({ type: 'setPressureOverride', end, value })
+                }
+              />
+              {drivetrain && (
+                <DrivetrainPanel
+                  drivetrain={drivetrain}
+                  onChainring={(teeth) => edit({ type: 'setChainring', teeth })}
+                  onCogs={(cogs) => edit({ type: 'setCogs', cogs })}
+                  plotted={chainCog ?? null}
+                  onPlotted={(cog) => dispatch({ type: 'setPlottedCog', cog })}
+                />
+              )}
+              {pedallingSetup && (
+                <ComPanel
+                  com={pedallingSetup.com}
+                  onOverride={(value) => dispatch({ type: 'setComOverride', value })}
+                />
+              )}
+              {pose && <DerivedPanel derived={pose.derived} />}
+              {suspension && (
+                <>
+                  <ShockPanel
+                    shock={suspension.shock}
+                    error={workingCopy.linkageError}
+                    onChange={edit}
+                  />
+                  <PivotsPanel
+                    points={suspension.points}
+                    error={workingCopy.linkageError}
+                    onChange={edit}
+                  />
+                </>
+              )}
+              <GeometryControls
+                geometry={workingCopy.geometry}
+                error={workingCopy.error}
+                dispatch={edit}
+                hasLinkage={suspension !== null}
+              />
+            </>
+          )}
+        </aside>
+        {/* The drawing stays in view; only the charts beneath it scroll. */}
+        <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0">
+          <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4 md:min-h-0">
+            {/* Refit per size file only: configurations keep the scale so they can be compared. */}
+            {pose && (
+              <BikeCanvas
+                points={pose.points}
+                linkage={pose.linkage}
+                bounds={bounds ?? undefined}
+                fitKey={selection?.path}
+                handles={handles}
+                onDrag={dragPivot}
+              >
+                {rear && (
+                  <>
+                    <p>
+                      Rear wheel travel {Math.round(pose.rearWheelTravel ?? 0)} mm /{' '}
+                      {Math.round(rear.wheelTravel)} mm
+                    </p>
+                    <p>
+                      Shock stroke {Number(rearStroke.toFixed(1))} / {rear.stroke} mm
+                    </p>
+                  </>
+                )}
+                {travel !== null && (
+                  <p>
+                    Fork travel {Math.round(frontTravel)} / {travel} mm
+                  </p>
+                )}
+                {suspension && !draggable && (
+                  <p className="text-xs text-slate-500">
+                    Return to top-out with default chips to drag pivots.
+                  </p>
+                )}
+              </BikeCanvas>
             )}
           </section>
-        )}
-      </main>
-    </div>
+          {(springs.rear || springs.front) && (
+            <section
+              aria-label="Suspension charts"
+              className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 md:max-h-[45%] md:overflow-y-auto lg:grid-cols-2"
+            >
+              {workingCopy?.sweep && workingCopy.linkage && (
+                <ChartPanel
+                  sweep={workingCopy.sweep}
+                  linkage={workingCopy.linkage}
+                  cogs={cogs}
+                  plottedCog={chainCog ?? null}
+                  pedalling={pedallingSetup}
+                  overlays={overlays}
+                  rearStroke={rearStroke}
+                  rearWheelTravel={pose?.rearWheelTravel ?? null}
+                  spring={springs.rear}
+                  sag={sag.rear}
+                />
+              )}
+              {springs.front && travel !== null && (
+                <ForkForceChart
+                  spring={springs.front}
+                  forkTravel={travel}
+                  frontTravel={frontTravel}
+                  sag={sag.front}
+                />
+              )}
+            </section>
+          )}
+        </main>
+      </div>
+    </>
   )
 }

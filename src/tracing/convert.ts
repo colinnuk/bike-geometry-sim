@@ -50,7 +50,10 @@ import {
 export const IDENTITY: Similarity = { scale: 1, rotation: 0, translation: { x: 0, y: 0 } }
 
 /** Drivetrain given to a project opened from a bike without a linkage. */
-const DEFAULT_DRIVETRAIN = { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
+export const DEFAULT_DRIVETRAIN = {
+  chainring: 32,
+  cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52],
+}
 
 export type TransformResult =
   | { ok: true; transform: Similarity; calibration: CalibrationFit | null }

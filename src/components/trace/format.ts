@@ -1,0 +1,19 @@
+/** A length in mm to 0.1, signed with a true minus (or a plus) so the direction reads. */
+export function signedMm(value: number) {
+  const rounded = Math.round(value * 10) / 10
+  return `${rounded < 0 ? '−' : '+'}${Math.abs(rounded).toFixed(1)} mm`
+}
+
+export function mm(value: number) {
+  return `${value.toFixed(1)} mm`
+}
+
+/** Rounds to the fields' 0.1 mm. */
+export function tenth(value: number) {
+  return Math.round(value * 10) / 10 + 0
+}
+
+export const FIELD =
+  'w-full rounded border border-slate-300 px-1 py-0.5 text-sm tabular-nums disabled:bg-slate-100'
+export const BUTTON =
+  'rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50 aria-pressed:bg-blue-100 aria-pressed:border-blue-400'
