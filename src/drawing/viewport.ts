@@ -50,6 +50,43 @@ export function toScreen(viewport: Viewport, p: Point): Point {
   return { x: viewport.offsetX + p.x * viewport.scale, y: viewport.offsetY - p.y * viewport.scale }
 }
 
+/** The inverse of `toScreen`: a CSS-pixel point back to world mm. */
+export function toWorld(viewport: Viewport, p: Point): Point {
+  return {
+    x: (p.x - viewport.offsetX) / viewport.scale,
+    y: (viewport.offsetY - p.y) / viewport.scale,
+  }
+}
+
+/** How close (CSS px) the pointer must be to a handle to grab it. */
+export const HIT_RADIUS = 8
+
+export interface Handle {
+  id: string
+  /** World coordinates. */
+  at: Point
+}
+
+/** The id of the handle nearest `screen` within `radius` CSS px, or null. */
+export function hitTest(
+  viewport: Viewport,
+  handles: readonly Handle[],
+  screen: Point,
+  radius = HIT_RADIUS,
+): string | null {
+  let best: string | null = null
+  let bestDistance = radius
+  for (const handle of handles) {
+    const at = toScreen(viewport, handle.at)
+    const distance = Math.hypot(at.x - screen.x, at.y - screen.y)
+    if (distance <= bestDistance) {
+      best = handle.id
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
 /** Both tyres, the head tube top, the seat tube top and the ground. */
 export function bikeBounds(points: BikePoints): Bounds {
   const { rearAxle, frontAxle, rearRadius, frontRadius } = points

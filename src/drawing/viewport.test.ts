@@ -6,7 +6,9 @@ import {
   bikeBounds,
   envelopeBounds,
   fitViewport,
+  hitTest,
   toScreen,
+  toWorld,
   updateViewport,
   type Bounds,
 } from './viewport'
@@ -207,6 +209,66 @@ describe('fitViewport', () => {
     expect(at2.cssWidth).toBe(1000)
     expect(at2.cssHeight).toBe(800)
     expect(at2.scale).toBeCloseTo(at1.scale)
+  })
+})
+
+describe('toWorld', () => {
+  const viewport = fitViewport(
+    { minX: -700, maxX: 1300, minY: 0, maxY: 1100 },
+    { width: 937, height: 611, dpr: 2 },
+    { padding: 32 },
+  )
+
+  it('inverts toScreen exactly, both ways', () => {
+    for (const p of [
+      { x: 0, y: 0 },
+      { x: -433.964, y: 30 },
+      { x: 1234.5, y: 987.25 },
+    ]) {
+      const back = toWorld(viewport, toScreen(viewport, p))
+      expect(back.x).toBeCloseTo(p.x, 9)
+      expect(back.y).toBeCloseTo(p.y, 9)
+    }
+    const screenPoint = { x: 412.5, y: 233.25 }
+    const round = toScreen(viewport, toWorld(viewport, screenPoint))
+    expect(round.x).toBeCloseTo(screenPoint.x, 9)
+    expect(round.y).toBeCloseTo(screenPoint.y, 9)
+  })
+
+  it('maps a worked example: y flips and scales about the offsets', () => {
+    const vp = { cssWidth: 100, cssHeight: 100, dpr: 1, scale: 0.5, offsetX: 10, offsetY: 90 }
+
+    expect(toWorld(vp, { x: 60, y: 40 })).toEqual({ x: 100, y: 100 })
+  })
+})
+
+describe('hitTest', () => {
+  const vp = { cssWidth: 1000, cssHeight: 1000, dpr: 1, scale: 1, offsetX: 0, offsetY: 1000 }
+  // Screen positions: a at (100, 900), b at (110, 900), c at (400, 500).
+  const handles = [
+    { id: 'a', at: { x: 100, y: 100 } },
+    { id: 'b', at: { x: 110, y: 100 } },
+    { id: 'c', at: { x: 400, y: 500 } },
+  ]
+
+  it('finds the nearest handle within 8 px', () => {
+    expect(hitTest(vp, handles, { x: 103, y: 900 })).toBe('a')
+    expect(hitTest(vp, handles, { x: 107, y: 902 })).toBe('b')
+    expect(hitTest(vp, handles, { x: 405, y: 506 })).toBe('c')
+  })
+
+  it('finds nothing beyond 8 px', () => {
+    expect(hitTest(vp, handles, { x: 400, y: 508.1 })).toBeNull()
+    expect(hitTest(vp, handles, { x: 406, y: 506 })).toBeNull()
+    expect(hitTest(vp, [], { x: 100, y: 900 })).toBeNull()
+  })
+
+  it('measures in CSS px, whatever the scale', () => {
+    const zoomedOut = { ...vp, scale: 0.25, offsetY: 250 }
+
+    // 20 mm away is 5 px at this scale.
+    expect(hitTest(zoomedOut, [handles[2]!], { x: 105, y: 125 })).toBe('c')
+    expect(hitTest(zoomedOut, [handles[2]!], { x: 109, y: 125 })).toBeNull()
   })
 })
 

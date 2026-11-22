@@ -130,6 +130,8 @@ export type SolveResult =
       stance: StanceTransform
       /** Maps any nominal-frame point into the ground stance. */
       toStance: (p: Point) => Point
+      /** The inverse of `toStance`: a ground-stance point back to the nominal frame. */
+      fromStance: (p: Point) => Point
     }
   | { ok: false; error: SolveError }
 
@@ -236,6 +238,11 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     const r = rotate(p)
     return { x: r.x + translation.x, y: r.y + translation.y }
   }
+  const fromStance = (p: Point): Point => {
+    const x = p.x - translation.x
+    const y = p.y - translation.y
+    return { x: x * cos + y * sin, y: -x * sin + y * cos }
+  }
   const points: BikePoints = {
     bb: toStance(bb),
     rearAxle: toStance(rearAxle),
@@ -291,5 +298,5 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     return fail('headAngle', 'Geometry gives no finite solution.')
   }
 
-  return { ok: true, points, derived, stance: { pitch, translation }, toStance }
+  return { ok: true, points, derived, stance: { pitch, translation }, toStance, fromStance }
 }

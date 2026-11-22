@@ -193,6 +193,8 @@ export interface Pose {
   linkage: LinkageDrawing | null
   /** Rear wheel travel (mm) from top-out; null without a linkage. */
   rearWheelTravel: number | null
+  /** Maps between the nominal frame and this pose's ground stance; null for the last-valid fallback. */
+  stance: { toStance: (p: Point) => Point; fromStance: (p: Point) => Point } | null
 }
 
 /** Rear shock stroke and fork compression, in mm from top-out. */
@@ -211,7 +213,13 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
   if (!suspension || !sweep) {
     const result = solve(geometry, { forkCompression: travel.front })
     return result.ok
-      ? { points: result.points, derived: result.derived, linkage: null, rearWheelTravel: null }
+      ? {
+          points: result.points,
+          derived: result.derived,
+          linkage: null,
+          rearWheelTravel: null,
+          stance: result,
+        }
       : null
   }
   const rear = poseAtStroke(suspension, sweep, travel.rear)
@@ -246,6 +254,7 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
       ),
     },
     rearWheelTravel: pose.wheelTravel,
+    stance: result,
   }
 }
 
@@ -258,9 +267,22 @@ export function livePose(workingCopy: WorkingCopyState, travel: Travel, cog?: nu
     ...workingCopy.lastValid,
     linkage: null,
     rearWheelTravel: null,
+    stance: null,
   }
   if (workingCopy.error) return fallback
   return poseAt(workingCopy, travel, cog) ?? fallback
+}
+
+/**
+ * Whether the canvas can drag pivots: the rear at top-out and every chip at
+ * its default, so the drawn linkage is the reference linkage the edits move.
+ */
+export function canDragPivots(state: AppState): boolean {
+  const { workingCopy, rearStroke } = state
+  if (!workingCopy?.suspension || rearStroke !== 0) return false
+  return (workingCopy.suspension.chips ?? []).every(
+    (chip) => (workingCopy.chips[chip.id] ?? chip.default) === chip.default,
+  )
 }
 
 /** The rear shock's stroke and total wheel travel (mm), or null without a working linkage. */

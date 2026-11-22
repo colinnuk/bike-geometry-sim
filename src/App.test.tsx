@@ -1377,6 +1377,158 @@ describe('Pivot and shock editing', () => {
   })
 })
 
+describe('Pivot dragging', () => {
+  const HINT = /return to top-out with default chips to drag pivots/i
+  let ctx: ReturnType<typeof recordingContext>
+  let resize: (width: number, height: number) => void
+
+  beforeEach(() => {
+    ctx = recordingContext()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: ResizeObserverCallback) {
+          resize = (width, height) =>
+            this.callback(
+              [{ contentRect: { width, height } } as ResizeObserverEntry],
+              this as unknown as ResizeObserver,
+            )
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx.context as never)
+  })
+
+  /**
+   * Where the last frame drew mainPivot, in CSS px. The pivot centres are the
+   * frame's last six arcs, mainPivot first.
+   */
+  function drawnMainPivot() {
+    const arcs = ctx.calls.filter((c) => c.name === 'arc')
+    const [x, y] = arcs.at(-6)!.args as number[]
+    return { x: x!, y: y! }
+  }
+
+  function canvas() {
+    return screen.getByRole('img', { name: /bike/i })
+  }
+
+  /** Presses at `from` and moves to `to`; returns the release. */
+  function dragTo(from: { x: number; y: number }, to: { x: number; y: number }) {
+    const c = canvas()
+    fireEvent.pointerDown(c, { pointerId: 1, button: 0, clientX: from.x, clientY: from.y })
+    fireEvent.pointerMove(c, { pointerId: 1, clientX: (from.x + to.x) / 2, clientY: to.y })
+    fireEvent.pointerMove(c, { pointerId: 1, clientX: to.x, clientY: to.y })
+    return () => fireEvent.pointerUp(c, { pointerId: 1, clientX: to.x, clientY: to.y })
+  }
+
+  function drag(from: { x: number; y: number }, to: { x: number; y: number }) {
+    dragTo(from, to)()
+  }
+
+  async function renderSized() {
+    await renderApp()
+    act(() => resize(800, 500))
+  }
+
+  it('dragging a pivot updates its number fields and shows Modified, without refitting', async () => {
+    await renderSized()
+    const start = drawnMainPivot()
+    const tyre = ctx.strokedArcs().at(-1)!.radius
+    const target = { x: start.x + 12, y: start.y - 6 }
+
+    const release = dragTo({ x: start.x + 3, y: start.y + 2 }, target)
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(inputValue('mainPivot x')).toBeGreaterThan(-55)
+    expect(inputValue('mainPivot y')).toBeGreaterThan(65)
+    expect(inputValue('horstPivot x')).toBe(-392)
+    // While held, the view doesn't move, so the pivot sits under the pointer
+    // (to the 0.1 mm the fields hold) at the same scale.
+    const end = drawnMainPivot()
+    expect(end.x).toBeCloseTo(target.x, 0)
+    expect(end.y).toBeCloseTo(target.y, 0)
+    expect(ctx.strokedArcs().at(-1)!.radius).toBe(tyre)
+
+    release()
+    const x = inputValue('mainPivot x')
+    fireEvent.pointerMove(canvas(), { pointerId: 1, clientX: target.x + 40, clientY: target.y })
+    expect(inputValue('mainPivot x')).toBe(x)
+    expect(ctx.strokedArcs().at(-1)!.radius).toBe(tyre)
+  })
+
+  it('maps through the fork compression, so the pivot follows the pointer', async () => {
+    await renderSized()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Link travel' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '120' },
+    })
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    const start = drawnMainPivot()
+    const target = { x: start.x - 10, y: start.y + 8 }
+
+    dragTo(start, target)
+
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    const end = drawnMainPivot()
+    expect(end.x).toBeCloseTo(target.x, 0)
+    expect(end.y).toBeCloseTo(target.y, 0)
+  })
+
+  it('does nothing away from a pivot', async () => {
+    await renderSized()
+    const start = drawnMainPivot()
+
+    drag({ x: start.x, y: start.y + 9 }, { x: start.x + 30, y: start.y + 30 })
+
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('at a non-top-out stroke, dragging does nothing and the hint is shown', async () => {
+    await renderSized()
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '20' },
+    })
+    const start = drawnMainPivot()
+
+    drag(start, { x: start.x + 12, y: start.y - 6 })
+
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+    expect(inputValue('mainPivot x')).toBe(-55)
+  })
+
+  it('with a non-default chip, dragging does nothing and the hint is shown', async () => {
+    const user = userEvent.setup()
+    await renderSized()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'Low')
+    const start = drawnMainPivot()
+
+    drag(start, { x: start.x + 12, y: start.y - 6 })
+
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'High')
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  })
+
+  it('shows no hint for a hardtail', async () => {
+    const user = userEvent.setup()
+    await renderSized()
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '50' },
+    })
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({

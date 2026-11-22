@@ -207,6 +207,17 @@ describe('solve: stance state', () => {
     }
   })
 
+  it('maps stance points back to the nominal frame, through any fork compression', () => {
+    const geometry = levelGeometry()
+    geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }
+    const { points, fromStance } = solveOk(geometry, { forkCompression: 40 })
+
+    expect(fromStance(points.bb).x).toBeCloseTo(0, 9)
+    expect(fromStance(points.bb).y).toBeCloseTo(0, 9)
+    expect(fromStance(points.headTubeTop).x).toBeCloseTo(450, 9)
+    expect(fromStance(points.headTubeTop).y).toBeCloseTo(levelStack, 9)
+  })
+
   it('exposes the stance transform as a rotation by pitch plus a translation', () => {
     const geometry = levelGeometry()
     geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }

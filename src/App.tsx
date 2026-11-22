@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import {
+  canDragPivots,
   forkTravel,
   isModified,
   livePose,
@@ -26,6 +27,7 @@ import ShockPanel from './components/ShockPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, type WorkingCopyAction } from './editing/workingCopy'
+import type { Point } from './geometry/solve'
 
 export default function App() {
   const { state, dispatch, select } = useAppState()
@@ -91,6 +93,26 @@ export default function App() {
     const { poses, traces } = travelEnvelope(workingCopy)
     return envelopeBounds(poses, traces)
   }, [workingCopy])
+  // Pivots drag only at top-out with default chips, where the drawn linkage is the one the fields edit.
+  const draggable = suspension !== null && canDragPivots(state)
+  const stance = pose?.stance
+  const handles = useMemo(
+    () =>
+      draggable && stance && suspension
+        ? Object.entries(suspension.points).map(([id, at]) => ({ id, at: stance.toStance(at) }))
+        : [],
+    [draggable, stance, suspension],
+  )
+  // The pointer, in the ground stance, back to reference coordinates at the fields' 0.1 mm.
+  const dragPivot = (point: string, at: Point) => {
+    const current = suspension?.points[point]
+    if (!stance || !current) return
+    const reference = stance.fromStance(at)
+    for (const axis of ['x', 'y'] as const) {
+      const value = Math.round(reference[axis] * 10) / 10
+      if (value !== current[axis]) edit({ type: 'setPoint', point, axis, value })
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
@@ -213,6 +235,8 @@ export default function App() {
               linkage={pose.linkage}
               bounds={bounds ?? undefined}
               fitKey={selection?.path}
+              handles={handles}
+              onDrag={dragPivot}
             >
               {rear && (
                 <>
@@ -228,6 +252,11 @@ export default function App() {
               {travel !== null && (
                 <p>
                   Fork travel {Math.round(frontTravel)} / {travel} mm
+                </p>
+              )}
+              {suspension && !draggable && (
+                <p className="text-xs text-slate-500">
+                  Return to top-out with default chips to drag pivots.
                 </p>
               )}
             </BikeCanvas>
