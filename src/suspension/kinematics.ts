@@ -309,7 +309,8 @@ function newton(model: Model, start: number[], shockLength: number): Solved {
 }
 
 function assemblyError(stroke: number, culprit: string): KinematicsError {
-  const where = culprit === 'shock' ? 'the shock' : `pivot "${culprit}"`
+  const where =
+    culprit === 'shock' ? 'the shock' : culprit === 'linkage' ? 'the linkage' : `pivot "${culprit}"`
   return {
     kind: 'assembly',
     culprit,
