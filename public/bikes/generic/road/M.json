@@ -26,9 +26,9 @@
         "bbDrop": 70
       },
       "fork": {
-        "axleToCrown": 370,
+        "axleToCrown": 375,
         "offset": 45,
-        "lowerHeadsetStack": 0
+        "lowerHeadsetStack": 15
       },
       "wheels": {
         "front": {
@@ -41,11 +41,11 @@
         }
       },
       "published": {
-        "wheelbase": 984,
-        "trail": 54,
-        "bbHeight": 267,
+        "wheelbase": 990,
+        "trail": 61,
+        "bbHeight": 274,
         "effectiveTopTube": 551,
-        "frontCentre": 581
+        "frontCentre": 585
       }
     }
   ]

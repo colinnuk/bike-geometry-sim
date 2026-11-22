@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseBikeFile } from '../library/bikeSchema'
 import { TOLERANCES } from '../library/crossCheck'
-import { solve, type Derived, type Geometry, type StanceState } from './solve'
+import {
+  FRONT_TYRE_CLEARANCE,
+  solve,
+  wheelRadius,
+  type Derived,
+  type Geometry,
+  type StanceState,
+} from './solve'
 
 const deg = (d: number) => (d * Math.PI) / 180
 
@@ -297,24 +304,60 @@ describe('solve: errors', () => {
   })
 
   it('reports no ground solution when the axles are closer than the radius difference', () => {
-    // Fold everything up so the axles nearly coincide, then mismatch the wheels.
+    // Put the rear axle almost on the front one, then mismatch the wheels.
     const geometry = levelGeometry()
-    geometry.frame.reach = -400
-    geometry.frame.stack = 0
-    geometry.frame.headTubeLength = 0
-    geometry.fork.axleToCrown = 0
-    geometry.fork.offset = 0
-    geometry.frame.chainstayLength = 400
-    geometry.wheels.front = { rim: '29', tyreWidth: 75 }
     geometry.wheels.rear = { rim: '26', tyreWidth: 23 }
+    const solved = solveOk(geometry)
+    const frontAxle = solved.fromStance(solved.points.frontAxle)
 
-    const result = solve(geometry)
+    const result = solve(geometry, { rearAxle: { x: frontAxle.x - 10, y: frontAxle.y } })
 
     expect(result.ok).toBe(false)
     if (!result.ok) {
       expect(result.error.field).toBe('chainstayLength')
       expect(result.error.message).toMatch(/ground/i)
     }
+  })
+
+  it('rejects a front tyre that reaches the fork crown', () => {
+    const geometry = levelGeometry()
+    // A long, low front end lays the down tube flat, and a tall lower headset
+    // drops the crown well below where it meets the head tube.
+    geometry.frame.reach = 600
+    geometry.frame.stack = 450
+    geometry.fork.lowerHeadsetStack = 40
+    const radius = wheelRadius(geometry.wheels.front)
+    // Crown to axle is hypot(axleToCrown, offset); leave just under the clearance.
+    geometry.fork.offset = 0
+    geometry.fork.axleToCrown = radius + FRONT_TYRE_CLEARANCE - 1
+
+    expect(solve(geometry)).toMatchObject({
+      ok: false,
+      error: { field: 'axleToCrown', message: expect.stringMatching(/crown/) },
+    })
+    geometry.fork.axleToCrown += 2
+    expect(solve(geometry).ok).toBe(true)
+  })
+
+  it('rejects a front tyre that reaches the down tube', () => {
+    // A short, low front end pulls the down tube over the tyre.
+    const geometry = levelGeometry()
+    geometry.frame.reach = 300
+    geometry.frame.stack = 450
+    geometry.frame.headTubeLength = 60
+    geometry.fork.axleToCrown = 400
+
+    expect(solve(geometry)).toMatchObject({
+      ok: false,
+      error: { field: 'axleToCrown', message: expect.stringMatching(/down tube/) },
+    })
+  })
+
+  it('checks the tyre with the fork extended, whatever the compression', () => {
+    const geometry = levelGeometry()
+    geometry.fork.travel = 150
+
+    expect(solve(geometry, { forkCompression: 150 }).ok).toBe(true)
   })
 
   it.each([

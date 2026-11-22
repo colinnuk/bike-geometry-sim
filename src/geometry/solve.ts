@@ -146,8 +146,23 @@ export type SolveResult =
 
 const RAD = Math.PI / 180
 
+/**
+ * The least gap (mm) between the front tyre, with the fork fully extended, and
+ * the down tube's centreline or the fork crown. It covers half the drawn down
+ * tube plus a little air, so the tyre is never drawn into the frame.
+ */
+export const FRONT_TYRE_CLEARANCE = 20
+
 export function wheelRadius(wheel: Wheel): number {
   return (RIM_BSD[wheel.rim] + 2 * wheel.tyreWidth) / 2
+}
+
+/** Distance from `p` to the segment `a`–`b`. */
+function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)))
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy)
 }
 
 function fail(field: InputField, message: string): SolveResult {
@@ -223,10 +238,22 @@ function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
     y: frame.seatTubeLength * Math.sin(sa),
   }
 
-  // Ground stance: rotate about the rear axle so the front axle sits
-  // (R_front − R_rear) above it, then drop the ground to y = 0.
   const frontRadius = wheelRadius(wheels.front)
   const rearRadius = wheelRadius(wheels.rear)
+
+  // The front tyre must clear the crown and the down tube with the fork fully
+  // extended. It depends on the geometry alone, not on the suspension state.
+  const extendedAxle = along(along(crown, steer, fork.axleToCrown), forward, fork.offset)
+  const tyreReach = frontRadius + FRONT_TYRE_CLEARANCE
+  if (Math.hypot(extendedAxle.x - crown.x, extendedAxle.y - crown.y) < tyreReach) {
+    return fail('axleToCrown', 'The front tyre hits the fork crown.')
+  }
+  if (distanceToSegment(extendedAxle, bb, headTubeBottom) < tyreReach) {
+    return fail('axleToCrown', 'The front tyre hits the down tube.')
+  }
+
+  // Ground stance: rotate about the rear axle so the front axle sits
+  // (R_front − R_rear) above it, then drop the ground to y = 0.
   const vx = frontAxle.x - rearAxle.x
   const vy = frontAxle.y - rearAxle.y
   const axleDistance = Math.hypot(vx, vy)

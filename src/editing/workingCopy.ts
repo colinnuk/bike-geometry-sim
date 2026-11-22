@@ -23,6 +23,8 @@ import type { SpringSpec } from '../suspension/springs'
 import {
   clampToConfig,
   clampToField,
+  FIELDS,
+  getField,
   setField,
   type FieldConfig,
   type NumericField,
@@ -110,6 +112,31 @@ function withGeometry(state: WorkingCopyState, geometry: Geometry): WorkingCopyS
         error: null,
       }
     : { ...state, geometry, error: result.error }
+}
+
+/**
+ * The field's value clamped to its range and, when the geometry solves now,
+ * pulled back from `value` to the furthest step that still solves: an edit
+ * that would put the front tyre into the frame stops where the tyre clears.
+ * The solvable values are taken to run unbroken from the current one.
+ */
+function clampToSolvable(geometry: Geometry, field: NumericField, value: number): number {
+  const target = clampToField(field, value)
+  if (solve(setField(geometry, field, target)).ok) return target
+  if (!solve(geometry).ok) return target
+  const current = getField(geometry, field)
+  const { step } = FIELDS[field]
+  // Bisect on whole steps from the current value: `good` solves, `bad` doesn't.
+  const at = (steps: number) =>
+    steps === 0 ? current : clampToField(field, current + steps * step)
+  let good = 0
+  let bad = Math.round((target - current) / step)
+  while (Math.abs(bad - good) > 1) {
+    const mid = Math.trunc((good + bad) / 2)
+    if (solve(setField(geometry, field, at(mid))).ok) good = mid
+    else bad = mid
+  }
+  return at(good)
 }
 
 /** Replaces the drivetrain. It doesn't move the linkage, so the sweeps are kept. */
@@ -270,7 +297,7 @@ export function workingCopyReducer(
     case 'setField':
       return withGeometry(
         state,
-        setField(geometry, action.field, clampToField(action.field, action.value)),
+        setField(geometry, action.field, clampToSolvable(geometry, action.field, action.value)),
       )
     case 'setRim': {
       const wheel = { ...geometry.wheels[action.wheel], rim: action.rim }
