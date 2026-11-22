@@ -12,6 +12,12 @@ const base: Derived = {
   seatAngle: 77,
   effectiveHeadAngle: 64.5,
   effectiveSeatAngle: 77,
+  reach: 470,
+  stack: 625,
+  nominalReach: 470,
+  nominalStack: 625,
+  chainstayLength: 435.2,
+  bbDrop: 29.6,
 }
 
 function value(label: string) {
@@ -42,5 +48,27 @@ describe('DerivedPanel', () => {
     render(<DerivedPanel derived={{ ...base, effectiveHeadAngle: 64.45 }} />)
 
     expect(value('Head angle')).not.toHaveTextContent(/effective/i)
+  })
+
+  it('shows effective reach and stack next to nominal ones when they differ by ≥ 1 mm', () => {
+    render(<DerivedPanel derived={{ ...base, reach: 458.6, stack: 634 }} />)
+
+    expect(value('Reach')).toHaveTextContent(/470 mm\s*\(effective 459 mm\)/)
+    expect(value('Stack')).toHaveTextContent(/625 mm\s*\(effective 634 mm\)/)
+  })
+
+  it('hides effective reach and stack that differ by less than 1 mm', () => {
+    render(<DerivedPanel derived={{ ...base, reach: 470.6, stack: 624.2 }} />)
+
+    expect(value('Reach')).toHaveTextContent('470 mm')
+    expect(value('Reach')).not.toHaveTextContent(/effective/i)
+    expect(value('Stack')).not.toHaveTextContent(/effective/i)
+  })
+
+  it('shows the chainstay length and BB drop', () => {
+    render(<DerivedPanel derived={base} />)
+
+    expect(value('Chainstay')).toHaveTextContent('435 mm')
+    expect(value('BB drop')).toHaveTextContent('30 mm')
   })
 })

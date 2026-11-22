@@ -1,7 +1,9 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { chipCombinations, sweepSuspension } from '../suspension/kinematics'
+import { parseBikeFile } from './bikeSchema'
 import { buildLibrary } from './buildLibrary'
 
 // Solver output for this geometry: wheelbase ≈ 1237, trail ≈ 129,
@@ -190,6 +192,160 @@ describe('buildLibrary', () => {
     expect(index.brands).toHaveLength(1)
   })
 
+  describe('suspension', () => {
+    /** Horst 4-bar for the trail frame above: axle at chainstay 435, BB drop 30. */
+    const horst = () => ({
+      points: {
+        main: { x: -55, y: 65 },
+        horst: { x: -392, y: 12 },
+        axle: { x: -433.964, y: 30 },
+        seatstayTop: { x: -130, y: 345 },
+        rockerPivot: { x: -60, y: 330 },
+        shockFrame: { x: 82, y: 209 },
+        shockRocker: { x: -53, y: 370 },
+      },
+      bodies: [
+        { id: 'frame', points: ['main', 'rockerPivot', 'shockFrame'] },
+        { id: 'chainstay', points: ['main', 'horst'] },
+        { id: 'seatstay', points: ['horst', 'axle', 'seatstayTop'] },
+        { id: 'rocker', points: ['rockerPivot', 'seatstayTop', 'shockRocker'] },
+      ],
+      shock: { bodyEye: 'shockFrame', shaftEye: 'shockRocker', eyeToEye: 210, stroke: 55 },
+      rearAxle: 'axle',
+      caliperBody: 'seatstay',
+      drivetrain: { chainring: 32, cogs: [10, 52] },
+    })
+
+    function buildWith(mutate: (s: ReturnType<typeof horst>) => void = () => {}) {
+      const suspension = horst()
+      mutate(suspension)
+      const bike = bikeFile()
+      bike.configurations = [{ ...bike.configurations[0]!, suspension } as never]
+      put('generic/trail/M.json', bike)
+      return buildLibrary(root)
+    }
+
+    it('accepts a linkage that matches the frame and assembles over the stroke', () => {
+      const { index, errors } = buildWith()
+      expect(errors).toEqual([])
+      expect(index.brands).toHaveLength(1)
+    })
+
+    it('fails when the rear axle point does not match chainstay and BB drop', () => {
+      const { index, errors } = buildWith((s) => {
+        s.points.axle = { x: -433.964, y: 31 }
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": rear axle "axle" is 1\.0 mm from .*chainstayLength 435.*bbDrop 30/,
+          ),
+        },
+      ])
+      expect(index.brands).toEqual([])
+    })
+
+    it('fails when the shock eyes are not eyeToEye apart at top-out', () => {
+      const { errors } = buildWith((s) => {
+        s.shock.eyeToEye = 211
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": shock eyes are 210\.1 mm apart at top-out, not eyeToEye 211/,
+          ),
+        },
+      ])
+    })
+
+    it('fails when the linkage does not assemble over the full stroke', () => {
+      const { errors } = buildWith((s) => {
+        s.shock.stroke = 120
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(/Configuration "standard": .*at stroke \d+(\.\d)? mm/),
+        },
+      ])
+    })
+
+    it('fails when wheel travel does not keep increasing with stroke', () => {
+      // Move the shock to the other side of the rocker pivot, so compressing
+      // it drives the rear wheel down.
+      const { errors } = buildWith((s) => {
+        s.points.shockRocker = { x: -67, y: 290 }
+        s.points.shockFrame = { x: -67 + 210, y: 290 }
+        s.shock.stroke = 30
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": wheel travel stops increasing at stroke 0\.5 mm/,
+          ),
+        },
+      ])
+    })
+
+    it('checks every chip combination, naming the one that fails', () => {
+      const { index, errors } = buildWith((s) => {
+        Object.assign(s, {
+          chips: [
+            {
+              id: 'shockMount',
+              label: 'Shock mount',
+              default: 'low',
+              positions: [
+                { id: 'low', label: 'Low', points: {} },
+                // Far beyond the rocker's reach: nothing assembles at eyeToEye.
+                { id: 'broken', label: 'Broken', points: { shockFrame: { x: 400, y: 209 } } },
+              ],
+            },
+            {
+              id: 'axle',
+              label: 'Axle',
+              default: 'short',
+              positions: [
+                { id: 'short', label: 'Short', points: {} },
+                { id: 'long', label: 'Long', points: { axle: { x: -443.964, y: 30 } } },
+              ],
+            },
+          ],
+        })
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /^Configuration "standard": chips "Shock mount: Broken, Axle: Short": Linkage does not assemble at stroke 0 mm/,
+          ),
+        },
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /^Configuration "standard": chips "Shock mount: Broken, Axle: Long": Linkage does not assemble/,
+          ),
+        },
+      ])
+      expect(index.brands).toEqual([])
+    })
+
+    it('reports bad references from the schema with their path', () => {
+      const { errors } = buildWith((s) => {
+        s.caliperBody = 'swingarm'
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringContaining('configurations.0.suspension.caliperBody'),
+        },
+      ])
+    })
+  })
+
   it('accepts the committed seed library with no errors or warnings', () => {
     const { index, errors, warnings } = buildLibrary(
       resolve(import.meta.dirname, '../../public/bikes'),
@@ -198,11 +354,118 @@ describe('buildLibrary', () => {
     expect(errors).toEqual([])
     expect(warnings).toEqual([])
     expect(index.brands.find((b) => b.name === 'Generic')?.models.map((m) => m.name)).toEqual([
+      'Downhill',
       'Enduro',
+      'Enduro 6-Bar',
       'Gravel',
+      'Hardtail',
       'Road',
       'Trail',
       'XC',
     ])
+  })
+
+  describe('full-suspension seeds are plausible at their default configuration', () => {
+    // From the spec's seed table: rear travel ±5 mm, shock eye-to-eye × stroke, fork travel.
+    const SEEDS = [
+      { model: 'xc', travel: 120, shock: [190, 45], fork: 120, springs: ['air', 'air'] },
+      { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: ['air', 'air'] },
+      { model: 'enduro', travel: 170, shock: [230, 65], fork: 170, springs: ['air', 'air'] },
+      { model: 'enduro-6-bar', travel: 160, shock: [205, 60], fork: 160, springs: ['air', 'air'] },
+      { model: 'downhill', travel: 200, shock: [250, 75], fork: 200, springs: ['coil', 'coil'] },
+    ]
+
+    it.each(SEEDS)('$model', ({ model, travel, shock, fork, springs }) => {
+      const parsed = parseBikeFile(
+        JSON.parse(
+          readFileSync(
+            resolve(import.meta.dirname, `../../public/bikes/generic/${model}/M.json`),
+            'utf8',
+          ),
+        ),
+      )
+      if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+      const { bike } = parsed
+      const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+      const suspension = config.suspension!
+      expect([suspension.shock.eyeToEye, suspension.shock.stroke]).toEqual(shock)
+      expect(config.fork.travel).toBe(fork)
+      // The [shock, fork] spring types the file gives (an absent spring is a coil).
+      expect([suspension.shock.spring?.type, config.fork.spring?.type].filter(Boolean)).toEqual(
+        springs,
+      )
+      // Every full-suspension seed has a chip; the build checks every combination.
+      expect(suspension.chips?.length).toBeGreaterThan(0)
+
+      const result = sweepSuspension(suspension)
+      if (!result.ok) throw new Error(result.error.message)
+      const { samples } = result.sweep
+      expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(travel - 5)
+      expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(travel + 5)
+
+      const start = samples[0]!.leverageRatio
+      const end = samples.at(-1)!.leverageRatio
+      expect(start).toBeGreaterThanOrEqual(2.3)
+      expect(start).toBeLessThanOrEqual(3.4)
+      const progression = ((start - end) / start) * 100
+      expect(progression).toBeGreaterThanOrEqual(5)
+      expect(progression).toBeLessThanOrEqual(35)
+    })
+  })
+
+  it('seeds a downhill high pivot with an idler, two chips and a plausible mullet', () => {
+    const parsed = parseBikeFile(
+      JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, '../../public/bikes/generic/downhill/M.json'),
+          'utf8',
+        ),
+      ),
+    )
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const { bike } = parsed
+    expect(bike.category).toBe('downhill')
+    expect(bike.configurations.map((c) => [c.id, c.wheels.front.rim, c.wheels.rear.rim])).toEqual([
+      ['standard', '29', '29'],
+      ['mullet', '29', '27.5'],
+    ])
+
+    for (const config of bike.configurations) {
+      const suspension = config.suspension!
+      // A frame-mounted idler, and two chips giving four combinations.
+      expect(suspension.idler?.body).toBe('frame')
+      expect(chipCombinations(suspension)).toHaveLength(4)
+
+      // The mullet carries its own linkage, as plausible as the 29er's.
+      const result = sweepSuspension(suspension)
+      if (!result.ok) throw new Error(result.error.message)
+      const { samples } = result.sweep
+      expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(195)
+      expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(205)
+      const start = samples[0]!.leverageRatio
+      const progression = ((start - samples.at(-1)!.leverageRatio) / start) * 100
+      expect(start).toBeGreaterThanOrEqual(2.3)
+      expect(start).toBeLessThanOrEqual(3.4)
+      expect(progression).toBeGreaterThanOrEqual(5)
+      expect(progression).toBeLessThanOrEqual(35)
+    }
+  })
+
+  it('seeds a hardtail with a 130 mm air fork, and keeps road and gravel rigid', () => {
+    const seedForks = (model: string) => {
+      const json = JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, `../../public/bikes/generic/${model}/M.json`),
+          'utf8',
+        ),
+      ) as { configurations: { fork: { travel?: number; spring?: { type: string } } }[] }
+      return json.configurations.map((c) => c.fork)
+    }
+    const seedFork = (model: string) => seedForks(model).map((fork) => fork.travel)
+
+    expect(seedFork('hardtail')).toEqual([130])
+    expect(seedForks('hardtail').map((fork) => fork.spring?.type)).toEqual(['air'])
+    expect(seedFork('road')).toEqual([undefined])
+    expect(seedFork('gravel')).toEqual([undefined])
   })
 })

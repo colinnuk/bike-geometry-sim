@@ -50,6 +50,43 @@ export function toScreen(viewport: Viewport, p: Point): Point {
   return { x: viewport.offsetX + p.x * viewport.scale, y: viewport.offsetY - p.y * viewport.scale }
 }
 
+/** The inverse of `toScreen`: a CSS-pixel point back to world mm. */
+export function toWorld(viewport: Viewport, p: Point): Point {
+  return {
+    x: (p.x - viewport.offsetX) / viewport.scale,
+    y: (viewport.offsetY - p.y) / viewport.scale,
+  }
+}
+
+/** How close (CSS px) the pointer must be to a handle to grab it. */
+export const HIT_RADIUS = 8
+
+export interface Handle {
+  id: string
+  /** World coordinates. */
+  at: Point
+}
+
+/** The id of the handle nearest `screen` within `radius` CSS px, or null. */
+export function hitTest(
+  viewport: Viewport,
+  handles: readonly Handle[],
+  screen: Point,
+  radius = HIT_RADIUS,
+): string | null {
+  let best: string | null = null
+  let bestDistance = radius
+  for (const handle of handles) {
+    const at = toScreen(viewport, handle.at)
+    const distance = Math.hypot(at.x - screen.x, at.y - screen.y)
+    if (distance <= bestDistance) {
+      best = handle.id
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
 /** Both tyres, the head tube top, the seat tube top and the ground. */
 export function bikeBounds(points: BikePoints): Bounds {
   const { rearAxle, frontAxle, rearRadius, frontRadius } = points
@@ -73,6 +110,24 @@ export function bikeBounds(points: BikePoints): Bounds {
     maxX: Math.max(...xs),
     minY: Math.min(...ys),
     maxY: Math.max(...ys),
+  }
+}
+
+/**
+ * The union of several poses' bounds (e.g. top-out and fully compressed) and
+ * any traces drawn with them (e.g. axle paths); null with no poses.
+ */
+export function envelopeBounds(poses: BikePoints[], traces: Point[][] = []): Bounds | null {
+  if (poses.length === 0) return null
+  const all = [
+    ...poses.map(bikeBounds),
+    ...traces.flat().map((p) => ({ minX: p.x, maxX: p.x, minY: p.y, maxY: p.y })),
+  ]
+  return {
+    minX: Math.min(...all.map((b) => b.minX)),
+    maxX: Math.max(...all.map((b) => b.maxX)),
+    minY: Math.min(...all.map((b) => b.minY)),
+    maxY: Math.max(...all.map((b) => b.maxY)),
   }
 }
 

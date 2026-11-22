@@ -1,0 +1,177 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Enduro 6-Bar",
+  "year": null,
+  "size": "M",
+  "category": "enduro",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike: a 6-bar enduro (Horst 4-bar driving the shock through a drop link and a shock link). Plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 630,
+        "reach": 475,
+        "headAngle": 64,
+        "seatAngle": 77,
+        "headTubeLength": 110,
+        "seatTubeLength": 430,
+        "chainstayLength": 440,
+        "bbDrop": 25
+      },
+      "fork": {
+        "axleToCrown": 576,
+        "offset": 44,
+        "lowerHeadsetStack": 0,
+        "travel": 160,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 230,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 62
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 62
+        }
+      },
+      "published": {
+        "wheelbase": 1255,
+        "trail": 130,
+        "bbHeight": 345,
+        "effectiveTopTube": 620,
+        "frontCentre": 815
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -50,
+            "y": 70
+          },
+          "horstPivot": {
+            "x": -395,
+            "y": 10
+          },
+          "rearAxle": {
+            "x": -439.289,
+            "y": 25
+          },
+          "seatstayPivot": {
+            "x": -130,
+            "y": 350
+          },
+          "rockerPivot": {
+            "x": -60,
+            "y": 335
+          },
+          "rockerDrive": {
+            "x": -65.5,
+            "y": 366.4
+          },
+          "dropLinkLower": {
+            "x": 40.8,
+            "y": 348
+          },
+          "shockLinkPivot": {
+            "x": -28,
+            "y": 290
+          },
+          "shockLinkEye": {
+            "x": 16.8,
+            "y": 351.7
+          },
+          "shockFrameEye": {
+            "x": 165.502,
+            "y": 210.587
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "rockerPivot", "shockLinkPivot", "shockFrameEye"]
+          },
+          {
+            "id": "chainstay",
+            "points": ["mainPivot", "horstPivot"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["horstPivot", "rearAxle", "seatstayPivot"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerPivot", "seatstayPivot", "rockerDrive"]
+          },
+          {
+            "id": "dropLink",
+            "points": ["rockerDrive", "dropLinkLower"]
+          },
+          {
+            "id": "shockLink",
+            "points": ["shockLinkPivot", "dropLinkLower", "shockLinkEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockLinkEye",
+          "eyeToEye": 205,
+          "stroke": 60,
+          "spring": {
+            "type": "air",
+            "pistonDiameter": 36,
+            "positiveLength": 142,
+            "negativeLength": 20,
+            "spacerVolume": 3,
+            "spacers": 0,
+            "maxSpacers": 6
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "seatstay",
+        "drivetrain": {
+          "chainring": 32,
+          "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52]
+        },
+        "chips": [
+          {
+            "id": "shockMount",
+            "label": "Shock mount",
+            "default": "high",
+            "positions": [
+              {
+                "id": "high",
+                "label": "High",
+                "points": {}
+              },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": {
+                  "shockFrameEye": {
+                    "x": 167.678,
+                    "y": 208.522
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { Geometry } from '../geometry/solve'
 import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
-import { GENERIC_TRAIL } from './genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from './genericTrail'
 
 /** Served as a network failure (fetch rejects) instead of a response. */
 export const NETWORK_ERROR = Symbol('network error')
@@ -41,6 +41,24 @@ function withFrame(frame: Partial<Geometry['frame']>, base: Geometry = GENERIC_T
 export const ACME_RIDGE_S_LOW = withFrame({ reach: 430, stack: 610, headAngle: 64, bbDrop: 35 })
 export const ACME_RIDGE_L_LOW = withFrame({ reach: 495, stack: 640, headAngle: 64, bbDrop: 35 })
 export const ACME_RIDGE_L_HIGH = withFrame({ reach: 500, stack: 635, headAngle: 64.5, bbDrop: 28 })
+/** Generic Hardtail M: a 130 mm suspension fork (matches the seed library file). */
+export const GENERIC_HARDTAIL: Geometry = {
+  frame: {
+    stack: 630,
+    reach: 460,
+    headAngle: 65,
+    seatAngle: 75.5,
+    headTubeLength: 110,
+    seatTubeLength: 420,
+    chainstayLength: 430,
+    bbDrop: 50,
+  },
+  fork: { axleToCrown: 551, offset: 44, lowerHeadsetStack: 0, travel: 130 },
+  wheels: {
+    front: { rim: '29', tyreWidth: 58 },
+    rear: { rim: '29', tyreWidth: 58 },
+  },
+}
 /** Generic XC M. */
 export const GENERIC_XC = withFrame({ reach: 450, stack: 600, headAngle: 67, chainstayLength: 430 })
 
@@ -66,6 +84,13 @@ export const INDEX: LibraryIndex = {
       name: 'Generic',
       models: [
         {
+          name: 'Hardtail',
+          year: null,
+          folder: 'generic/hardtail',
+          category: 'trail',
+          sizes: [{ size: 'M', path: 'generic/hardtail/M.json' }],
+        },
+        {
           name: 'Trail',
           year: null,
           folder: 'generic/trail',
@@ -88,7 +113,16 @@ export const INDEX: LibraryIndex = {
 export const LIBRARY: Record<string, unknown> = {
   'index.json': INDEX,
   'generic/trail/M.json': bike('Generic', 'Trail', null, 'M', 'standard', [
-    config('standard', 'Standard', GENERIC_TRAIL),
+    {
+      ...config('standard', 'Standard', {
+        ...GENERIC_TRAIL,
+        fork: { ...GENERIC_TRAIL.fork, travel: 150 },
+      }),
+      suspension: GENERIC_TRAIL_SUSPENSION,
+    },
+  ]),
+  'generic/hardtail/M.json': bike('Generic', 'Hardtail', null, 'M', 'standard', [
+    config('standard', 'Standard', GENERIC_HARDTAIL),
   ]),
   'generic/xc/M.json': bike('Generic', 'XC', null, 'M', 'standard', [
     config('standard', 'Standard', GENERIC_XC),

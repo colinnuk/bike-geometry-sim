@@ -7,7 +7,7 @@ The bike library is a folder of static JSON files, one file per size of one bike
 - **JSON Schema (Draft 2020-12):** served at `/schema/bike.schema.json` (committed at `public/schema/bike.schema.json`). Point your file's `$schema` at it to get editor validation.
 - **Source of truth:** the Zod schema in `src/library/bikeSchema.ts`. The JSON Schema is generated from it with `pnpm schema:emit`; CI runs `pnpm schema:check` and fails if the committed file is stale.
 - **`schemaVersion`:** every file must carry `"schemaVersion": 1`. Additive, optional fields may be added within a version. Any breaking change (renaming or removing a field, changing a unit or convention, making an optional field required) bumps `schemaVersion` and comes with a migration note in this doc.
-- **Rules the JSON Schema can't express:** `defaultConfiguration` must match a configuration `id`, and configuration ids must be unique within a file. The app and the library build enforce both.
+- **Rules the JSON Schema can't express:** `defaultConfiguration` must match a configuration `id`, and configuration ids must be unique within a file, and a `suspension` block's references must resolve (see [Suspension](#suspension)). The app and the library build enforce these.
 - Unknown properties are rejected, so typos fail validation instead of being silently ignored.
 
 ## Folder layout
@@ -22,7 +22,7 @@ For example `public/bikes/generic/trail/M.json` or `public/bikes/acme/ridgeline-
 
 `pnpm library:build` scans `public/bikes`, validates every size file against the schema, solves every configuration and writes `public/bikes/index.json` (served at `/bikes/index.json`). It runs automatically before `pnpm dev` and `pnpm build`, and as a CI step.
 
-- **Fails** (exit 1, no index written) on: a file that isn't valid JSON or fails the schema, a file outside the `<brand>/<model-year>/<size>.json` layout, a duplicate brand/model/year/size, or a configuration the solver rejects (e.g. a chainstay shorter than the BB drop).
+- **Fails** (exit 1, no index written) on: a file that isn't valid JSON or fails the schema, a file outside the `<brand>/<model-year>/<size>.json` layout, a duplicate brand/model/year/size, a configuration the solver rejects (e.g. a chainstay shorter than the BB drop), or a `suspension` block that breaks a kinematic rule (see [Suspension](#suspension)).
 - **Warns** (carries on) when a `published` value is outside the tolerance (see below).
 
 The index is **generated, not committed**: `public/bikes/index.json` is gitignored and rebuilt on every dev start, build and CI run, so it can't go stale. Its shape:
@@ -100,13 +100,161 @@ The index is **generated, not committed**: `public/bikes/index.json` is gitignor
 - **BB drop:** how far the BB centre sits below the **rear** axle centre, positive downwards. This matters for mullets and mixed wheel sizes: manufacturers differ on what they measure drop against, so convert to "below the rear axle" before writing the file.
 - **Axle-to-crown (A-C):** measured along the steering axis from the bottom of the head tube **plus** `lowerHeadsetStack`. `lowerHeadsetStack` is optional and defaults to `0`. Set it when the manufacturer's quoted numbers assume an external lower headset cup, so the fork starts that far below the head tube.
 - **Fork offset:** perpendicular distance from the steering axis to the front axle.
+- **Fork travel:** `fork.travel` is optional, in mm. Set it for a suspension fork, and leave it out for a rigid fork (road, gravel and most cyclocross bikes). When it's set, `axleToCrown` is the A-C at **full extension**, and the frame numbers describe the bike with the fork topped out. Compressing the fork by `t` mm shortens the A-C by `t` along the steering axis. The app then shows a "Front travel" slider (0 to `travel`) and a "Fork travel" readout on the canvas. A bike with `fork.travel` and no rear suspension is a hardtail.
+- **Fork spring:** `fork.spring` is optional and only allowed with `fork.travel`. See [Springs](#springs).
 - **Seat tube:** a straight tube from the BB at `seatAngle`, `seatTubeLength` long (centre-to-top). Effective vs actual seat angle isn't modelled.
 - **Wheels:** `rim` is `"29"`, `"27.5"` or `"26"`. 700c uses `"29"` (same 622 mm bead seat diameter). Front and rear are set separately, so mullets are just different `rim` values.
 - **Tyre height ≈ width:** the wheel radius is `(BSD + 2 × tyreWidth) / 2`. Real tyres vary, so derived BB height and trail are only accurate to a few mm.
 
+## Suspension
+
+A full-suspension configuration carries an optional `suspension` block describing its rear linkage. Leave it out for a hardtail (`fork.travel` set) or a fully rigid bike. It lives on the **configuration**, so a mullet configuration can carry its own linkage.
+
+The linkage is a set of named **points**, grouped into rigid **bodies** joined by revolute pivots, and driven by the **shock**. Sliding joints (e.g. Switch Infinity) aren't supported; model a flex-stay as a pivot at the flex point.
+
+### Fields
+
+- **`points`:** named points `{ "x": …, "y": … }` in the frame's own coordinates: BB at the origin, x forward, y up, mm.
+- **`bodies`:** `{ "id", "points" }`, each with at least two points. The id `"frame"` is required and reserved for the front frame, which is fixed. A point listed on two or more bodies is a **pivot** joining them.
+- **`shock`:** `bodyEye` and `shaftEye` (points, each on a body), `eyeToEye` and `stroke` (mm), and an optional `spring` (see [Springs](#springs)).
+- **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
+- **`caliperBody`:** the body the rear brake caliper is mounted on.
+- **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
+- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
+- **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
+
+### Conventions
+
+- **Reference state:** every point describes the bike at **full extension (top-out) with every chip in its default position**, the same state the frame numbers describe.
+- **Rear axle:** at top-out the rear-axle point must sit at x = −√(chainstayLength² − bbDrop²), y = bbDrop, so the linkage and the quoted geometry agree.
+- **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
+- **Leverage ratio:** d(wheel travel)/d(stroke).
+- **Chain growth:** the change from top-out in the length of the chain's tension run. Sprockets use pitch radii, 12.7 / (2 sin(π/N)); the chainring is centred on the BB and the cog on the rear axle. The chain runs over the top of the chainring and the cog, and round an idler on the side away from the straight chainring-to-cog line (over it when its centre is above that line, under it when below). The run is measured from the bottom of the chainring to the bottom of the cog, both fixed to the front frame. **Pedal kickback** (°) = chain growth × 360 / (chainring teeth × 12.7).
+- **CoM height:** BB height at the sag point + 1.2 × stack, held constant over the travel. This is an approximation; the app lets riders override it.
+- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+- **Anti-rise:** the same measure for the line from the rear contact patch through the `caliperBody`'s instant centre relative to the frame (along the direction perpendicular to its velocity when that body only translates).
+- Both are evaluated in the ground stance with the fork at its sag point. Parallel lines give no value (a gap in the chart).
+
+### Kinematic rules
+
+The schema checks references: every point a body, the shock, the rear axle or a chip override names exists, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
+
+- **Mobility:** without the shock the linkage has exactly one degree of freedom. The Grübler count, 3 × (moving bodies) − 2 × Σ(bodies sharing a point − 1), must be 1.
+- **Shock length:** at top-out (default chips) the shock eyes are `eyeToEye` apart, ±0.5 mm.
+- **Axle position:** at top-out (default chips) the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
+- **Assembly:** for **every** chip combination, the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
+- **Travel:** for every chip combination, wheel travel strictly increases with stroke.
+
+Messages name the configuration, the chip combination (e.g. `chips "Shock mount: Low"`), the culprit (a point, body or the shock) and the stroke where it failed.
+
+### Flip chips
+
+Each entry in `chips` is one chip: an `id`, a `label`, the `default` position id, and two or more `positions`. Each position has an `id`, a `label` and `points`: overrides `{ "x", "y" }` for existing points, in the same reference coordinates as `points`.
+
+- **Overrides move points.** An override replaces where a point sits on **every** body that lists it, so overriding a pivot moves it on both bodies it joins. Points a position doesn't name keep their `points` value.
+- **The default position** describes the reference state, so it normally has no overrides (`"points": {}`).
+- **Re-assembly.** For any other position, the app re-assembles the linkage at shock length = `eyeToEye`, starting from the reference pose, to find that combination's own top-out. A chip on a shock mount therefore changes the top-out geometry (rear-axle height, so head angle and BB height) as well as the leverage curve. Wheel travel is measured from that combination's top-out.
+- **Combinations.** Chips are independent: the app offers one control per chip, and the combinations are every pairing of positions (two 2-position chips give 4). The build checks them all.
+
+The generic trail seed has a high/low shock-mount chip. "Low" moves the frame shock eye 3 mm along the shock axis, away from the rocker eye: at top-out the rocker must turn to keep the eyes 210 mm apart, which raises the rear axle about 9 mm relative to the frame. The bike sits about 6 mm lower with a head angle about 0.4° slacker.
+
+```json
+"chips": [
+  {
+    "id": "shockMount",
+    "label": "Shock mount",
+    "default": "high",
+    "positions": [
+      { "id": "high", "label": "High", "points": {} },
+      { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } } }
+    ]
+  }
+]
+```
+
+### Worked example: a Horst 4-bar
+
+The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210 × 55 shock against the frame. That gives about 141 mm of travel, with a leverage ratio falling from 3.1 to 2.5.
+
+```json
+"suspension": {
+  "points": {
+    "mainPivot": { "x": -55, "y": 65 },
+    "horstPivot": { "x": -392, "y": 12 },
+    "rearAxle": { "x": -433.964, "y": 30 },
+    "seatstayPivot": { "x": -130, "y": 345 },
+    "rockerPivot": { "x": -60, "y": 330 },
+    "shockFrameEye": { "x": 82, "y": 209 },
+    "shockRockerEye": { "x": -53, "y": 370 }
+  },
+  "bodies": [
+    { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
+    { "id": "chainstay", "points": ["mainPivot", "horstPivot"] },
+    { "id": "seatstay", "points": ["horstPivot", "rearAxle", "seatstayPivot"] },
+    { "id": "rocker", "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"] }
+  ],
+  "shock": { "bodyEye": "shockFrameEye", "shaftEye": "shockRockerEye", "eyeToEye": 210, "stroke": 55 },
+  "rearAxle": "rearAxle",
+  "caliperBody": "seatstay",
+  "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
+}
+```
+
+Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies each (`mainPivot`, `horstPivot`, `seatstayPivot`, `rockerPivot`: 2 × 4 = 8), so 9 − 8 = 1. The shock eyes are 210.1 mm apart, within ±0.5 of `eyeToEye`.
+
+## Springs
+
+`shock.spring` and `fork.spring` describe each end's spring. Both are optional; leaving one out means a **coil**, and the app then recommends a rate. A fork spring needs `fork.travel`.
+
+- **Coil:** `{ "type": "coil" }`. Force is rate × stroke, with no preload.
+- **Air:** `{ "type": "air", … }` with these fields:
+  - `pistonDiameter` (mm): the piston area is A = π × (pistonDiameter / 2)².
+  - `positiveLength` (mm): the positive chamber's length at top-out, before spacers.
+  - `negativeLength` (mm): the negative chamber's length at top-out.
+  - `spacerVolume` (cm³): the volume one spacer takes out of the positive chamber.
+  - `spacers` and `maxSpacers`: how many spacers are fitted, and the most the chamber takes. Whole numbers, with `spacers` ≤ `maxSpacers`.
+  - `polytropicIndex` (optional, default 1.3) and `equalisationStroke` (optional, mm, default 0).
+
+The air model, with s the stroke (or fork travel) and P the set (gauge) pressure:
+
+- The positive chamber holds A × positiveLength − spacers × spacerVolume at top-out, set to P plus atmospheric pressure (101.325 kPa). It follows P × Vⁿ = constant as the stroke shrinks it by A × s.
+- The negative chamber holds A × (negativeLength + s). It equalises with the positive chamber at `equalisationStroke`, and follows the same law from there.
+- Force = (P⁺ − P⁻) × A. Shaft area and the air that moves at equalisation are ignored.
+
+The schema also checks that the positive chamber outlasts the full stroke or fork travel with every spacer fitted.
+
+The app recommends a coil rate or an air pressure (in psi, by root search) that sags the rider to the target. Rider weight × g is shared between the ends by the rear bias; the rear wheel force is the shock force ÷ the leverage ratio, and the fork is 1:1.
+
+**Default air chambers.** When a rider switches an end from coil to air and the file has no air spring there, the app uses these **approximate** chambers, labelled "approximate" in the UI:
+
+|       | pistonDiameter | positiveLength       | negativeLength | spacerVolume | spacers / max |
+| ----- | -------------- | -------------------- | -------------- | ------------ | ------------- |
+| Shock | 36 mm          | 2.2 × stroke + 10 mm | 20 mm          | 3 cm³        | 0 / 6         |
+| Fork  | 28 mm          | travel + 70 mm       | 40 mm          | 8 cm³        | 0 / 4         |
+
+They're tuned so a 60–100 kg rider gets about 100–350 psi in the shock and 50–150 psi in the fork. Real chambers differ, so give a bike its own `spring` when you know it.
+
+```json
+"shock": {
+  "bodyEye": "shockFrameEye",
+  "shaftEye": "shockRockerEye",
+  "eyeToEye": 210,
+  "stroke": 55,
+  "spring": {
+    "type": "air",
+    "pistonDiameter": 36,
+    "positiveLength": 131,
+    "negativeLength": 20,
+    "spacerVolume": 3,
+    "spacers": 1,
+    "maxSpacers": 6
+  }
+}
+```
+
 ## Configurations (flip chips, mullets)
 
-Each file has one or more `configurations`. A flip-chip position, a mullet setup, or a combination of chips is a separate configuration with **full** geometry: `frame`, `fork` and `wheels`. Don't write deltas. Give each one a stable `id` (e.g. `"high"`, `"low-mullet"`) and a human `label` (e.g. `"Low / Mullet"`). `defaultConfiguration` names the manufacturer's standard setup.
+Each file has one or more `configurations`. Chips in a rear linkage are first-class: put them in `suspension.chips` (see [Flip chips](#flip-chips)), not in separate configurations. Configurations are for everything else: wheel-size variants such as a mullet, fork variants, headset angle-set cups, and chips on a hardtail or rigid bike. Each configuration has **full** geometry: `frame`, `fork`, `wheels` and its own `suspension`. Don't write deltas. Give each one a stable `id` (e.g. `"high"`, `"mullet"`) and a human `label` (e.g. `"Mullet"`). `defaultConfiguration` names the manufacturer's standard setup.
 
 ## The `published` block
 

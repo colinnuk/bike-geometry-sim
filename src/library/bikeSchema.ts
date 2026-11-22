@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import type { Geometry, Rim } from '../geometry/solve'
+import type { SpringSpec } from '../suspension/springs'
 
 export const SCHEMA_VERSION = 1
 export const SCHEMA_URL = '/schema/bike.schema.json'
@@ -42,11 +43,81 @@ export const frameSchema = z.strictObject({
     .describe('BB below the rear axle centre, positive downwards.'),
 })
 
-export const forkSchema = z.strictObject({
-  axleToCrown: length.describe('Measured from the bottom of the head tube plus lowerHeadsetStack.'),
-  offset: z.number().min(0).max(150),
-  lowerHeadsetStack: z.number().min(0).max(100).optional().describe('Defaults to 0.'),
-})
+export const springSchema = z
+  .discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('coil') }),
+    z
+      .strictObject({
+        type: z.literal('air'),
+        pistonDiameter: length.max(100),
+        positiveLength: length.describe('Positive chamber length at top-out, before spacers.'),
+        negativeLength: length.describe('Negative chamber length at top-out.'),
+        spacerVolume: z.number().min(0).describe('Volume of one spacer, in cm³.'),
+        spacers: z.int().min(0).describe('Spacers fitted.'),
+        maxSpacers: z.int().min(0).describe('The most spacers the chamber takes.'),
+        polytropicIndex: z.number().min(1).max(1.4).optional().describe('Defaults to 1.3.'),
+        equalisationStroke: z
+          .number()
+          .min(0)
+          .optional()
+          .describe('Where the negative chamber equalises with the positive (mm). Defaults to 0.'),
+      })
+      .superRefine((spring, ctx) => {
+        if (spring.spacers > spring.maxSpacers) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['spacers'],
+            message: `At most ${spring.maxSpacers} spacers fit`,
+          })
+        }
+      }),
+  ])
+  .describe('A coil, or an air spring with approximate chamber sizes. Absent means coil.')
+
+/**
+ * Flags an air chamber that the full `travel` (mm) would squeeze to nothing
+ * with every spacer fitted: `airTravelLimit` in springs.ts, repeated here
+ * because the schema scripts run this file in plain Node, which can't
+ * resolve its extensionless value imports.
+ */
+function checkAirChamber(
+  spring: SpringSpec | undefined,
+  travel: number | undefined,
+  path: (string | number)[],
+  ctx: z.RefinementCtx,
+) {
+  if (spring?.type !== 'air' || travel === undefined) return
+  const area = Math.PI * (spring.pistonDiameter / 2) ** 2
+  const left =
+    area * (spring.positiveLength - travel) - spring.maxSpacers * spring.spacerVolume * 1000
+  if (left <= 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [...path, 'positiveLength'],
+      message: 'The positive chamber is too small for the travel with every spacer fitted',
+    })
+  }
+}
+
+export const forkSchema = z
+  .strictObject({
+    axleToCrown: length.describe(
+      'Measured from the bottom of the head tube plus lowerHeadsetStack.',
+    ),
+    offset: z.number().min(0).max(150),
+    lowerHeadsetStack: z.number().min(0).max(100).optional().describe('Defaults to 0.'),
+    travel: length
+      .max(300)
+      .optional()
+      .describe('Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.'),
+    spring: springSchema.optional().describe('Only with travel. Absent means coil.'),
+  })
+  .superRefine((fork, ctx) => {
+    if (fork.spring && fork.travel === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['spring'], message: 'A fork spring needs fork travel' })
+    }
+    checkAirChamber(fork.spring, fork.travel, ['spring'], ctx)
+  })
 
 export const wheelSchema = z.strictObject({
   rim: rimSchema.describe('Rim preset; 700c uses "29" (same bead seat diameter).'),
@@ -63,6 +134,151 @@ export const publishedSchema = z
   })
   .describe('Values the manufacturer quotes, cross-checked against the solver at build time.')
 
+/** Body id reserved for the front frame, which is fixed. */
+export const FRAME_BODY = 'frame'
+
+export const pointSchema = z.strictObject({ x: z.number(), y: z.number() })
+
+const teeth = z.int().positive()
+
+export const chipSchema = z.strictObject({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  default: z.string().min(1).describe('Position id; the reference state uses it.'),
+  positions: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        points: z
+          .record(z.string().min(1), pointSchema)
+          .describe(
+            'Point overrides in reference coordinates. An override moves the point on every body that shares it.',
+          ),
+      }),
+    )
+    .min(2, 'A chip needs at least 2 positions'),
+})
+
+export const suspensionSchema = z
+  .strictObject({
+    points: z
+      .record(z.string().min(1), pointSchema)
+      .describe('Named points in the nominal frame, at full extension (top-out).'),
+    bodies: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1),
+          points: z.array(z.string().min(1)).min(2, 'A body needs at least 2 points'),
+        }),
+      )
+      .min(2)
+      .describe(
+        `Rigid bodies. "${FRAME_BODY}" is the fixed front frame; a point on 2+ bodies is a pivot joining them.`,
+      ),
+    shock: z.strictObject({
+      bodyEye: z.string().min(1),
+      shaftEye: z.string().min(1),
+      eyeToEye: length,
+      stroke: length,
+      spring: springSchema.optional().describe('Absent means coil.'),
+    }),
+    rearAxle: z.string().min(1).describe('Point on exactly one body, which is not the frame.'),
+    caliperBody: z.string().min(1).describe('Body the rear brake caliper is mounted on.'),
+    idler: z
+      .strictObject({
+        point: z.string().min(1).describe('Idler centre; must be on `body`.'),
+        body: z.string().min(1).describe('The frame or the link the idler is mounted on.'),
+        teeth,
+      })
+      .optional()
+      .describe('Chain idler on the tension run. Absent without one.'),
+    drivetrain: z.strictObject({
+      chainring: teeth,
+      cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
+    }),
+    chips: z
+      .array(chipSchema)
+      .optional()
+      .describe(
+        'Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.',
+      ),
+  })
+  .superRefine((s, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: 'custom', path, message })
+    const bodiesOf = (point: string) =>
+      s.bodies.filter((b) => b.points.includes(point)).map((b) => b.id)
+    const knownPoint = (point: string, path: (string | number)[]) => {
+      const known = Object.hasOwn(s.points, point)
+      if (!known) issue(path, `Unknown point "${point}"`)
+      return known
+    }
+
+    const ids = new Set<string>()
+    s.bodies.forEach((body, i) => {
+      if (ids.has(body.id)) issue(['bodies', i, 'id'], `Duplicate body id "${body.id}"`)
+      ids.add(body.id)
+      body.points.forEach((point, j) => knownPoint(point, ['bodies', i, 'points', j]))
+    })
+    if (!ids.has(FRAME_BODY)) issue(['bodies'], `Needs a body with id "${FRAME_BODY}"`)
+
+    for (const eye of ['bodyEye', 'shaftEye'] as const) {
+      const point = s.shock[eye]
+      if (knownPoint(point, ['shock', eye]) && bodiesOf(point).length === 0) {
+        issue(['shock', eye], `Point "${point}" is not on any body`)
+      }
+    }
+
+    if (knownPoint(s.rearAxle, ['rearAxle'])) {
+      const bodies = bodiesOf(s.rearAxle)
+      if (bodies.includes(FRAME_BODY)) {
+        issue(['rearAxle'], 'The rear axle must not be on the frame')
+      } else if (bodies.length !== 1) {
+        issue(['rearAxle'], 'The rear axle must be on exactly one body')
+      }
+    }
+
+    checkAirChamber(s.shock.spring, s.shock.stroke, ['shock', 'spring'], ctx)
+
+    if (!ids.has(s.caliperBody)) issue(['caliperBody'], `Unknown body "${s.caliperBody}"`)
+
+    if (s.idler) {
+      const { point, body } = s.idler
+      const knownBody = ids.has(body)
+      if (!knownBody) issue(['idler', 'body'], `Unknown body "${body}"`)
+      if (knownPoint(point, ['idler', 'point']) && knownBody && !bodiesOf(point).includes(body)) {
+        issue(['idler', 'point'], `Point "${point}" is not on body "${body}"`)
+      }
+    }
+
+    if (s.drivetrain.cogs.some((cog, i, cogs) => i > 0 && cog <= cogs[i - 1]!)) {
+      issue(['drivetrain', 'cogs'], 'Cogs must be in ascending order')
+    }
+
+    const chipIds = new Set<string>()
+    s.chips?.forEach((chip, i) => {
+      if (chipIds.has(chip.id)) issue(['chips', i, 'id'], `Duplicate chip id "${chip.id}"`)
+      chipIds.add(chip.id)
+      const positionIds = new Set<string>()
+      chip.positions.forEach((position, j) => {
+        if (positionIds.has(position.id)) {
+          issue(['chips', i, 'positions', j, 'id'], `Duplicate position id "${position.id}"`)
+        }
+        positionIds.add(position.id)
+        for (const point of Object.keys(position.points)) {
+          knownPoint(point, ['chips', i, 'positions', j, 'points', point])
+        }
+      })
+      if (!positionIds.has(chip.default)) {
+        issue(['chips', i, 'default'], `No position with id "${chip.default}"`)
+      }
+    })
+  })
+  .describe(
+    'Full-suspension linkage. Absent for a hardtail or rigid bike. See docs/library-format.md.',
+  )
+
 export const configurationSchema = z.strictObject({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -70,6 +286,7 @@ export const configurationSchema = z.strictObject({
   fork: forkSchema,
   wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
   published: publishedSchema.optional(),
+  suspension: suspensionSchema.optional(),
 })
 
 export const bikeFileSchema = z
@@ -119,6 +336,9 @@ export const bikeFileSchema = z
 export type BikeFile = z.infer<typeof bikeFileSchema>
 export type BikeConfiguration = z.infer<typeof configurationSchema>
 export type Category = z.infer<typeof categorySchema>
+export type Suspension = z.infer<typeof suspensionSchema>
+export type Point = z.infer<typeof pointSchema>
+export type Chip = z.infer<typeof chipSchema>
 
 // Compile-time checks: a configuration can be passed straight to `solve`,
 // and the rim enum matches the solver's presets.
@@ -126,6 +346,7 @@ type Assert<T extends true> = T
 type Equals<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
 export type ConfigurationIsGeometry = Assert<BikeConfiguration extends Geometry ? true : false>
 export type RimMatchesSolver = Assert<Equals<z.infer<typeof rimSchema>, Rim>>
+export type SpringMatchesSprings = Assert<Equals<z.infer<typeof springSchema>, SpringSpec>>
 
 export type ParseBikeFileResult = { ok: true; bike: BikeFile } | { ok: false; errors: string[] }
 

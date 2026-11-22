@@ -1,0 +1,62 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Hardtail",
+  "year": null,
+  "size": "M",
+  "category": "trail",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike: a trail hardtail with a 130 mm fork. Plausible modern numbers; published values come from the solver at full extension."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "frame": {
+        "stack": 630,
+        "reach": 460,
+        "headAngle": 65,
+        "seatAngle": 75.5,
+        "headTubeLength": 110,
+        "seatTubeLength": 420,
+        "chainstayLength": 430,
+        "bbDrop": 50
+      },
+      "fork": {
+        "axleToCrown": 551,
+        "offset": 44,
+        "lowerHeadsetStack": 0,
+        "travel": 130,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 200,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 58
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 58
+        }
+      },
+      "published": {
+        "wheelbase": 1206,
+        "trail": 124,
+        "bbHeight": 319,
+        "effectiveTopTube": 623,
+        "frontCentre": 779
+      }
+    }
+  ]
+}

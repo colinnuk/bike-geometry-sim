@@ -1,42 +1,166 @@
 /**
  * Pure canvas drawing of the bike side-on. Takes the solver's points (world mm,
  * y up) and a viewport, and issues 2D context calls in CSS pixels.
+ *
+ * Tubes, links and plates are thick round-capped strokes (plates also filled),
+ * pivots are circles with a contrasting centre, the shock and fork are drawn
+ * as sliding body and stanchion parts, and the chain as arcs round its
+ * sprockets joined by tangent segments.
  */
 
 import type { BikePoints, Point } from '../geometry/solve'
+import type { ChainWrap } from '../suspension/kinematics'
 import { toScreen, type Viewport } from './viewport'
 
 const COLOURS = {
-  ground: '#94a3b8',
+  ground: '#cbd5e1',
   tyre: '#1e293b',
-  frame: '#2563eb',
-  fork: '#475569',
+  frame: '#334155',
+  link: '#64748b',
+  forkLowers: '#1e293b',
+  stanchion: '#d4a017',
+  shockBody: '#ea580c',
+  axlePath: '#0284c7',
+  chain: '#475569',
+  pivot: '#0f172a',
+  pivotCentre: '#f8fafc',
 }
 
-export function draw(ctx: CanvasRenderingContext2D, points: BikePoints, viewport: Viewport): void {
+/** Stroke widths (mm, scaled with the view). */
+const WIDTHS = {
+  tyre: 8,
+  frameTube: 36,
+  headTube: 44,
+  stay: 22,
+  link: 22,
+  crown: 40,
+  lowers: 30,
+  stanchion: 18,
+  blade: 24,
+  shockBody: 30,
+  shockStanchion: 14,
+  chain: 6,
+}
+
+/** Fill for the pivots a flip chip moves. */
+export const CHIP_PIVOT_COLOUR = '#db2777'
+/** Opacity of the other chip combinations' axle paths. */
+const GHOST_ALPHA = 0.35
+/** Stanchion (mm) still showing above a suspension fork's lowers at full travel. */
+const FORK_SEAL_CLEARANCE = 40
+/** A shock's body as a share of its eye-to-eye at full compression. */
+const SHOCK_BODY_SHARE = 0.8
+
+/** A full-suspension rear end, in the ground-stance frame (mm, y up). */
+export interface LinkageDrawing {
+  /** The frame body's points, drawn as a plate in the frame colour. */
+  frame: Point[]
+  /** Each moving body's points in order; 3+ points close into a plate. */
+  bodies: Point[][]
+  /** Pivots no chip moves. */
+  pivots: Point[]
+  /** Pivots some chip moves, drawn in the highlight colour. */
+  chipPivots: Point[]
+  /** The body runs `bodyLength` (mm) from its eye towards the shaft eye. */
+  shock: { bodyEye: Point; shaftEye: Point; bodyLength: number }
+  /** The rear axle over the full stroke. */
+  axlePath: Point[]
+  /** The other chip combinations' axle paths, drawn ghosted. */
+  ghostAxlePaths: Point[][]
+  /**
+   * The chain's tension run, round the chainring, any idler and the cog in
+   * order; drawn closed back from the cog to the chainring.
+   */
+  chain: ChainWrap[]
+}
+
+/** The drawn body length (mm) of a shock: it stops short of the shaft eye at full stroke. */
+export function shockBodyLength(shock: { eyeToEye: number; stroke: number }): number {
+  return SHOCK_BODY_SHARE * (shock.eyeToEye - shock.stroke)
+}
+
+/** A fork's drawn parts, each from its top end down, in the ground stance (mm). */
+export interface ForkParts {
+  /** The stanchion showing above the lowers; null for a rigid fork. */
+  stanchions: [Point, Point] | null
+  /** The lowers down the steering axis, or a rigid fork's whole blades. */
+  lowers: [Point, Point]
+  /** From the foot of the legs out by the offset to the axle. */
+  dropout: [Point, Point]
+}
+
+/**
+ * Splits the fork into stanchions, lowers and dropout. The legs run down the
+ * steering axis from the crown, in line with the head tube, and the offset is
+ * taken at the bottom: the dropout runs square to the axis out to the axle.
+ * The lowers keep a fixed length and ride with the axle, so they slide up the
+ * stanchions as the fork compresses.
+ */
+export function forkParts(points: BikePoints): ForkParts {
+  const { crown, frontAxle, headTubeTop, headTubeBottom, forkTravel, forkCompression } = points
+  const dx = headTubeBottom.x - headTubeTop.x
+  const dy = headTubeBottom.y - headTubeTop.y
+  const length = Math.hypot(dx, dy)
+  const down = { x: dx / length, y: dy / length }
+  const legLength = (frontAxle.x - crown.x) * down.x + (frontAxle.y - crown.y) * down.y
+  const footAt = (d: number): Point => ({
+    x: crown.x + down.x * (legLength - d),
+    y: crown.y + down.y * (legLength - d),
+  })
+  const foot = footAt(0)
+  const dropout: [Point, Point] = [foot, frontAxle]
+  if (!(forkTravel > 0)) {
+    return { stanchions: null, lowers: [crown, foot], dropout }
+  }
+  const extended = legLength + forkCompression
+  const lowersTop = footAt(Math.max(extended - forkTravel - FORK_SEAL_CLEARANCE, extended / 4))
+  return {
+    stanchions: [crown, lowersTop],
+    lowers: [lowersTop, foot],
+    dropout,
+  }
+}
+
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  points: BikePoints,
+  viewport: Viewport,
+  linkage: LinkageDrawing | null = null,
+): void {
   const s = (p: Point) => toScreen(viewport, p)
   const { dpr, cssWidth, cssHeight, scale } = viewport
+  const width = (mm: number) => Math.max(1.5, mm * scale)
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, cssWidth, cssHeight)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
-  const line = (a: Point, b: Point) => {
-    ctx.moveTo(a.x, a.y)
-    ctx.lineTo(b.x, b.y)
+  /** Strokes each segment as one path in `colour` at `mm` wide. */
+  const tubes = (colour: string, mm: number, segments: [Point, Point][]) => {
+    ctx.beginPath()
+    ctx.strokeStyle = colour
+    ctx.lineWidth = width(mm)
+    for (const [a, b] of segments) {
+      const p = s(a)
+      const q = s(b)
+      ctx.moveTo(p.x, p.y)
+      ctx.lineTo(q.x, q.y)
+    }
+    ctx.stroke()
   }
 
   // Ground.
   ctx.beginPath()
   ctx.strokeStyle = COLOURS.ground
   ctx.lineWidth = 1
-  line({ x: 0, y: viewport.offsetY }, { x: cssWidth, y: viewport.offsetY })
+  ctx.moveTo(0, viewport.offsetY)
+  ctx.lineTo(cssWidth, viewport.offsetY)
   ctx.stroke()
 
   // Tyres, outlined at their outer radius so they sit on the ground line.
   ctx.strokeStyle = COLOURS.tyre
-  ctx.lineWidth = Math.max(2, 8 * scale)
+  ctx.lineWidth = width(WIDTHS.tyre)
   for (const [axle, radius] of [
     [points.rearAxle, points.rearRadius],
     [points.frontAxle, points.frontRadius],
@@ -47,23 +171,146 @@ export function draw(ctx: CanvasRenderingContext2D, points: BikePoints, viewport
     ctx.stroke()
   }
 
-  // Fork: steerer down to the crown, then the legs out to the axle.
+  if (linkage) drawRearEnd(ctx, linkage, viewport)
+  else {
+    // A rigid rear end: the fixed chainstay and seatstay.
+    tubes(COLOURS.frame, WIDTHS.stay, [
+      [points.rearAxle, points.bb],
+      [points.rearAxle, points.seatTubeTop],
+    ])
+  }
+
+  // Fork: the steerer down to the crown, the legs on down the steering axis,
+  // then the dropout out by the offset to the axle.
+  const fork = forkParts(points)
+  tubes(COLOURS.forkLowers, WIDTHS.crown, [[points.headTubeBottom, points.crown]])
+  if (fork.stanchions) {
+    tubes(COLOURS.stanchion, WIDTHS.stanchion, [fork.stanchions])
+    tubes(COLOURS.forkLowers, WIDTHS.lowers, [fork.lowers, fork.dropout])
+  } else {
+    tubes(COLOURS.forkLowers, WIDTHS.blade, [fork.lowers, fork.dropout])
+  }
+
+  // The front frame's tubes.
+  tubes(COLOURS.frame, WIDTHS.frameTube, [
+    [points.headTubeTop, points.seatTubeTop],
+    [points.bb, points.headTubeBottom],
+    [points.bb, points.seatTubeTop],
+  ])
+  tubes(COLOURS.frame, WIDTHS.headTube, [[points.headTubeTop, points.headTubeBottom]])
+
+  if (linkage) drawShockAndPivots(ctx, linkage, viewport)
+}
+
+/** Strokes (and, for 3+ points, closes and fills) a polyline of screen points. */
+function body(ctx: CanvasRenderingContext2D, path: Point[]) {
+  const [first, ...rest] = path
+  if (!first) return
   ctx.beginPath()
-  ctx.strokeStyle = COLOURS.fork
-  ctx.lineWidth = Math.max(2, 32 * scale)
-  line(s(points.headTubeBottom), s(points.crown))
-  line(s(points.crown), s(points.frontAxle))
+  ctx.moveTo(first.x, first.y)
+  for (const p of rest) ctx.lineTo(p.x, p.y)
+  if (path.length >= 3) {
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.stroke()
+}
+
+/** The axle paths, the chain and the rear bodies: everything under the front frame. */
+function drawRearEnd(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, viewport: Viewport) {
+  const s = (p: Point) => toScreen(viewport, p)
+  const { scale } = viewport
+
+  const polyline = (path: Point[]) => {
+    const [first, ...rest] = path.map(s)
+    if (!first) return
+    ctx.moveTo(first.x, first.y)
+    for (const p of rest) ctx.lineTo(p.x, p.y)
+  }
+
+  // Axle paths, under everything else: the other chip combinations ghosted.
+  ctx.strokeStyle = COLOURS.axlePath
+  if (linkage.ghostAxlePaths.length > 0) {
+    ctx.beginPath()
+    ctx.globalAlpha = GHOST_ALPHA
+    ctx.lineWidth = 1
+    for (const path of linkage.ghostAxlePaths) polyline(path)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+  }
+  ctx.beginPath()
+  ctx.lineWidth = 1.5
+  polyline(linkage.axlePath)
   ctx.stroke()
 
-  // Frame tubes.
-  ctx.beginPath()
-  ctx.strokeStyle = COLOURS.frame
-  ctx.lineWidth = Math.max(2, 36 * scale)
-  line(s(points.headTubeTop), s(points.seatTubeTop))
-  line(s(points.bb), s(points.headTubeBottom))
-  line(s(points.bb), s(points.seatTubeTop))
-  line(s(points.headTubeTop), s(points.headTubeBottom))
-  line(s(points.rearAxle), s(points.bb))
-  line(s(points.rearAxle), s(points.seatTubeTop))
-  ctx.stroke()
+  // The chain: each arc joins the last with its tangent segment; closing the
+  // path returns from the cog to the chainring.
+  if (linkage.chain.length > 0) {
+    ctx.beginPath()
+    ctx.strokeStyle = COLOURS.chain
+    ctx.lineWidth = Math.max(1, WIDTHS.chain * scale)
+    for (const { centre, radius, from, sweep } of linkage.chain) {
+      const c = s(centre)
+      const start = Math.atan2(from.y - centre.y, from.x - centre.x)
+      // Screen y points down, so angles flip and counter-clockwise stays counter-clockwise.
+      ctx.arc(c.x, c.y, radius * scale, -start, -(start + sweep), sweep > 0)
+    }
+    ctx.closePath()
+    ctx.stroke()
+  }
+
+  ctx.lineWidth = Math.max(1.5, WIDTHS.link * scale)
+  ctx.strokeStyle = ctx.fillStyle = COLOURS.link
+  for (const path of linkage.bodies) body(ctx, path.map(s))
+}
+
+/** The frame plate, the shock and the pivots: everything over the front frame. */
+function drawShockAndPivots(
+  ctx: CanvasRenderingContext2D,
+  linkage: LinkageDrawing,
+  viewport: Viewport,
+) {
+  const s = (p: Point) => toScreen(viewport, p)
+  const { scale } = viewport
+
+  ctx.lineWidth = Math.max(1.5, WIDTHS.link * scale)
+  ctx.strokeStyle = ctx.fillStyle = COLOURS.frame
+  body(ctx, linkage.frame.map(s))
+
+  // Shock: the body from its eye, then the stanchion on to the shaft eye.
+  const { bodyEye, shaftEye, bodyLength } = linkage.shock
+  const apart = Math.hypot(shaftEye.x - bodyEye.x, shaftEye.y - bodyEye.y)
+  const t = apart > 0 ? Math.min(1, bodyLength / apart) : 0
+  const bodyEnd = {
+    x: bodyEye.x + (shaftEye.x - bodyEye.x) * t,
+    y: bodyEye.y + (shaftEye.y - bodyEye.y) * t,
+  }
+  const segment = (colour: string, mm: number, a: Point, b: Point) => {
+    const p = s(a)
+    const q = s(b)
+    ctx.beginPath()
+    ctx.strokeStyle = colour
+    ctx.lineWidth = Math.max(1.5, mm * scale)
+    ctx.moveTo(p.x, p.y)
+    ctx.lineTo(q.x, q.y)
+    ctx.stroke()
+  }
+  segment(COLOURS.stanchion, WIDTHS.shockStanchion, bodyEnd, shaftEye)
+  segment(COLOURS.shockBody, WIDTHS.shockBody, bodyEye, bodyEnd)
+
+  // Pivots: filled, so they never count as stroked tyre outlines.
+  const circles = (pivots: Point[], colour: string, radius: number) => {
+    ctx.fillStyle = colour
+    for (const pivot of pivots) {
+      const c = s(pivot)
+      ctx.beginPath()
+      ctx.arc(c.x, c.y, radius, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  const outer = Math.max(3, 9 * scale)
+  const centre = Math.max(1.5, 4 * scale)
+  circles(linkage.pivots, COLOURS.pivot, outer)
+  if (linkage.chipPivots.length > 0) circles(linkage.chipPivots, CHIP_PIVOT_COLOUR, outer)
+  circles([...linkage.pivots, ...linkage.chipPivots], COLOURS.pivotCentre, centre)
 }

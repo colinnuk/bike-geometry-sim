@@ -163,6 +163,92 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "travel": {
+                "description": "Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 300
+              },
+              "spring": {
+                "description": "Only with travel. Absent means coil.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "coil"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "air"
+                      },
+                      "pistonDiameter": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 100
+                      },
+                      "positiveLength": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Positive chamber length at top-out, before spacers."
+                      },
+                      "negativeLength": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Negative chamber length at top-out."
+                      },
+                      "spacerVolume": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Volume of one spacer, in cm³."
+                      },
+                      "spacers": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "Spacers fitted."
+                      },
+                      "maxSpacers": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "The most spacers the chamber takes."
+                      },
+                      "polytropicIndex": {
+                        "description": "Defaults to 1.3.",
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 1.4
+                      },
+                      "equalisationStroke": {
+                        "description": "Where the negative chamber equalises with the positive (mm). Defaults to 0.",
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "pistonDiameter",
+                      "positiveLength",
+                      "negativeLength",
+                      "spacerVolume",
+                      "spacers",
+                      "maxSpacers"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
               }
             },
             "required": [
@@ -254,6 +340,318 @@
             },
             "additionalProperties": false,
             "description": "Values the manufacturer quotes, cross-checked against the solver at build time."
+          },
+          "suspension": {
+            "type": "object",
+            "properties": {
+              "points": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Named points in the nominal frame, at full extension (top-out)."
+              },
+              "bodies": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "points": {
+                      "minItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Rigid bodies. \"frame\" is the fixed front frame; a point on 2+ bodies is a pivot joining them."
+              },
+              "shock": {
+                "type": "object",
+                "properties": {
+                  "bodyEye": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "shaftEye": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "eyeToEye": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "stroke": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "spring": {
+                    "description": "Absent means coil.",
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "coil"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "const": "air"
+                          },
+                          "pistonDiameter": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 100
+                          },
+                          "positiveLength": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "description": "Positive chamber length at top-out, before spacers."
+                          },
+                          "negativeLength": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "description": "Negative chamber length at top-out."
+                          },
+                          "spacerVolume": {
+                            "type": "number",
+                            "minimum": 0,
+                            "description": "Volume of one spacer, in cm³."
+                          },
+                          "spacers": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "Spacers fitted."
+                          },
+                          "maxSpacers": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991,
+                            "description": "The most spacers the chamber takes."
+                          },
+                          "polytropicIndex": {
+                            "description": "Defaults to 1.3.",
+                            "type": "number",
+                            "minimum": 1,
+                            "maximum": 1.4
+                          },
+                          "equalisationStroke": {
+                            "description": "Where the negative chamber equalises with the positive (mm). Defaults to 0.",
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "pistonDiameter",
+                          "positiveLength",
+                          "negativeLength",
+                          "spacerVolume",
+                          "spacers",
+                          "maxSpacers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "bodyEye",
+                  "shaftEye",
+                  "eyeToEye",
+                  "stroke"
+                ],
+                "additionalProperties": false
+              },
+              "rearAxle": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Point on exactly one body, which is not the frame."
+              },
+              "caliperBody": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Body the rear brake caliper is mounted on."
+              },
+              "idler": {
+                "description": "Chain idler on the tension run. Absent without one.",
+                "type": "object",
+                "properties": {
+                  "point": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Idler centre; must be on `body`."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The frame or the link the idler is mounted on."
+                  },
+                  "teeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "point",
+                  "body",
+                  "teeth"
+                ],
+                "additionalProperties": false
+              },
+              "drivetrain": {
+                "type": "object",
+                "properties": {
+                  "chainring": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cogs": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "description": "Teeth, ascending."
+                  }
+                },
+                "required": [
+                  "chainring",
+                  "cogs"
+                ],
+                "additionalProperties": false
+              },
+              "chips": {
+                "description": "Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "default": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Position id; the reference state uses it."
+                    },
+                    "positions": {
+                      "minItems": 2,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "points": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number"
+                                },
+                                "y": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Point overrides in reference coordinates. An override moves the point on every body that shares it."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "points"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "default",
+                    "positions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "points",
+              "bodies",
+              "shock",
+              "rearAxle",
+              "caliperBody",
+              "drivetrain"
+            ],
+            "additionalProperties": false,
+            "description": "Full-suspension linkage. Absent for a hardtail or rigid bike. See docs/library-format.md."
           }
         },
         "required": [

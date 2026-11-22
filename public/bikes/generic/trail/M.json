@@ -28,7 +28,17 @@
       "fork": {
         "axleToCrown": 571,
         "offset": 44,
-        "lowerHeadsetStack": 0
+        "lowerHeadsetStack": 0,
+        "travel": 150,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 220,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
       },
       "wheels": {
         "front": {
@@ -46,6 +56,56 @@
         "bbHeight": 342,
         "effectiveTopTube": 614,
         "frontCentre": 803
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": { "x": -55, "y": 65 },
+          "horstPivot": { "x": -392, "y": 12 },
+          "rearAxle": { "x": -433.964, "y": 30 },
+          "seatstayPivot": { "x": -130, "y": 345 },
+          "rockerPivot": { "x": -60, "y": 330 },
+          "shockFrameEye": { "x": 82, "y": 209 },
+          "shockRockerEye": { "x": -53, "y": 370 }
+        },
+        "bodies": [
+          { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
+          { "id": "chainstay", "points": ["mainPivot", "horstPivot"] },
+          { "id": "seatstay", "points": ["horstPivot", "rearAxle", "seatstayPivot"] },
+          { "id": "rocker", "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"] }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 210,
+          "stroke": 55,
+          "spring": {
+            "type": "air",
+            "pistonDiameter": 36,
+            "positiveLength": 131,
+            "negativeLength": 20,
+            "spacerVolume": 3,
+            "spacers": 0,
+            "maxSpacers": 6
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "seatstay",
+        "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+        "chips": [
+          {
+            "id": "shockMount",
+            "label": "Shock mount",
+            "default": "high",
+            "positions": [
+              { "id": "high", "label": "High", "points": {} },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } }
+              }
+            ]
+          }
+        ]
       }
     }
   ]

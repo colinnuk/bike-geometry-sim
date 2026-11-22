@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseBikeFile } from '../library/bikeSchema'
 import { TOLERANCES } from '../library/crossCheck'
-import { solve, type Geometry } from './solve'
+import {
+  FRONT_TYRE_CLEARANCE,
+  solve,
+  wheelRadius,
+  type Derived,
+  type Geometry,
+  type StanceState,
+} from './solve'
 
 const deg = (d: number) => (d * Math.PI) / 180
 
@@ -32,8 +39,8 @@ function levelGeometry(): Geometry {
   }
 }
 
-function solveOk(geometry: Geometry) {
-  const result = solve(geometry)
+function solveOk(geometry: Geometry, state?: StanceState) {
+  const result = solve(geometry, state)
   if (!result.ok) throw new Error(`expected ok, got ${result.error.message}`)
   return result
 }
@@ -136,6 +143,147 @@ describe('solve: effective top tube', () => {
   })
 })
 
+describe('solve: stance state', () => {
+  const pointKeys = [
+    'bb',
+    'rearAxle',
+    'frontAxle',
+    'headTubeTop',
+    'headTubeBottom',
+    'crown',
+    'seatTubeTop',
+  ] as const
+
+  function expectSameSolve(a: Geometry, aState: StanceState, b: Geometry) {
+    const x = solveOk(a, aState)
+    const y = solveOk(b)
+    for (const key of pointKeys) {
+      expect(x.points[key].x).toBeCloseTo(y.points[key].x, 6)
+      expect(x.points[key].y).toBeCloseTo(y.points[key].y, 6)
+    }
+    for (const key of Object.keys(y.derived) as (keyof Derived)[]) {
+      expect(x.derived[key]).toBeCloseTo(y.derived[key], 6)
+    }
+  }
+
+  it('gives the same result with an empty state as with none', () => {
+    expectSameSolve(levelGeometry(), {}, levelGeometry())
+  })
+
+  it('treats a rear-axle override like the equivalent chainstay and BB drop', () => {
+    // Chainstay 445, drop 20: axle at (−√(445² − 20²), 20).
+    const shorter = levelGeometry()
+    shorter.frame.chainstayLength = 445
+    shorter.frame.bbDrop = 20
+    const rearAxle = { x: -Math.sqrt(445 ** 2 - 20 ** 2), y: 20 }
+
+    expectSameSolve(levelGeometry(), { rearAxle }, shorter)
+  })
+
+  it('treats a fork compression of t like axle-to-crown − t', () => {
+    const shorter = levelGeometry()
+    shorter.fork.axleToCrown = 560 - 80
+
+    expectSameSolve(levelGeometry(), { forkCompression: 80 }, shorter)
+  })
+
+  it('reports the fork’s travel and compression with the points, for drawing', () => {
+    const suspended = levelGeometry()
+    suspended.fork.travel = 140
+    expect(solveOk(suspended, { forkCompression: 30 }).points).toMatchObject({
+      forkTravel: 140,
+      forkCompression: 30,
+    })
+    expect(solveOk(levelGeometry()).points).toMatchObject({ forkTravel: 0, forkCompression: 0 })
+  })
+
+  it('maps nominal-frame points onto the stance points', () => {
+    const geometry = levelGeometry()
+    geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }
+    geometry.frame.bbDrop = 25
+    const { points, toStance } = solveOk(geometry, { forkCompression: 40 })
+
+    const rearAxle = { x: -Math.sqrt(430 ** 2 - 25 ** 2), y: 25 }
+    const headTubeTop = { x: 450, y: levelStack }
+    const steer = { x: Math.cos(deg(HA)), y: -Math.sin(deg(HA)) }
+    const crown = { x: 450 + 100 * steer.x, y: levelStack + 100 * steer.y }
+    const frontAxle = {
+      x: crown.x + 520 * steer.x + 44 * Math.sin(deg(HA)),
+      y: crown.y + 520 * steer.y + 44 * Math.cos(deg(HA)),
+    }
+    const pairs = [
+      [{ x: 0, y: 0 }, points.bb],
+      [rearAxle, points.rearAxle],
+      [frontAxle, points.frontAxle],
+      [headTubeTop, points.headTubeTop],
+      [crown, points.headTubeBottom],
+    ] as const
+    for (const [nominal, stance] of pairs) {
+      expect(toStance(nominal).x).toBeCloseTo(stance.x, 6)
+      expect(toStance(nominal).y).toBeCloseTo(stance.y, 6)
+    }
+  })
+
+  it('maps stance points back to the nominal frame, through any fork compression', () => {
+    const geometry = levelGeometry()
+    geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }
+    const { points, fromStance } = solveOk(geometry, { forkCompression: 40 })
+
+    expect(fromStance(points.bb).x).toBeCloseTo(0, 9)
+    expect(fromStance(points.bb).y).toBeCloseTo(0, 9)
+    expect(fromStance(points.headTubeTop).x).toBeCloseTo(450, 9)
+    expect(fromStance(points.headTubeTop).y).toBeCloseTo(levelStack, 9)
+  })
+
+  it('exposes the stance transform as a rotation by pitch plus a translation', () => {
+    const geometry = levelGeometry()
+    geometry.wheels.rear = { rim: '27.5', tyreWidth: 60 }
+    const { stance, toStance } = solveOk(geometry)
+    const p = { x: 123, y: 456 }
+    const c = Math.cos(stance.pitch)
+    const s = Math.sin(stance.pitch)
+
+    // Mullet pitch ≈ asin(19 / 1198.81), front up.
+    expect(stance.pitch).toBeCloseTo(Math.asin(19 / 1198.81), 6)
+    expect(toStance(p).x).toBeCloseTo(p.x * c - p.y * s + stance.translation.x, 6)
+    expect(toStance(p).y).toBeCloseTo(p.x * s + p.y * c + stance.translation.y, 6)
+  })
+
+  it('blames the fork when the compression is not finite', () => {
+    expect(solve(levelGeometry(), { forkCompression: NaN })).toMatchObject({
+      ok: false,
+      error: { field: 'axleToCrown' },
+    })
+  })
+})
+
+describe('solve: live reach, stack and chainstay', () => {
+  it('equals the frame values when the bike is unpitched', () => {
+    const { derived } = solveOk(levelGeometry())
+
+    expect(derived.reach).toBeCloseTo(450, 6)
+    expect(derived.stack).toBeCloseTo(levelStack, 6)
+    expect(derived.nominalReach).toBe(450)
+    expect(derived.nominalStack).toBe(levelStack)
+    expect(derived.chainstayLength).toBeCloseTo(430, 6)
+  })
+
+  it('rotates BB-to-head-tube by the pitch and measures the overridden chainstay', () => {
+    // Rear axle raised to (−420, 100): chainstay √(420² + 100²) ≈ 431.74.
+    // Axles: rear (−420, 100), front (768.81, 0). Pitch rotates the front
+    // up to rear height: θ = atan2(100, 1188.81) ≈ 4.808°.
+    // Reach = 450·cos θ − 579.57·sin θ ≈ 399.84
+    // Stack = 450·sin θ + 579.57·cos θ ≈ 615.25
+    const { derived } = solveOk(levelGeometry(), { rearAxle: { x: -420, y: 100 } })
+
+    expect(derived.chainstayLength).toBeCloseTo(431.74, 2)
+    expect(derived.bbDrop).toBe(100)
+    expect(derived.reach).toBeCloseTo(399.84, 1)
+    expect(derived.stack).toBeCloseTo(615.25, 1)
+    expect(derived.nominalReach).toBe(450)
+  })
+})
+
 describe('solve: errors', () => {
   it('blames the chainstay when it is not longer than the BB drop', () => {
     const geometry = levelGeometry()
@@ -156,24 +304,60 @@ describe('solve: errors', () => {
   })
 
   it('reports no ground solution when the axles are closer than the radius difference', () => {
-    // Fold everything up so the axles nearly coincide, then mismatch the wheels.
+    // Put the rear axle almost on the front one, then mismatch the wheels.
     const geometry = levelGeometry()
-    geometry.frame.reach = -400
-    geometry.frame.stack = 0
-    geometry.frame.headTubeLength = 0
-    geometry.fork.axleToCrown = 0
-    geometry.fork.offset = 0
-    geometry.frame.chainstayLength = 400
-    geometry.wheels.front = { rim: '29', tyreWidth: 75 }
     geometry.wheels.rear = { rim: '26', tyreWidth: 23 }
+    const solved = solveOk(geometry)
+    const frontAxle = solved.fromStance(solved.points.frontAxle)
 
-    const result = solve(geometry)
+    const result = solve(geometry, { rearAxle: { x: frontAxle.x - 10, y: frontAxle.y } })
 
     expect(result.ok).toBe(false)
     if (!result.ok) {
       expect(result.error.field).toBe('chainstayLength')
       expect(result.error.message).toMatch(/ground/i)
     }
+  })
+
+  it('rejects a front tyre that reaches the fork crown', () => {
+    const geometry = levelGeometry()
+    // A long, low front end lays the down tube flat, and a tall lower headset
+    // drops the crown well below where it meets the head tube.
+    geometry.frame.reach = 600
+    geometry.frame.stack = 450
+    geometry.fork.lowerHeadsetStack = 40
+    const radius = wheelRadius(geometry.wheels.front)
+    // Crown to axle is hypot(axleToCrown, offset); leave just under the clearance.
+    geometry.fork.offset = 0
+    geometry.fork.axleToCrown = radius + FRONT_TYRE_CLEARANCE - 1
+
+    expect(solve(geometry)).toMatchObject({
+      ok: false,
+      error: { field: 'axleToCrown', message: expect.stringMatching(/crown/) },
+    })
+    geometry.fork.axleToCrown += 2
+    expect(solve(geometry).ok).toBe(true)
+  })
+
+  it('rejects a front tyre that reaches the down tube', () => {
+    // A short, low front end pulls the down tube over the tyre.
+    const geometry = levelGeometry()
+    geometry.frame.reach = 300
+    geometry.frame.stack = 450
+    geometry.frame.headTubeLength = 60
+    geometry.fork.axleToCrown = 400
+
+    expect(solve(geometry)).toMatchObject({
+      ok: false,
+      error: { field: 'axleToCrown', message: expect.stringMatching(/down tube/) },
+    })
+  })
+
+  it('checks the tyre with the fork extended, whatever the compression', () => {
+    const geometry = levelGeometry()
+    geometry.fork.travel = 150
+
+    expect(solve(geometry, { forkCompression: 150 }).ok).toBe(true)
   })
 
   it.each([

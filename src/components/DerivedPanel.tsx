@@ -17,8 +17,22 @@ function Angle({ nominal, effective }: { nominal: number; effective: number }) {
   )
 }
 
+function Length({ nominal, effective }: { nominal: number; effective: number }) {
+  const showEffective = Math.abs(effective - nominal) >= 1 - 1e-9
+  return (
+    <>
+      {mm(nominal)}
+      {showEffective && <span className="ml-1 text-slate-500">(effective {mm(effective)})</span>}
+    </>
+  )
+}
+
 export default function DerivedPanel({ derived }: { derived: Derived }) {
   const rows: [string, ReactNode][] = [
+    ['Reach', <Length nominal={derived.nominalReach} effective={derived.reach} />],
+    ['Stack', <Length nominal={derived.nominalStack} effective={derived.stack} />],
+    ['Chainstay', mm(derived.chainstayLength)],
+    ['BB drop', mm(derived.bbDrop)],
     ['Wheelbase', mm(derived.wheelbase)],
     ['Front centre', mm(derived.frontCentre)],
     ['Trail', mm(derived.trail)],

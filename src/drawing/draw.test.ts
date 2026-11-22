@@ -1,8 +1,27 @@
-import { GENERIC_TRAIL } from '../test/genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from '../test/genericTrail'
+import { livePose } from '../app/appState'
+import { initWorkingCopy } from '../editing/workingCopy'
 import { solve, type BikePoints, type Point } from '../geometry/solve'
-import { draw } from './draw'
+import type { Suspension } from '../library/bikeSchema'
+import {
+  CHIP_PIVOT_COLOUR,
+  draw,
+  forkParts,
+  shockBodyLength,
+  type ForkParts,
+  type LinkageDrawing,
+} from './draw'
 import { bikeBounds, fitViewport, toScreen } from './viewport'
 import { recordingContext } from '../test/recordingContext'
+import { sprocketRadius, type ChainWrap } from '../suspension/kinematics'
+
+const FIT = { padding: 40 }
+
+/** Where a chain wrap leaves its sprocket. */
+function wrapEnd(w: ChainWrap): Point {
+  const angle = Math.atan2(w.from.y - w.centre.y, w.from.x - w.centre.x) + w.sweep
+  return { x: w.centre.x + w.radius * Math.cos(angle), y: w.centre.y + w.radius * Math.sin(angle) }
+}
 
 function trailPoints(): BikePoints {
   const result = solve(GENERIC_TRAIL)
@@ -40,11 +59,87 @@ describe('draw', () => {
     }
   })
 
-  it('strokes the fork as steerer-to-crown then crown-to-axle', () => {
+  /** z of a × b: 0 when parallel. */
+  const cross = (a: Point, b: Point) => a.x * b.y - a.y * b.x
+  const dot = (a: Point, b: Point) => a.x * b.x + a.y * b.y
+  const minus = (a: Point, b: Point) => ({ x: a.x - b.x, y: a.y - b.y })
+  const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+  it('draws a rigid fork in line with the head tube, offset only at the axle', () => {
     const { points: p, ctx, s } = setup()
+    const fork = forkParts(p)
+    const headTube = minus(p.headTubeBottom, p.headTubeTop)
+
+    expect(fork.stanchions).toBeNull()
+    // The blades run on down the steering axis from the crown…
+    const [legTop, foot] = fork.lowers
+    expect(legTop).toEqual(p.crown)
+    expect(cross(minus(foot, p.headTubeTop), headTube)).toBeCloseTo(0, 6)
+    // …and the dropout runs square to it, out by the offset, to the axle.
+    expect(fork.dropout).toEqual([foot, p.frontAxle])
+    expect(dot(minus(p.frontAxle, foot), headTube)).toBeCloseTo(0, 6)
+    expect(distance(foot, p.frontAxle)).toBeCloseTo(GENERIC_TRAIL.fork.offset, 6)
 
     expect(ctx.hasStrokedSegment(s(p.headTubeBottom), s(p.crown))).toBe(true)
-    expect(ctx.hasStrokedSegment(s(p.crown), s(p.frontAxle))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(p.crown), s(foot))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(foot), s(p.frontAxle))).toBe(true)
+  })
+
+  describe('a suspension fork', () => {
+    const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+    const at = (forkCompression: number) => {
+      const result = solve(geometry, { forkCompression })
+      if (!result.ok) throw new Error(result.error.message)
+      return result.points
+    }
+
+    it('slides the lowers up the stanchions by the compression', () => {
+      const [top, mid, bottom] = [at(0), at(100), at(150)].map(forkParts)
+      const lowers = (f: ForkParts) => distance(f.lowers[0], f.lowers[1])
+      const exposed = (f: ForkParts) => distance(f.stanchions![0], f.stanchions![1])
+
+      // The lowers keep their length and ride with the axle…
+      expect(lowers(mid!)).toBeCloseTo(lowers(top!), 6)
+      expect(mid!.dropout[1]).toEqual(at(100).frontAxle)
+      expect(mid!.dropout[0]).toEqual(mid!.lowers[1])
+      // …so the stanchion showing above them shrinks by the compression,
+      expect(exposed(top!) - exposed(mid!)).toBeCloseTo(100, 6)
+      // and some still shows at full travel.
+      expect(exposed(bottom!)).toBeGreaterThan(10)
+      // The stanchions run from the crown down to the top of the lowers.
+      expect(top!.stanchions![0]).toEqual(at(0).crown)
+      expect(top!.stanchions![1]).toEqual(top!.lowers[0])
+    })
+
+    it('draws the lowers where they sit, wider than the stanchions', () => {
+      for (const compression of [0, 120]) {
+        const p = at(compression)
+        const viewport = fitViewport(bikeBounds(p), { width: 1000, height: 600, dpr: 1 }, FIT)
+        const ctx = recordingContext()
+        draw(ctx.context, p, viewport)
+        const s = (q: Point) => toScreen(viewport, q)
+        const { stanchions, lowers } = forkParts(p)
+
+        expect(ctx.hasStrokedSegment(s(lowers[0]), s(lowers[1]))).toBe(true)
+        expect(ctx.hasStrokedSegment(s(stanchions![0]), s(stanchions![1]))).toBe(true)
+        expect(ctx.strokeWidthOf(s(lowers[0]), s(lowers[1]))!).toBeGreaterThan(
+          ctx.strokeWidthOf(s(stanchions![0]), s(stanchions![1]))!,
+        )
+      }
+    })
+
+    it('draws a hardtail with no suspension calls: no fills and only the tyre arcs', () => {
+      const p = at(40)
+      const viewport = fitViewport(bikeBounds(p), { width: 1000, height: 600, dpr: 1 }, FIT)
+      const ctx = recordingContext()
+      draw(ctx.context, p, viewport)
+      const s = (q: Point) => toScreen(viewport, q)
+
+      expect(ctx.calls.filter((c) => c.name === 'arc')).toHaveLength(2)
+      expect(ctx.calls.some((c) => c.name === 'fill')).toBe(false)
+      expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.bb))).toBe(true)
+      expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.seatTubeTop))).toBe(true)
+    })
   })
 
   it('strokes a horizontal ground line across the canvas at y = 0', () => {
@@ -73,5 +168,328 @@ describe('draw', () => {
 
     expect(ctx.calls[0]).toEqual({ name: 'setTransform', args: [2, 0, 0, 2, 0, 0] })
     expect(ctx.calls.some((c) => c.name === 'clearRect')).toBe(true)
+  })
+
+  it('draws no linkage for a rigid bike: only the two tyre arcs, nothing filled', () => {
+    const { ctx } = setup()
+
+    expect(ctx.calls.filter((c) => c.name === 'arc')).toHaveLength(2)
+    expect(ctx.calls.some((c) => c.name === 'fill')).toBe(false)
+  })
+})
+
+describe('draw: suspension bike', () => {
+  // A hand-placed single pivot in stance coordinates (mm): the swingarm runs
+  // from the main pivot to the axle and up to the shock eye.
+  function setupLinkage() {
+    const points = trailPoints()
+    const main = { x: -60, y: 390 }
+    const eye = { x: -40, y: 500 }
+    const frameEye = { x: 150, y: 500 }
+    const linkage: LinkageDrawing = {
+      frame: [main, frameEye],
+      bodies: [[main, points.rearAxle, eye]],
+      pivots: [main, eye],
+      chipPivots: [frameEye],
+      shock: { bodyEye: frameEye, shaftEye: eye, bodyLength: 120 },
+      axlePath: [
+        points.rearAxle,
+        { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 },
+        { x: points.rearAxle.x + 8, y: points.rearAxle.y + 120 },
+      ],
+      ghostAxlePaths: [
+        [
+          { x: points.rearAxle.x - 10, y: points.rearAxle.y },
+          { x: points.rearAxle.x - 6, y: points.rearAxle.y + 125 },
+        ],
+      ],
+      // Over the top of a 65 mm ring and a 20 mm cog, both a half turn.
+      chain: [
+        {
+          centre: points.bb,
+          radius: 65,
+          from: { x: points.bb.x, y: points.bb.y - 65 },
+          sweep: Math.PI,
+        },
+        {
+          centre: points.rearAxle,
+          radius: 20,
+          from: { x: points.rearAxle.x, y: points.rearAxle.y + 20 },
+          sweep: Math.PI,
+        },
+      ],
+    }
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      { padding: 40 },
+    )
+    const ctx = recordingContext()
+    draw(ctx.context, points, viewport, linkage)
+    const s = (p: Point) => toScreen(viewport, p)
+    return { points, linkage, ctx, s, viewport }
+  }
+
+  it('draws each body as a rounded tube through its points, filling plates of 3+ points', () => {
+    const { points: p, ctx, s } = setupLinkage()
+    const main = { x: -60, y: 390 }
+    const eye = { x: -40, y: 500 }
+    const frameEye = { x: 150, y: 500 }
+
+    expect(ctx.hasStrokedSegment(s(main), s(frameEye))).toBe(true)
+    expect(ctx.hasFilledSegment(s(main), s(frameEye))).toBe(false)
+    for (const [a, b] of [
+      [main, p.rearAxle],
+      [p.rearAxle, eye],
+      [eye, main],
+    ] as const) {
+      expect(ctx.hasStrokedSegment(s(a), s(b))).toBe(true)
+      expect(ctx.hasFilledSegment(s(a), s(b))).toBe(true)
+    }
+  })
+
+  it('draws the shock as a fixed-length body from the body eye and a thinner stanchion on to the shaft eye', () => {
+    const { linkage, ctx, s } = setupLinkage()
+    const { bodyEye, shaftEye } = linkage.shock
+    // Body eye (150, 500) to shaft eye (−40, 500): the body runs 120 mm rearwards.
+    const bodyEnd = { x: 30, y: 500 }
+
+    expect(ctx.hasStrokedSegment(s(bodyEye), s(bodyEnd))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(bodyEnd), s(shaftEye))).toBe(true)
+    expect(ctx.strokeWidthOf(s(bodyEnd), s(shaftEye))!).toBeLessThan(
+      ctx.strokeWidthOf(s(bodyEye), s(bodyEnd))!,
+    )
+  })
+
+  it('strokes the axle path as a polyline', () => {
+    const { linkage, ctx, s } = setupLinkage()
+
+    const [a, b, c] = linkage.axlePath
+    expect(ctx.hasStrokedSegment(s(a!), s(b!))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(b!), s(c!))).toBe(true)
+  })
+
+  /** Index of the first arc centred on `at`, or -1. */
+  function arcAt(ctx: ReturnType<typeof recordingContext>, at: Point) {
+    return ctx.calls.findIndex(
+      (c) =>
+        c.name === 'arc' &&
+        Math.abs((c.args[0] as number) - at.x) < 1e-6 &&
+        Math.abs((c.args[1] as number) - at.y) < 1e-6,
+    )
+  }
+
+  /** The value `property` was last set to before call `index`. */
+  function styleAt(ctx: ReturnType<typeof recordingContext>, index: number, property: string) {
+    const sets = ctx.calls.slice(0, index).filter((c) => c.name === `set ${property}`)
+    return sets.at(-1)?.args[0]
+  }
+
+  it('draws a filled circle at each pivot, chip-moved ones included', () => {
+    const { linkage, ctx, s } = setupLinkage()
+
+    for (const pivot of [...linkage.pivots, ...linkage.chipPivots]) {
+      const circle = arcAt(ctx, s(pivot))
+      expect(circle).toBeGreaterThan(-1)
+      expect(ctx.calls.slice(circle).some((c) => c.name === 'fill')).toBe(true)
+    }
+  })
+
+  it('fills chip-moved pivots in the highlight colour', () => {
+    const { linkage, ctx, s } = setupLinkage()
+
+    const chip = arcAt(ctx, s(linkage.chipPivots[0]!))
+    expect(styleAt(ctx, chip, 'fillStyle')).toBe(CHIP_PIVOT_COLOUR)
+    const plain = arcAt(ctx, s(linkage.pivots[0]!))
+    expect(styleAt(ctx, plain, 'fillStyle')).not.toBe(CHIP_PIVOT_COLOUR)
+  })
+
+  it('strokes the other combinations’ axle paths ghosted: fainter and thinner', () => {
+    const { linkage, ctx, s } = setupLinkage()
+    const [a, b] = linkage.ghostAxlePaths[0]!
+
+    expect(ctx.hasStrokedSegment(s(a!), s(b!))).toBe(true)
+    const ghost = ctx.calls.findIndex((c) => c.name === 'moveTo' && c.args[0] === s(a!).x)
+    const active = ctx.calls.findIndex(
+      (c) => c.name === 'moveTo' && c.args[0] === s(linkage.axlePath[0]!).x,
+    )
+    expect(Number(styleAt(ctx, ghost, 'globalAlpha'))).toBeLessThan(1)
+    expect(Number(styleAt(ctx, ghost, 'lineWidth'))).toBeLessThan(
+      Number(styleAt(ctx, active, 'lineWidth')),
+    )
+    expect(styleAt(ctx, active, 'globalAlpha')).toBe(1)
+  })
+
+  it('draws no ghosts and no highlight when there are none', () => {
+    const points = trailPoints()
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      {
+        padding: 40,
+      },
+    )
+    const ctx = recordingContext()
+    const { linkage } = setupLinkage()
+    draw(ctx.context, points, viewport, { ...linkage, ghostAxlePaths: [], chipPivots: [] })
+
+    expect(ctx.calls.some((c) => c.name === 'set globalAlpha' && Number(c.args[0]) < 1)).toBe(false)
+    expect(
+      ctx.calls.some((c) => c.name === 'set fillStyle' && c.args[0] === CHIP_PIVOT_COLOUR),
+    ).toBe(false)
+  })
+
+  it('strokes the chain as arcs round the sprockets joined by tangent segments, closed back to the chainring', () => {
+    const { points: p, linkage, ctx, s, viewport } = setupLinkage()
+    const [ring, cog] = linkage.chain
+
+    for (const wrap of [ring!, cog!]) {
+      const centre = s(wrap.centre)
+      expect(
+        ctx
+          .strokedArcs()
+          .some(
+            (a) =>
+              Math.abs(a.x - centre.x) < 1e-6 &&
+              Math.abs(a.y - centre.y) < 1e-6 &&
+              Math.abs(a.radius - wrap.radius * viewport.scale) < 1e-6,
+          ),
+      ).toBe(true)
+    }
+    // Leaves the top of the ring for the top of the cog…
+    expect(ctx.hasStrokedSegment(s({ x: p.bb.x, y: p.bb.y + 65 }), s(cog!.from))).toBe(true)
+    // …and returns from the bottom of the cog to the bottom of the ring.
+    expect(ctx.hasStrokedSegment(s({ x: p.rearAxle.x, y: p.rearAxle.y - 20 }), s(ring!.from))).toBe(
+      true,
+    )
+  })
+
+  it('does not draw the fixed chainstay and seatstay', () => {
+    const { points: p, ctx, s } = setupLinkage()
+
+    expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.bb))).toBe(false)
+    expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.seatTubeTop))).toBe(false)
+    // The front triangle stays.
+    expect(ctx.hasStrokedSegment(s(p.bb), s(p.seatTubeTop))).toBe(true)
+  })
+})
+
+describe('draw: chip overlays on the live pose', () => {
+  const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+
+  function linkageFor(suspension: Suspension) {
+    const pose = livePose(initWorkingCopy(geometry, suspension), { front: 0, rear: 0 })
+    if (!pose?.linkage) throw new Error('no linkage')
+    return pose.linkage
+  }
+
+  /** The trail bike with four more two-position chips that move nothing: 32 combinations. */
+  function overCap(): Suspension {
+    const extra = ['a', 'b', 'c', 'd'].map((id) => ({
+      id,
+      label: id,
+      default: 'one',
+      positions: [
+        { id: 'one', label: 'One', points: {} },
+        { id: 'two', label: 'Two', points: {} },
+      ],
+    }))
+    return {
+      ...GENERIC_TRAIL_SUSPENSION,
+      chips: [...GENERIC_TRAIL_SUSPENSION.chips!, ...extra],
+    }
+  }
+
+  it('ghosts the other combination’s axle path, and draws it', () => {
+    const linkage = linkageFor(GENERIC_TRAIL_SUSPENSION)
+    expect(linkage.ghostAxlePaths).toHaveLength(1)
+    // The low mount re-assembles the linkage, so its top-out axle sits elsewhere.
+    const ghost = linkage.ghostAxlePaths[0]![0]!
+    const active = linkage.axlePath[0]!
+    expect(Math.hypot(ghost.x - active.x, ghost.y - active.y)).toBeGreaterThan(1)
+
+    const points = trailPoints()
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      {
+        padding: 40,
+      },
+    )
+    const ctx = recordingContext()
+    draw(ctx.context, points, viewport, linkage)
+    const [a, b] = linkage.ghostAxlePaths[0]!
+    expect(ctx.hasStrokedSegment(toScreen(viewport, a!), toScreen(viewport, b!))).toBe(true)
+  })
+
+  it('ghosts nothing above the chip cap, but still highlights chip-moved pivots', () => {
+    const linkage = linkageFor(overCap())
+    expect(linkage.ghostAxlePaths).toEqual([])
+    expect(linkage.chipPivots).toHaveLength(1)
+  })
+
+  it('highlights only the pivots a chip moves: the trail bike’s shock frame eye', () => {
+    const linkage = linkageFor(GENERIC_TRAIL_SUSPENSION)
+    // The shock's body eye is the frame mount the chip moves.
+    expect(linkage.chipPivots).toEqual([linkage.shock.bodyEye])
+    expect(linkage.pivots).not.toContainEqual(linkage.shock.bodyEye)
+  })
+
+  it('a linkage without chips ghosts and highlights nothing', () => {
+    const linkage = linkageFor({ ...GENERIC_TRAIL_SUSPENSION, chips: undefined })
+    expect(linkage.ghostAxlePaths).toEqual([])
+    expect(linkage.chipPivots).toEqual([])
+  })
+})
+
+describe('draw: the chain on the live pose', () => {
+  const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+
+  it('runs from the bottom of the chainring to the bottom of the chosen cog, in the stance', () => {
+    const workingCopy = initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION)
+    const pose = livePose(workingCopy, { front: 0, rear: 30 }, 52)
+    if (!pose?.linkage) throw new Error('no linkage')
+    const { chain } = pose.linkage
+    const { bb, rearAxle } = pose.points
+    const [ring, cog] = chain
+
+    expect(chain).toHaveLength(2)
+    expect(ring!.centre.x).toBeCloseTo(bb.x, 6)
+    expect(ring!.centre.y).toBeCloseTo(bb.y, 6)
+    expect(ring!.radius).toBeCloseTo(sprocketRadius(32), 6)
+    expect(cog!.centre).toEqual(rearAxle)
+    expect(cog!.radius).toBeCloseTo(sprocketRadius(52), 6)
+    // From under the ring, over its top.
+    expect(ring!.from.y).toBeLessThan(bb.y)
+    expect(ring!.sweep).toBeGreaterThan(Math.PI / 2)
+    expect(wrapEnd(cog!).y).toBeLessThan(rearAxle.y)
+  })
+
+  it('defaults to the middle cog', () => {
+    const pose = livePose(initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION), {
+      front: 0,
+      rear: 0,
+    })
+    expect(pose!.linkage!.chain.at(-1)!.radius).toBeCloseTo(sprocketRadius(24), 6)
+  })
+})
+
+describe('draw: the shock on the live pose', () => {
+  const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+
+  it('keeps the body length as the shock compresses, short of the shaft eye at full stroke', () => {
+    const workingCopy = initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION)
+    const top = livePose(workingCopy, { front: 0, rear: 0 })!.linkage!.shock
+    const bottom = livePose(workingCopy, { front: 0, rear: 55 })!.linkage!.shock
+
+    expect(top.bodyLength).toBe(shockBodyLength({ eyeToEye: 210, stroke: 55 }))
+    expect(bottom.bodyLength).toBe(top.bodyLength)
+    const apart = Math.hypot(
+      bottom.shaftEye.x - bottom.bodyEye.x,
+      bottom.shaftEye.y - bottom.bodyEye.y,
+    )
+    expect(apart).toBeCloseTo(155, 3)
+    expect(bottom.bodyLength).toBeLessThan(apart - 10)
+    expect(bottom.bodyLength).toBeGreaterThan(apart / 2)
   })
 })

@@ -1,6 +1,17 @@
-import { GENERIC_TRAIL } from '../test/genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from '../test/genericTrail'
+import { livePose, travelEnvelope } from '../app/appState'
+import { initWorkingCopy } from '../editing/workingCopy'
 import { solve, type BikePoints, type Geometry } from '../geometry/solve'
-import { bikeBounds, fitViewport, toScreen, updateViewport, type Bounds } from './viewport'
+import {
+  bikeBounds,
+  envelopeBounds,
+  fitViewport,
+  hitTest,
+  toScreen,
+  toWorld,
+  updateViewport,
+  type Bounds,
+} from './viewport'
 
 function pointsFor(geometry: Geometry): BikePoints {
   const result = solve(geometry)
@@ -14,6 +25,15 @@ function screenBox(bounds: Bounds, viewport: ReturnType<typeof fitViewport>) {
   return { left: a.x, right: b.x, top: b.y, bottom: a.y }
 }
 
+function contains(outer: Bounds, inner: Bounds) {
+  return (
+    outer.minX <= inner.minX &&
+    outer.maxX >= inner.maxX &&
+    outer.minY <= inner.minY &&
+    outer.maxY >= inner.maxY
+  )
+}
+
 describe('bikeBounds', () => {
   it('covers both tyres, the seat tube top and the ground', () => {
     const points = pointsFor(GENERIC_TRAIL)
@@ -25,6 +45,133 @@ describe('bikeBounds', () => {
     expect(bounds.maxY).toBeGreaterThanOrEqual(points.seatTubeTop.y)
     expect(bounds.maxY).toBeGreaterThanOrEqual(points.headTubeTop.y)
     expect(bounds.maxY).toBeGreaterThanOrEqual(2 * points.frontRadius)
+  })
+})
+
+describe('envelopeBounds', () => {
+  const hardtail: Geometry = {
+    ...GENERIC_TRAIL,
+    fork: { ...GENERIC_TRAIL.fork, travel: 130 },
+  }
+  function poseAt(forkCompression: number): BikePoints {
+    const result = solve(hardtail, { forkCompression })
+    if (!result.ok) throw new Error(result.error.message)
+    return result.points
+  }
+  const topOut = poseAt(0)
+  const bottomOut = poseAt(130)
+
+  it('contains every pose, including the fork fully compressed', () => {
+    const envelope = envelopeBounds([topOut, bottomOut])!
+
+    expect(contains(envelope, bikeBounds(topOut))).toBe(true)
+    expect(contains(envelope, bikeBounds(bottomOut))).toBe(true)
+    // Compressing the fork pulls the front wheel back, so the envelope is the
+    // top-out bike's width, not the compressed one's.
+    expect(envelope.maxX).toBeGreaterThan(bikeBounds(bottomOut).maxX)
+  })
+
+  it('is null with no poses', () => {
+    expect(envelopeBounds([])).toBeNull()
+  })
+
+  it('keeps the viewport fixed while the fork moves through its travel', () => {
+    const canvas = { width: 1000, height: 600, dpr: 1 }
+    const opts = { padding: 40 }
+    const envelope = envelopeBounds([topOut, bottomOut])!
+    const first = updateViewport(null, envelope, canvas, 'hardtail', opts)
+
+    // The fit inputs are the same at every slider position, so nothing moves.
+    const after = updateViewport(
+      first,
+      envelopeBounds([topOut, bottomOut])!,
+      canvas,
+      'hardtail',
+      opts,
+    )
+    expect(after.viewport).toEqual(first.viewport)
+    // The compressed bike still fits inside the canvas at that viewport.
+    const box = screenBox(bikeBounds(bottomOut), first.viewport)
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(canvas.width)
+  })
+})
+
+describe('envelopeBounds: full suspension', () => {
+  const workingCopy = initWorkingCopy(
+    { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } },
+    GENERIC_TRAIL_SUSPENSION,
+  )
+  const stroke = GENERIC_TRAIL_SUSPENSION.shock.stroke
+  function poseAt(front: number, rear: number): BikePoints {
+    const pose = livePose(workingCopy, { front, rear })
+    if (!pose) throw new Error('no pose')
+    return pose.points
+  }
+
+  it('contains the stance at top-out, full compression and each end on its own', () => {
+    const envelope = envelopeBounds(travelEnvelope(workingCopy).poses)!
+
+    for (const [front, rear] of [
+      [0, 0],
+      [150, stroke],
+      [0, stroke],
+      [150, 0],
+      [75, stroke / 2],
+    ] as const) {
+      expect(contains(envelope, bikeBounds(poseAt(front, rear))), `${front}/${rear}`).toBe(true)
+    }
+  })
+
+  it('contains every chip combination’s axle path at each envelope pose', () => {
+    const { poses, traces } = travelEnvelope(workingCopy)
+    const envelope = envelopeBounds(poses, traces)!
+
+    for (const [front, rear] of [
+      [0, 0],
+      [150, stroke],
+    ] as const) {
+      const linkage = livePose(workingCopy, { front, rear })!.linkage!
+      expect(linkage.ghostAxlePaths).toHaveLength(1)
+      for (const p of [...linkage.axlePath, ...linkage.ghostAxlePaths.flat()]) {
+        expect(p.x).toBeGreaterThanOrEqual(envelope.minX)
+        expect(p.x).toBeLessThanOrEqual(envelope.maxX)
+        expect(p.y).toBeGreaterThanOrEqual(envelope.minY)
+        expect(p.y).toBeLessThanOrEqual(envelope.maxY)
+      }
+    }
+  })
+
+  it('grows to take in a trace beyond the bike', () => {
+    const points = poseAt(0, 0)
+    const far = { x: bikeBounds(points).minX - 100, y: 50 }
+
+    expect(envelopeBounds([points], [[far]])!.minX).toBe(far.x)
+  })
+
+  it('keeps the scale while the rear moves through its travel', () => {
+    const canvas = { width: 1000, height: 600, dpr: 1 }
+    const opts = { padding: 40 }
+    const first = updateViewport(
+      null,
+      envelopeBounds(travelEnvelope(workingCopy).poses)!,
+      canvas,
+      'trail',
+      opts,
+    )
+
+    // The envelope doesn't depend on the slider, so every position fits at the same scale.
+    const after = updateViewport(
+      first,
+      envelopeBounds(travelEnvelope(workingCopy).poses)!,
+      canvas,
+      'trail',
+      opts,
+    )
+    expect(after.viewport).toEqual(first.viewport)
+    const box = screenBox(bikeBounds(poseAt(150, stroke)), first.viewport)
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(canvas.width)
   })
 })
 
@@ -62,6 +209,66 @@ describe('fitViewport', () => {
     expect(at2.cssWidth).toBe(1000)
     expect(at2.cssHeight).toBe(800)
     expect(at2.scale).toBeCloseTo(at1.scale)
+  })
+})
+
+describe('toWorld', () => {
+  const viewport = fitViewport(
+    { minX: -700, maxX: 1300, minY: 0, maxY: 1100 },
+    { width: 937, height: 611, dpr: 2 },
+    { padding: 32 },
+  )
+
+  it('inverts toScreen exactly, both ways', () => {
+    for (const p of [
+      { x: 0, y: 0 },
+      { x: -433.964, y: 30 },
+      { x: 1234.5, y: 987.25 },
+    ]) {
+      const back = toWorld(viewport, toScreen(viewport, p))
+      expect(back.x).toBeCloseTo(p.x, 9)
+      expect(back.y).toBeCloseTo(p.y, 9)
+    }
+    const screenPoint = { x: 412.5, y: 233.25 }
+    const round = toScreen(viewport, toWorld(viewport, screenPoint))
+    expect(round.x).toBeCloseTo(screenPoint.x, 9)
+    expect(round.y).toBeCloseTo(screenPoint.y, 9)
+  })
+
+  it('maps a worked example: y flips and scales about the offsets', () => {
+    const vp = { cssWidth: 100, cssHeight: 100, dpr: 1, scale: 0.5, offsetX: 10, offsetY: 90 }
+
+    expect(toWorld(vp, { x: 60, y: 40 })).toEqual({ x: 100, y: 100 })
+  })
+})
+
+describe('hitTest', () => {
+  const vp = { cssWidth: 1000, cssHeight: 1000, dpr: 1, scale: 1, offsetX: 0, offsetY: 1000 }
+  // Screen positions: a at (100, 900), b at (110, 900), c at (400, 500).
+  const handles = [
+    { id: 'a', at: { x: 100, y: 100 } },
+    { id: 'b', at: { x: 110, y: 100 } },
+    { id: 'c', at: { x: 400, y: 500 } },
+  ]
+
+  it('finds the nearest handle within 8 px', () => {
+    expect(hitTest(vp, handles, { x: 103, y: 900 })).toBe('a')
+    expect(hitTest(vp, handles, { x: 107, y: 902 })).toBe('b')
+    expect(hitTest(vp, handles, { x: 405, y: 506 })).toBe('c')
+  })
+
+  it('finds nothing beyond 8 px', () => {
+    expect(hitTest(vp, handles, { x: 400, y: 508.1 })).toBeNull()
+    expect(hitTest(vp, handles, { x: 406, y: 506 })).toBeNull()
+    expect(hitTest(vp, [], { x: 100, y: 900 })).toBeNull()
+  })
+
+  it('measures in CSS px, whatever the scale', () => {
+    const zoomedOut = { ...vp, scale: 0.25, offsetY: 250 }
+
+    // 20 mm away is 5 px at this scale.
+    expect(hitTest(zoomedOut, [handles[2]!], { x: 105, y: 125 })).toBe('c')
+    expect(hitTest(zoomedOut, [handles[2]!], { x: 109, y: 125 })).toBeNull()
   })
 })
 
