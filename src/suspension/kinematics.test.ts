@@ -1,5 +1,14 @@
 import type { Suspension } from '../library/bikeSchema'
-import { poseAtStroke, sweepSuspension, type Sweep } from './kinematics'
+import {
+  chipCombinationLabel,
+  chipCombinations,
+  defaultChips,
+  poseAtStroke,
+  resolveChips,
+  sweepSuspension,
+  withChips,
+  type Sweep,
+} from './kinematics'
 
 const drivetrain = { chainring: 32, cogs: [10, 52] }
 
@@ -234,6 +243,85 @@ describe('errors', () => {
     const result = sweepSuspension(suspension)
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error).toMatchObject({ kind: 'reference', culprit: 'ghost' })
+  })
+})
+
+/** The single pivot with a two-position chip on the frame's shock mount. */
+const chipped = (): Suspension => ({
+  ...singlePivot(),
+  chips: [
+    {
+      id: 'mount',
+      label: 'Shock mount',
+      default: 'stock',
+      positions: [
+        { id: 'stock', label: 'Stock', points: {} },
+        // 10 mm closer to the swingarm eye, so the shock must push the arm down to fit.
+        { id: 'forward', label: 'Forward', points: { frameEye: { x: 190, y: 100 } } },
+      ],
+    },
+    {
+      id: 'axle',
+      label: 'Axle',
+      default: 'short',
+      positions: [
+        { id: 'short', label: 'Short', points: {} },
+        { id: 'long', label: 'Long', points: { axle: { x: -410, y: 0 } } },
+      ],
+    },
+  ],
+})
+
+describe('chips', () => {
+  it('defaults each chip to its default position', () => {
+    expect(defaultChips(chipped())).toEqual({ mount: 'stock', axle: 'short' })
+    expect(defaultChips(singlePivot())).toEqual({})
+  })
+
+  it('lists every combination of positions, defaults first', () => {
+    expect(chipCombinations(chipped())).toEqual([
+      { mount: 'stock', axle: 'short' },
+      { mount: 'stock', axle: 'long' },
+      { mount: 'forward', axle: 'short' },
+      { mount: 'forward', axle: 'long' },
+    ])
+    expect(chipCombinations(singlePivot())).toEqual([{}])
+  })
+
+  it('resolves a selection, falling back to defaults for missing or unknown positions', () => {
+    expect(resolveChips(chipped(), { axle: 'long', mount: 'gone', extra: 'x' })).toEqual({
+      mount: 'stock',
+      axle: 'long',
+    })
+  })
+
+  it('names a combination by its chip positions', () => {
+    expect(chipCombinationLabel(chipped(), { mount: 'forward', axle: 'short' })).toBe(
+      'Shock mount: Forward, Axle: Short',
+    )
+  })
+
+  it('applies the selected overrides, falling back to the default for unknown positions', () => {
+    const suspension = chipped()
+    const flipped = withChips(suspension, { mount: 'forward', axle: 'nope' })
+    expect(flipped.points.frameEye).toEqual({ x: 190, y: 100 })
+    expect(flipped.points.axle).toEqual({ x: -400, y: 0 })
+    expect(suspension.points.frameEye).toEqual({ x: 200, y: 100 })
+    expect(withChips(suspension, defaultChips(suspension)).points).toEqual(suspension.points)
+  })
+
+  it('re-assembles a shock-mount override at eye-to-eye, changing the top-out pose', () => {
+    const stock = okSweep(withChips(chipped(), { mount: 'stock' })).samples[0]!
+    const top = okSweep(withChips(chipped(), { mount: 'forward' })).samples[0]!
+    expect(stock.rearAxle.y).toBeCloseTo(0, 9)
+    // The arm rotates down until the eyes are 200 mm apart again.
+    const { armEye, frameEye, pivot } = top.points
+    expect(Math.hypot(armEye!.x - frameEye!.x, armEye!.y - frameEye!.y)).toBeCloseTo(200, 6)
+    expect(frameEye).toEqual({ x: 190, y: 100 })
+    expect(top.rearAxle.y).toBeLessThan(-10)
+    expect(Math.hypot(top.rearAxle.x - pivot!.x, top.rearAxle.y - pivot!.y)).toBeCloseTo(400, 6)
+    // Wheel travel is measured from this combination's own top-out.
+    expect(top.wheelTravel).toBe(0)
   })
 })
 

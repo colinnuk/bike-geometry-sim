@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import {
   initWorkingCopy,
+  withChipSelection,
   workingCopyReducer,
   type WorkingCopyAction,
   type WorkingCopyState,
@@ -21,7 +22,7 @@ import {
   type Selection,
   type SelectionRequest,
 } from '../library/selection'
-import { poseAtStroke, type SuspensionSample } from '../suspension/kinematics'
+import { poseAtStroke, type ChipSelection, type SuspensionSample } from '../suspension/kinematics'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -56,6 +57,8 @@ export type AppAction =
   | { type: 'selectConfiguration'; id: string }
   | { type: 'edit'; action: WorkingCopyAction }
   | { type: 'reset' }
+  /** Per-bike session state, kept by Reset: moves one chip to a position. */
+  | { type: 'setChip'; chip: string; position: string }
   | { type: 'setFrontTravel'; value: number }
   | { type: 'setRearStroke'; value: number }
   | { type: 'setLinkTravel'; value: boolean }
@@ -127,13 +130,14 @@ function withConfiguration(
   state: AppState,
   id: string,
   travel: Travel = { front: 0, rear: 0 },
+  chips: ChipSelection = {},
 ): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
   return {
     ...state,
     configurationId: id,
-    workingCopy: initWorkingCopy(geometryOf(config), config.suspension ?? null),
+    workingCopy: initWorkingCopy(geometryOf(config), config.suspension ?? null, chips),
     frontTravel: clampTravel(travel.front, config.fork.travel),
     rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
   }
@@ -156,7 +160,8 @@ export interface Travel {
 
 /** Solves the linkage at the rear stroke, then the stance with that rear-axle position. */
 function poseAt(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
-  const { geometry, suspension, sweep } = workingCopy
+  // The linkage with the active chips applied, so the pose matches the sweep.
+  const { geometry, linkage: suspension, sweep } = workingCopy
   if (!suspension || !sweep) {
     const result = solve(geometry, { forkCompression: travel.front })
     return result.ok
@@ -205,8 +210,8 @@ export function rearTravel(
   workingCopy: WorkingCopyState | null,
 ): { stroke: number; wheelTravel: number } | null {
   const last = workingCopy?.sweep?.samples.at(-1)
-  if (!workingCopy?.suspension || !last) return null
-  return { stroke: workingCopy.suspension.shock.stroke, wheelTravel: last.wheelTravel }
+  if (!workingCopy?.linkage || !last) return null
+  return { stroke: workingCopy.linkage.shock.stroke, wheelTravel: last.wheelTravel }
 }
 
 /**
@@ -329,10 +334,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         : state
     case 'reset':
       return state.configurationId
-        ? withConfiguration(state, state.configurationId, {
-            front: state.frontTravel,
-            rear: state.rearStroke,
-          })
+        ? withConfiguration(
+            state,
+            state.configurationId,
+            { front: state.frontTravel, rear: state.rearStroke },
+            state.workingCopy?.chips,
+          )
+        : state
+    case 'setChip':
+      return state.workingCopy
+        ? {
+            ...state,
+            workingCopy: withChipSelection(state.workingCopy, {
+              ...state.workingCopy.chips,
+              [action.chip]: action.position,
+            }),
+          }
         : state
     case 'setFrontTravel':
       return withFrontTravel(state, action.value)

@@ -119,25 +119,51 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
 - **`caliperBody`:** the body the rear brake caliper is mounted on.
 - **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
+- **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
 
 ### Conventions
 
-- **Reference state:** every point describes the bike at **full extension (top-out)**, the same state the frame numbers describe.
+- **Reference state:** every point describes the bike at **full extension (top-out) with every chip in its default position**, the same state the frame numbers describe.
 - **Rear axle:** at top-out the rear-axle point must sit at x = −√(chainstayLength² − bbDrop²), y = bbDrop, so the linkage and the quoted geometry agree.
 - **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
 - **Leverage ratio:** d(wheel travel)/d(stroke).
 
 ### Kinematic rules
 
-The schema checks references: every point a body, the shock or the rear axle names exists, body ids are unique, the shock eyes are on a body, and `caliperBody` names a body. The library build then checks, as **errors**:
+The schema checks references: every point a body, the shock, the rear axle or a chip override names exists, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
 
 - **Mobility:** without the shock the linkage has exactly one degree of freedom. The Grübler count, 3 × (moving bodies) − 2 × Σ(bodies sharing a point − 1), must be 1.
-- **Shock length:** at top-out the shock eyes are `eyeToEye` apart, ±0.5 mm.
-- **Axle position:** at top-out the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
-- **Assembly:** the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
-- **Travel:** wheel travel strictly increases with stroke.
+- **Shock length:** at top-out (default chips) the shock eyes are `eyeToEye` apart, ±0.5 mm.
+- **Axle position:** at top-out (default chips) the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
+- **Assembly:** for **every** chip combination, the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
+- **Travel:** for every chip combination, wheel travel strictly increases with stroke.
 
-Messages name the configuration, the culprit (a point, body or the shock) and the stroke where it failed.
+Messages name the configuration, the chip combination (e.g. `chips "Shock mount: Low"`), the culprit (a point, body or the shock) and the stroke where it failed.
+
+### Flip chips
+
+Each entry in `chips` is one chip: an `id`, a `label`, the `default` position id, and two or more `positions`. Each position has an `id`, a `label` and `points`: overrides `{ "x", "y" }` for existing points, in the same reference coordinates as `points`.
+
+- **Overrides move points.** An override replaces where a point sits on **every** body that lists it, so overriding a pivot moves it on both bodies it joins. Points a position doesn't name keep their `points` value.
+- **The default position** describes the reference state, so it normally has no overrides (`"points": {}`).
+- **Re-assembly.** For any other position, the app re-assembles the linkage at shock length = `eyeToEye`, starting from the reference pose, to find that combination's own top-out. A chip on a shock mount therefore changes the top-out geometry (rear-axle height, so head angle and BB height) as well as the leverage curve. Wheel travel is measured from that combination's top-out.
+- **Combinations.** Chips are independent: the app offers one control per chip, and the combinations are every pairing of positions (two 2-position chips give 4). The build checks them all.
+
+The generic trail seed has a high/low shock-mount chip. "Low" moves the frame shock eye 3 mm along the shock axis, away from the rocker eye: at top-out the rocker must turn to keep the eyes 210 mm apart, which raises the rear axle about 9 mm relative to the frame. The bike sits about 6 mm lower with a head angle about 0.4° slacker.
+
+```json
+"chips": [
+  {
+    "id": "shockMount",
+    "label": "Shock mount",
+    "default": "high",
+    "positions": [
+      { "id": "high", "label": "High", "points": {} },
+      { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } } }
+    ]
+  }
+]
+```
 
 ### Worked example: a Horst 4-bar
 
@@ -171,7 +197,7 @@ Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies ea
 
 ## Configurations (flip chips, mullets)
 
-Each file has one or more `configurations`. A flip-chip position, a mullet setup, or a combination of chips is a separate configuration with **full** geometry: `frame`, `fork` and `wheels`. Don't write deltas. Give each one a stable `id` (e.g. `"high"`, `"low-mullet"`) and a human `label` (e.g. `"Low / Mullet"`). `defaultConfiguration` names the manufacturer's standard setup.
+Each file has one or more `configurations`. Chips in a rear linkage are first-class: put them in `suspension.chips` (see [Flip chips](#flip-chips)), not in separate configurations. Configurations are for everything else: wheel-size variants such as a mullet, fork variants, headset angle-set cups, and chips on a hardtail or rigid bike. Each configuration has **full** geometry: `frame`, `fork`, `wheels` and its own `suspension`. Don't write deltas. Give each one a stable `id` (e.g. `"high"`, `"mullet"`) and a human `label` (e.g. `"Mullet"`). `defaultConfiguration` names the manufacturer's standard setup.
 
 ## The `published` block
 

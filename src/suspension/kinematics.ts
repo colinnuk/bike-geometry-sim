@@ -436,21 +436,81 @@ export function sweepSuspension(suspension: Suspension): SweepResult {
   return { ok: true, sweep: { samples } }
 }
 
+/** Chip id → position id. A chip that's missing, or names no position, is at its default. */
+export type ChipSelection = Record<string, string>
+
+/** Every chip at its default position: the reference state. */
+export function defaultChips(suspension: Suspension): ChipSelection {
+  return Object.fromEntries((suspension.chips ?? []).map((chip) => [chip.id, chip.default]))
+}
+
+/** Every combination of chip positions, in file order, starting with every chip at its default. */
+export function chipCombinations(suspension: Suspension): ChipSelection[] {
+  return (suspension.chips ?? []).reduce<ChipSelection[]>(
+    (combinations, chip) => {
+      const ids = [
+        chip.default,
+        ...chip.positions.map((p) => p.id).filter((id) => id !== chip.default),
+      ]
+      return combinations.flatMap((combination) =>
+        ids.map((id) => ({ ...combination, [chip.id]: id })),
+      )
+    },
+    [{}],
+  )
+}
+
+function positionOf(chip: NonNullable<Suspension['chips']>[number], selection: ChipSelection) {
+  const id = selection[chip.id]
+  return (
+    chip.positions.find((p) => p.id === id) ?? chip.positions.find((p) => p.id === chip.default)
+  )
+}
+
+/**
+ * A full selection for this linkage's chips, in file order: each chip's
+ * selected position when it exists, otherwise its default.
+ */
+export function resolveChips(suspension: Suspension, selection: ChipSelection): ChipSelection {
+  return Object.fromEntries(
+    (suspension.chips ?? []).map((chip) => [chip.id, positionOf(chip, selection)!.id]),
+  )
+}
+
+/** Names a combination by its chip positions, e.g. "Shock mount: High, Axle: Short". */
+export function chipCombinationLabel(suspension: Suspension, selection: ChipSelection): string {
+  return (suspension.chips ?? [])
+    .map((chip) => `${chip.label}: ${positionOf(chip, selection)?.label ?? chip.default}`)
+    .join(', ')
+}
+
+/**
+ * The linkage with the selected chip positions' point overrides applied. An
+ * override moves the point on every body that shares it; sweeping the result
+ * re-assembles the linkage at eyeToEye from the reference pose, giving that
+ * combination's top-out pose.
+ */
+export function withChips(suspension: Suspension, selection: ChipSelection): Suspension {
+  const overrides = (suspension.chips ?? []).map((chip) => positionOf(chip, selection)?.points)
+  return { ...suspension, points: Object.assign({}, suspension.points, ...overrides) }
+}
+
 /** How far (mm) the reference geometry may be from the frame numbers and the shock length. */
 export const REFERENCE_TOLERANCE = 0.5
 
 /**
  * The kinematic rules a library file must meet, as messages (empty when it
  * passes): the shock eyes are eyeToEye apart and the rear axle sits at
- * chainstay/bbDrop in the reference state, and the linkage assembles over the
- * full stroke with wheel travel strictly increasing.
+ * chainstay/bbDrop in the reference state (default chips), and for every chip
+ * combination the linkage assembles over the full stroke with wheel travel
+ * strictly increasing. Messages about a combination name it.
  */
 export function checkSuspension(
   suspension: Suspension,
   frame: { chainstayLength: number; bbDrop: number },
 ): string[] {
   const problems: string[] = []
-  const { points, shock, rearAxle } = suspension
+  const { points, shock, rearAxle } = withChips(suspension, defaultChips(suspension))
 
   const eyeA = points[shock.bodyEye]
   const eyeB = points[shock.shaftEye]
@@ -478,15 +538,26 @@ export function checkSuspension(
     }
   }
 
-  const result = sweepSuspension(suspension)
-  if (!result.ok) {
-    problems.push(result.error.message)
-    return problems
-  }
-  const { samples } = result.sweep
-  const stall = samples.findIndex((s, i) => i > 0 && s.wheelTravel <= samples[i - 1]!.wheelTravel)
-  if (stall !== -1) {
-    problems.push(`wheel travel stops increasing at stroke ${fmt(samples[stall]!.stroke)}`)
+  for (const combination of chipCombinations(suspension)) {
+    const named = (problem: string) =>
+      suspension.chips?.length
+        ? `chips "${chipCombinationLabel(suspension, combination)}": ${problem}`
+        : problem
+    const result = sweepSuspension(withChips(suspension, combination))
+    if (!result.ok) {
+      // Mobility and references don't depend on the chips: report them once.
+      if (result.error.kind === 'mobility' || result.error.kind === 'reference') {
+        problems.push(result.error.message)
+        break
+      }
+      problems.push(named(result.error.message))
+      continue
+    }
+    const { samples } = result.sweep
+    const stall = samples.findIndex((s, i) => i > 0 && s.wheelTravel <= samples[i - 1]!.wheelTravel)
+    if (stall !== -1) {
+      problems.push(named(`wheel travel stops increasing at stroke ${fmt(samples[stall]!.stroke)}`))
+    }
   }
   return problems
 }

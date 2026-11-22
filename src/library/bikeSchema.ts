@@ -74,6 +74,25 @@ export const pointSchema = z.strictObject({ x: z.number(), y: z.number() })
 
 const teeth = z.int().positive()
 
+export const chipSchema = z.strictObject({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  default: z.string().min(1).describe('Position id; the reference state uses it.'),
+  positions: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        points: z
+          .record(z.string().min(1), pointSchema)
+          .describe(
+            'Point overrides in reference coordinates. An override moves the point on every body that shares it.',
+          ),
+      }),
+    )
+    .min(2, 'A chip needs at least 2 positions'),
+})
+
 export const suspensionSchema = z
   .strictObject({
     points: z
@@ -102,6 +121,12 @@ export const suspensionSchema = z
       chainring: teeth,
       cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
     }),
+    chips: z
+      .array(chipSchema)
+      .optional()
+      .describe(
+        'Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.',
+      ),
   })
   .superRefine((s, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
@@ -143,6 +168,25 @@ export const suspensionSchema = z
     if (s.drivetrain.cogs.some((cog, i, cogs) => i > 0 && cog <= cogs[i - 1]!)) {
       issue(['drivetrain', 'cogs'], 'Cogs must be in ascending order')
     }
+
+    const chipIds = new Set<string>()
+    s.chips?.forEach((chip, i) => {
+      if (chipIds.has(chip.id)) issue(['chips', i, 'id'], `Duplicate chip id "${chip.id}"`)
+      chipIds.add(chip.id)
+      const positionIds = new Set<string>()
+      chip.positions.forEach((position, j) => {
+        if (positionIds.has(position.id)) {
+          issue(['chips', i, 'positions', j, 'id'], `Duplicate position id "${position.id}"`)
+        }
+        positionIds.add(position.id)
+        for (const point of Object.keys(position.points)) {
+          knownPoint(point, ['chips', i, 'positions', j, 'points', point])
+        }
+      })
+      if (!positionIds.has(chip.default)) {
+        issue(['chips', i, 'default'], `No position with id "${chip.default}"`)
+      }
+    })
   })
   .describe(
     'Full-suspension linkage. Absent for a hardtail or rigid bike. See docs/library-format.md.',
@@ -207,6 +251,7 @@ export type BikeConfiguration = z.infer<typeof configurationSchema>
 export type Category = z.infer<typeof categorySchema>
 export type Suspension = z.infer<typeof suspensionSchema>
 export type Point = z.infer<typeof pointSchema>
+export type Chip = z.infer<typeof chipSchema>
 
 // Compile-time checks: a configuration can be passed straight to `solve`,
 // and the rim enum matches the solver's presets.

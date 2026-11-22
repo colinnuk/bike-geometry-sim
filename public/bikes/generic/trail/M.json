@@ -72,7 +72,22 @@
         },
         "rearAxle": "rearAxle",
         "caliperBody": "seatstay",
-        "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
+        "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+        "chips": [
+          {
+            "id": "shockMount",
+            "label": "Shock mount",
+            "default": "high",
+            "positions": [
+              { "id": "high", "label": "High", "points": {} },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } }
+              }
+            ]
+          }
+        ]
       }
     }
   ]

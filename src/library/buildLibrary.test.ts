@@ -290,6 +290,49 @@ describe('buildLibrary', () => {
       ])
     })
 
+    it('checks every chip combination, naming the one that fails', () => {
+      const { index, errors } = buildWith((s) => {
+        Object.assign(s, {
+          chips: [
+            {
+              id: 'shockMount',
+              label: 'Shock mount',
+              default: 'low',
+              positions: [
+                { id: 'low', label: 'Low', points: {} },
+                // Far beyond the rocker's reach: nothing assembles at eyeToEye.
+                { id: 'broken', label: 'Broken', points: { shockFrame: { x: 400, y: 209 } } },
+              ],
+            },
+            {
+              id: 'axle',
+              label: 'Axle',
+              default: 'short',
+              positions: [
+                { id: 'short', label: 'Short', points: {} },
+                { id: 'long', label: 'Long', points: { axle: { x: -443.964, y: 30 } } },
+              ],
+            },
+          ],
+        })
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /^Configuration "standard": chips "Shock mount: Broken, Axle: Short": Linkage does not assemble at stroke 0 mm/,
+          ),
+        },
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /^Configuration "standard": chips "Shock mount: Broken, Axle: Long": Linkage does not assemble/,
+          ),
+        },
+      ])
+      expect(index.brands).toEqual([])
+    })
+
     it('reports bad references from the schema with their path', () => {
       const { errors } = buildWith((s) => {
         s.caliperBody = 'swingarm'
@@ -339,6 +382,8 @@ describe('buildLibrary', () => {
       const suspension = config.suspension!
       expect([suspension.shock.eyeToEye, suspension.shock.stroke]).toEqual(shock)
       expect(config.fork.travel).toBe(fork)
+      // Every full-suspension seed has a chip; the build checks every combination.
+      expect(suspension.chips?.length).toBeGreaterThan(0)
 
       const result = sweepSuspension(suspension)
       if (!result.ok) throw new Error(result.error.message)

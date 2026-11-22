@@ -251,6 +251,62 @@ describe('parseBikeFile: suspension', () => {
     }, 'suspension.caliperBody: Unknown body "swingarm"')
   })
 
+  describe('chips', () => {
+    const withChip = (s: Suspension) =>
+      Object.assign(s, {
+        chips: [
+          {
+            id: 'shockMount',
+            label: 'Shock mount',
+            default: 'low',
+            positions: [
+              { id: 'low', label: 'Low', points: {} },
+              { id: 'high', label: 'High', points: { shockFrame: { x: 140, y: 158 } } },
+            ],
+          },
+        ],
+      }) as Suspension & {
+        chips: {
+          id: string
+          default: string
+          positions: { id: string; points: Record<string, { x: number; y: number }> }[]
+        }[]
+      }
+
+    it('accepts chips whose overrides name existing points', () => {
+      const file = trailFile() as Mutable
+      ;(file.configurations[0] as Record<string, unknown>).suspension = withChip(horst())
+      const result = parseBikeFile(file)
+      expect(result.ok ? null : result.errors).toBeNull()
+      if (result.ok) expect(result.bike.configurations[0]?.suspension?.chips).toHaveLength(1)
+    })
+
+    it('rejects duplicate chip ids', () => {
+      expectInvalidSuspension((s) => {
+        const { chips } = withChip(s)
+        chips.push({ ...chips[0]! })
+      }, 'suspension.chips.1.id: Duplicate chip id "shockMount"')
+    })
+
+    it('rejects duplicate position ids within a chip', () => {
+      expectInvalidSuspension((s) => {
+        withChip(s).chips[0]!.positions[1]!.id = 'low'
+      }, 'suspension.chips.0.positions.1.id: Duplicate position id "low"')
+    })
+
+    it('rejects a default that names no position', () => {
+      expectInvalidSuspension((s) => {
+        withChip(s).chips[0]!.default = 'mid'
+      }, 'suspension.chips.0.default: No position with id "mid"')
+    })
+
+    it('rejects an override of an unknown point', () => {
+      expectInvalidSuspension((s) => {
+        withChip(s).chips[0]!.positions[1]!.points.nowhere = { x: 0, y: 0 }
+      }, 'suspension.chips.0.positions.1.points.nowhere: Unknown point "nowhere"')
+    })
+  })
+
   it('rejects non-integer or descending cogs', () => {
     expectInvalidSuspension((s) => {
       s.drivetrain.cogs = [10, 12.5]

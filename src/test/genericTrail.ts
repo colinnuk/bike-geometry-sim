@@ -22,6 +22,18 @@ export const GENERIC_TRAIL_SUSPENSION: Suspension = {
   rearAxle: 'rearAxle',
   caliperBody: 'seatstay',
   drivetrain: { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+  chips: [
+    {
+      id: 'shockMount',
+      label: 'Shock mount',
+      default: 'high',
+      positions: [
+        { id: 'high', label: 'High', points: {} },
+        // 3 mm further from the rocker eye: about 0.4° slacker and 6 mm lower.
+        { id: 'low', label: 'Low', points: { shockFrameEye: { x: 83.9, y: 206.7 } } },
+      ],
+    },
+  ],
 }
 
 /** Generic trail bike (size M) (test fixture; matches the seed library file). */

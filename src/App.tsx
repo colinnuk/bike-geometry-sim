@@ -12,6 +12,7 @@ import {
 import { usePlayback } from './app/usePlayback'
 import BikeCanvas from './components/BikeCanvas'
 import ChartPanel from './components/ChartPanel'
+import ChipControls from './components/ChipControls'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
@@ -120,6 +121,11 @@ export default function App() {
               onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
               playing={playing}
               onPlaying={setPlaying}
+            />
+            <ChipControls
+              chips={workingCopy.suspension?.chips ?? []}
+              selection={workingCopy.chips}
+              onChange={(chip, position) => dispatch({ type: 'setChip', chip, position })}
             />
             <SagPanel
               sag={sagPoint(state)}

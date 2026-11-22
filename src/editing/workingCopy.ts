@@ -7,7 +7,13 @@ import {
   type SolveError,
 } from '../geometry/solve'
 import type { Suspension } from '../library/bikeSchema'
-import { sweepSuspension, type Sweep } from '../suspension/kinematics'
+import {
+  resolveChips,
+  sweepSuspension,
+  withChips,
+  type ChipSelection,
+  type Sweep,
+} from '../suspension/kinematics'
 import { clampToField, setField, type NumericField } from './fields'
 
 export interface WorkingCopyState {
@@ -15,8 +21,17 @@ export interface WorkingCopyState {
   geometry: Geometry
   /** The rear linkage being edited; null for a hardtail or rigid bike. */
   suspension: Suspension | null
-  /** The linkage's sweep, recomputed only when `suspension` changes; null when it doesn't assemble. */
+  /**
+   * Per-bike session state, not part of Modified: the active position of every
+   * chip (each chip's default unless chosen).
+   */
+  chips: ChipSelection
+  /** `suspension` with the active chips' overrides applied: the linkage `sweep` sweeps. */
+  linkage: Suspension | null
+  /** The active combination's sweep; null when it doesn't assemble. */
   sweep: Sweep | null
+  /** Sweeps memoised per chip combination of `suspension`; dropped when it changes. */
+  sweeps: ReadonlyMap<string, Sweep | null>
   /** The most recent successful solve, kept while the geometry is invalid. */
   lastValid: { points: BikePoints; derived: Derived } | null
   /** The current solve error, if the geometry is invalid. */
@@ -39,20 +54,41 @@ function withGeometry(state: WorkingCopyState, geometry: Geometry): WorkingCopyS
     : { ...state, geometry, error: result.error }
 }
 
-function sweepOf(suspension: Suspension | null): Sweep | null {
-  if (!suspension) return null
-  const result = sweepSuspension(suspension)
-  return result.ok ? result.sweep : null
+/**
+ * Activates `chips` (resolved against the linkage, so a position that no longer
+ * exists falls back to its chip's default), sweeping that combination unless
+ * it's already in `state.sweeps`.
+ */
+export function withChipSelection(state: WorkingCopyState, chips: ChipSelection): WorkingCopyState {
+  const { suspension } = state
+  if (!suspension) return { ...state, chips: {}, linkage: null, sweep: null }
+  const resolved = resolveChips(suspension, chips)
+  const linkage = withChips(suspension, resolved)
+  const key = JSON.stringify(resolved)
+  let sweeps = state.sweeps
+  if (!sweeps.has(key)) {
+    const result = sweepSuspension(linkage)
+    sweeps = new Map(sweeps).set(key, result.ok ? result.sweep : null)
+  }
+  return { ...state, chips: resolved, linkage, sweep: sweeps.get(key)!, sweeps }
 }
 
 export function initWorkingCopy(
   geometry: Geometry,
   suspension: Suspension | null = null,
+  chips: ChipSelection = {},
 ): WorkingCopyState {
-  return withGeometry(
-    { geometry, suspension, sweep: sweepOf(suspension), lastValid: null, error: null },
+  const state: WorkingCopyState = {
     geometry,
-  )
+    suspension,
+    chips: {},
+    linkage: null,
+    sweep: null,
+    sweeps: new Map(),
+    lastValid: null,
+    error: null,
+  }
+  return withGeometry(withChipSelection(state, chips), geometry)
 }
 
 export function workingCopyReducer(

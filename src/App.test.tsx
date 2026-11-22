@@ -803,6 +803,72 @@ describe('Sag', () => {
   })
 })
 
+describe('Flip chips', () => {
+  function chip(name: string) {
+    return screen.queryByRole('combobox', { name })
+  }
+
+  function totalRearTravel() {
+    const text = readout(/^Rear wheel travel/)?.textContent ?? ''
+    return Number(/\/ (\d+) mm$/.exec(text)?.[1])
+  }
+
+  it('the trail bike has a Shock mount chip, at its default High position', async () => {
+    await renderApp()
+
+    const shockMount = chip('Shock mount')!
+    expect(shockMount).toHaveValue('high')
+    expect(optionLabels(shockMount)).toEqual(['High', 'Low'])
+  })
+
+  it('flipping the chip slackens the head angle and lowers the BB', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const bbHeight = mmValue('BB height')
+    expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
+
+    await user.selectOptions(chip('Shock mount')!, 'Low')
+
+    expect(mmValue('BB height')).toBeLessThan(bbHeight - 3)
+    const headAngle = derivedValue('Head angle')?.textContent ?? ''
+    expect(Number(/effective ([\d.]+)°/.exec(headAngle)?.[1])).toBeLessThan(64.3)
+
+    await user.selectOptions(chip('Shock mount')!, 'High')
+    expect(mmValue('BB height')).toBe(bbHeight)
+  })
+
+  it('flipping the chip re-derives the total wheel travel and the charts', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const total = totalRearTravel()
+    const leverage = screen.getByRole('figure', { name: 'Leverage ratio' }).innerHTML
+
+    await user.selectOptions(chip('Shock mount')!, 'Low')
+
+    expect(totalRearTravel()).toBeLessThan(total)
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' }).innerHTML).not.toBe(leverage)
+  })
+
+  it('chips are session state: not Modified, kept by Reset, back to default when a bike loads', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(chip('Shock mount')!, 'Low')
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '480' } })
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(chip('Shock mount')).toHaveValue('low')
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(chip('Shock mount')).not.toBeInTheDocument()
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    expect(chip('Shock mount')).toHaveValue('high')
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({
