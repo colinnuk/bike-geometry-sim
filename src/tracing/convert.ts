@@ -9,7 +9,7 @@
  * with y flipped, so outlines and clicks still have somewhere to live.
  */
 
-import { anchorOutline, outlineAnchors, resolveOutline, type Landmarks } from '../drawing/outline'
+import { anchorPolygon, outlineAnchors, resolveOutline, type Landmarks } from '../drawing/outline'
 import { solve, type Geometry, type Point } from '../geometry/solve'
 import {
   FRAME_BODY,
@@ -19,6 +19,7 @@ import {
   type BikeConfiguration,
   type BikeFile,
   type Suspension,
+  type Vertex,
 } from '../library/bikeSchema'
 import {
   checkSuspension,
@@ -29,6 +30,7 @@ import {
 import {
   calibrateProject,
   fitProject,
+  landmarkTargets,
   toMm,
   toPx,
   type CalibrationFit,
@@ -135,31 +137,48 @@ export function exportBike(project: TraceProject): ExportResult {
       drivetrain,
     }
 
-    // 3. Outlines, anchored to their bodies (and the frame's landmarks).
+    // 3. Outlines, anchored to their bodies (and the frame's landmarks). On a
+    // photo of another bike, they're anchored where that bike's landmarks and
+    // rear axle sit, so they stretch onto the traced one.
     if (project.outlines.length > 0) {
       const landmarks = nominalLandmarks(project.geometry)
-      if (!landmarks) return fail(['Outlines: the geometry could not be solved'])
+      const photographed = project.calibration.geometry
+      const shownLandmarks = photographed ? nominalLandmarks(photographed) : landmarks
+      const shownAxle = photographed && landmarkTargets(photographed)?.rearAxle
+      if (!landmarks || !shownLandmarks) {
+        return fail(['Outlines: the geometry could not be solved'])
+      }
+      const shownPoints = shownAxle ? { ...points, [topology.rearAxle]: shownAxle } : points
       const outlines = []
       for (const outline of project.outlines) {
-        const anchors: Record<string, Point> = {}
-        for (const name of outlineAnchors(suspension, outline.body)) {
-          const at =
-            points[name] ??
-            (outline.body === FRAME_BODY ? landmarks[name as keyof Landmarks] : undefined)
-          if (at) anchors[name] = at
+        const anchorsIn = (at: Record<string, Point>, marks: Landmarks) => {
+          const anchors: Record<string, Point> = {}
+          for (const name of outlineAnchors(suspension, outline.body)) {
+            const p =
+              at[name] ?? (outline.body === FRAME_BODY ? marks[name as keyof Landmarks] : undefined)
+            if (p) anchors[name] = p
+          }
+          return anchors
         }
+        const shown = anchorsIn(shownPoints, shownLandmarks)
+        const traced = anchorsIn(points, landmarks)
         const rings = [outline.path, ...(outline.holes ?? [])].map((ring) =>
           ring.map((p) => toMm(transform, p)),
         )
         try {
-          const anchored = anchorOutline(outline.body, rings, anchors)
-          const tidy = (ring: typeof anchored.path) =>
-            ring.map((v) => ({ ...v, u: round(v.u, 6), v: round(v.v, 6) }))
-          outlines.push({
-            ...anchored,
-            path: tidy(anchored.path),
-            ...(anchored.holes && { holes: anchored.holes.map(tidy) }),
+          const anchored = rings.map((ring) => anchorStably(ring, shown, traced))
+          anchored.forEach(({ unsettled }, r) => {
+            if (unsettled.length === 0) return
+            warnings.push(
+              `Outline on "${outline.body}": ${r === 0 ? 'path' : `hole ${r}`} vertices ` +
+                `${unsettled.join(', ')} sit where their nearest anchors swap; move them a little, ` +
+                `or a re-imported bike file will re-anchor them differently.`,
+            )
           })
+          const [path = [], ...holes] = anchored.map((a) => a.vertices)
+          outlines.push(
+            holes.length > 0 ? { body: outline.body, path, holes } : { body: outline.body, path },
+          )
         } catch (e) {
           return fail([`Outline on "${outline.body}": ${(e as Error).message}`])
         }
@@ -218,6 +237,43 @@ export function exportBike(project: TraceProject): ExportResult {
     }
   }
   return { ok: true, bike: bike.bike, warnings, calibration, constraints: fitted.fit.constraints }
+}
+
+/**
+ * Anchors a ring traced among the `shown` anchors, choosing for each vertex
+ * the pair nearest to where it lands among the `traced` ones. Re-anchoring the
+ * resolved outline (as a re-imported bike file does) then picks the same pairs.
+ * `u` and `v` are rounded to 6 decimals before the check, as they're written.
+ * `unsettled` lists the vertices (by index) where no pair settles: the nearest
+ * pair flips between two as the photographed bike stretches onto the traced one.
+ */
+function anchorStably(
+  ring: readonly Point[],
+  shown: Readonly<Record<string, Point>>,
+  traced: Readonly<Record<string, Point>>,
+): { vertices: Vertex[]; unsettled: number[] } {
+  const unsettled: number[] = []
+  const vertices = ring.map((P, i) => {
+    const anchor = (pair?: [string, string]) => {
+      const [v] = anchorPolygon([P], shown, [pair])
+      return { ...v!, u: round(v!.u, 6), v: round(v!.v, 6) }
+    }
+    /** The pair nearest where `vertex` lands on the traced bike. */
+    const settled = (vertex: Vertex): [string, string] => {
+      const [[landed] = []] = resolveOutline({ body: '', path: [vertex] }, traced, {})
+      const [nearest] = anchorPolygon([landed!], traced)
+      return [nearest!.a, nearest!.b]
+    }
+    let vertex = anchor()
+    for (let tries = 0; tries < 8; tries++) {
+      const [a, b] = settled(vertex)
+      if (vertex.a === a && vertex.b === b) return vertex
+      vertex = anchor([a, b])
+    }
+    unsettled.push(i)
+    return vertex
+  })
+  return { vertices, unsettled }
 }
 
 function stripUndefined<T extends object>(value: T): T {

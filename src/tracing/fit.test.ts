@@ -272,4 +272,23 @@ describe('project calibration and fit', () => {
       moved('linkPivot', { x: 120, y: 60 }),
     )
   })
+
+  it('places the landmarks from the photographed bike when the photo shows another size', () => {
+    const p = project()
+    const photographed = {
+      frame: { ...p.geometry.frame, reach: 455, stack: 632, chainstayLength: 445, bbDrop: 0 },
+      fork: p.geometry.fork,
+      wheels: { ...p.geometry.wheels, rear: { rim: '27.5', tyreWidth: 62 } },
+    } as const
+    const landmarks = Object.fromEntries(
+      Object.entries(landmarkTargets(photographed)!).map(([name, mm]) => [name, toPx(truth, mm)]),
+    )
+    const calibrated = calibrateProject({
+      ...p,
+      calibration: { landmarks, dimensions: {}, geometry: photographed },
+    })
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    expect(calibrated.fit.transform.scale).toBeCloseTo(truth.scale, 6)
+    expect(calibrated.fit.rms).toBeLessThan(1e-6)
+  })
 })

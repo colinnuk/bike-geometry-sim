@@ -320,7 +320,7 @@ Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates 
 
 - **`bike`**, **`configuration`:** the bike file's identity fields, and the id and label of the traced configuration.
 - **`photo`:** as above, or `null` for a project opened from a bike file.
-- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `tyreTop` and `tyreBottom` (any subset); and `dimensions`, known lengths in mm: `wheelbase` (axle to axle), `chainstay` (rear axle to BB), `eyeToEye` (shock eyes) and `wheelDiameter` (tyre top to bottom).
+- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `tyreTop` and `tyreBottom` (any subset); and `dimensions`, known lengths in mm: `wheelbase` (axle to axle), `chainstay` (rear axle to BB), `eyeToEye` (shock eyes) and `wheelDiameter` (tyre top to bottom). Optionally `geometry`: the photographed bike's `frame`, `fork` and `wheels`, when the photo shows another size or wheel setup than the one traced (see [Photos of another size](#photos-of-another-size)).
 - **`points`:** clicked point positions, in pixels.
 - **`typed`:** exact positions in mm. They win over clicks and stay fixed in the fit.
 - **`provenance`:** per point, as in the bike file.
@@ -338,13 +338,21 @@ The schema checks that every constraint end, provenance key and topology body po
 
 A project with `photo: null` isn't calibrated: its pixels are mm with y flipped (`x_px = x_mm`, `y_px = −y_mm`).
 
+### Photos of another size
+
+Press photos often show a different size, or a mullet where the traced size is full 29. Give the photographed bike's geometry as `calibration.geometry`, and:
+
+- **Calibration** matches the landmark clicks to where _that_ geometry puts them, so the photo is scaled and levelled correctly.
+- **Points** are assumed shared between sizes, which holds for most rear ends. Type any that differ, at least the rear axle at the traced size's chainstay and BB drop.
+- **Outlines** are anchored where the photographed bike's frame landmarks and rear axle sit, then resolved on the traced bike. A frame outline stretches onto the traced size's head tube and seat tube, and the rear axle's body follows the typed axle.
+
 ### Export and import
 
 `src/tracing/convert.ts` turns a project into a one-configuration bike file:
 
 1. Calibrate (skipped when nothing is clicked and there are no outlines).
 2. Fit the points. Every clicked and typed point becomes a suspension point, rounded to 0.001 mm.
-3. Anchor each pixel outline to its body: each vertex to its nearest anchor and the next nearest at least 1 mm from it (for `frame`, the frame landmarks count as anchors). `u` and `v` are rounded to 6 decimals.
+3. Anchor each pixel outline to its body: each vertex to its nearest anchor and the next nearest at least 1 mm from it (for `frame`, the frame landmarks count as anchors). `u` and `v` are rounded to 6 decimals. With `calibration.geometry`, the vertices are anchored among the photographed bike's anchors, but the pair is the one nearest where the vertex lands on the traced bike, so a re-imported bike file re-anchors to the same pairs. A vertex where no pair settles (the nearest pair swaps as the photographed bike stretches onto the traced one) gets a warning; move it a little.
 4. Copy the provenance.
 5. Check the traced rear axle (with the default chips) against `chainstayLength` and `bbDrop`. If it is more than ±0.5 mm from where they put it, both are re-derived from the axle (to 0.1 mm) with a warning; type the rear axle to keep published numbers instead.
 6. Validate with the bike file parser (failures are errors), then solve the geometry and run the library build's suspension checks (failures are warnings).

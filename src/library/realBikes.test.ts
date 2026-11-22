@@ -1,0 +1,129 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { solve } from '../geometry/solve'
+import {
+  checkSuspension,
+  chipCombinations,
+  sweepSuspension,
+  withChips,
+} from '../suspension/kinematics'
+import { exportBike } from '../tracing/convert'
+import { calibrateProject } from '../tracing/fit'
+import { parseTraceProject } from '../tracing/traceSchema'
+import { parseBikeFile, type BikeFile } from './bikeSchema'
+
+const root = resolve(import.meta.dirname, '../..')
+const json = (path: string) => JSON.parse(readFileSync(resolve(root, path), 'utf8')) as unknown
+
+function bikeAt(path: string): BikeFile {
+  const parsed = parseBikeFile(json(path))
+  if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+  return parsed.bike
+}
+
+describe('Santa Cruz V10 XL', () => {
+  const BIKE = 'public/bikes/santa-cruz/v10-2027/XL.json'
+  const TRACE = 'tracing/santa-cruz/v10-2027/XL.trace.json'
+  const bike = bikeAt(BIKE)
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+
+  it('is the full-29 XL with the published mid-setting geometry', () => {
+    expect([bike.brand, bike.model, bike.size, bike.category]).toEqual([
+      'Santa Cruz',
+      'V10',
+      'XL',
+      'downhill',
+    ])
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('29')
+    expect(config.frame).toMatchObject({
+      reach: 499,
+      stack: 643,
+      headAngle: 62.9,
+      chainstayLength: 461,
+      bbDrop: 19,
+    })
+    const solved = solve(config)
+    if (!solved.ok) throw new Error(solved.error.message)
+    expect(Math.abs(solved.derived.wheelbase - 1335)).toBeLessThanOrEqual(5)
+    expect(Math.abs(solved.derived.bbHeight - 353)).toBeLessThanOrEqual(5)
+  })
+
+  it('cites its sources and lists what is estimated', () => {
+    expect(bike.source.url).toMatch(/^https:\/\/www\.santacruzbicycles\.com\//)
+    expect(bike.source.notes).toMatch(/ASSUMPTIONS AND ESTIMATES/)
+  })
+
+  it('runs a 250x75 coil through about 208 mm with a falling leverage ratio', () => {
+    expect(suspension.shock).toMatchObject({ eyeToEye: 250, stroke: 75, spring: { type: 'coil' } })
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(203)
+    expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(213)
+    expect(samples[1]!.leverageRatio).toBeGreaterThan(samples.at(-2)!.leverageRatio)
+  })
+
+  it('models the lower-link and dropout chips, and every combination passes the library rules', () => {
+    expect(suspension.chips?.map((c) => c.id)).toEqual(['geometry', 'rearCentre'])
+    expect(chipCombinations(suspension)).toHaveLength(9)
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+    // The lower-link chip moves the top-out axle to the published BB drops (High 17, Low 21).
+    for (const [position, bbDrop] of [
+      ['high', 17],
+      ['low', 21],
+    ] as const) {
+      const result = sweepSuspension(withChips(suspension, { geometry: position }))
+      if (!result.ok) throw new Error(result.error.message)
+      expect(result.sweep.samples[0]!.rearAxle.y).toBeCloseTo(bbDrop, 1)
+    }
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    const frame = suspension.outlines!.find((o) => o.body === 'frame')!
+    expect(frame.holes).toHaveLength(2)
+  })
+
+  it('records the provenance of every point', () => {
+    expect(Object.keys(suspension.provenance ?? {}).sort()).toEqual(
+      Object.keys(suspension.points).sort(),
+    )
+  })
+
+  it('has a committed tracing project that calibrates and exports exactly this bike', () => {
+    const parsed = parseTraceProject(json(TRACE))
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const project = parsed.project
+    expect(project.photo?.filename).toBe('1.png')
+    const calibrated = calibrateProject(project)
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    expect(calibrated.fit.rms).toBeLessThan(8)
+
+    const exported = exportBike(project)
+    if (!exported.ok) throw new Error(exported.errors.join('\n'))
+    expect(exported.warnings).toEqual([])
+    expect(exported.bike).toEqual(bike)
+  })
+
+  it('warns about an outline vertex whose anchors swap as the L photo stretches to the XL', () => {
+    const parsed = parseTraceProject(json(TRACE))
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const project = parsed.project
+    // On the swingarm's stay, where rearAxle and upperLinkSwingarm are about equally near.
+    const swingarm = project.outlines.find((o) => o.body === 'swingarm')!
+    const at = swingarm.path.findIndex((p) => p.x === 484 && p.y === 550) + 1
+    swingarm.path.splice(at, 0, { x: 458, y: 560 })
+
+    const exported = exportBike(project)
+    if (!exported.ok) throw new Error(exported.errors.join('\n'))
+    expect(exported.warnings).toEqual([
+      expect.stringMatching(`Outline on "swingarm": path vertices ${at} sit where`),
+    ])
+  })
+})

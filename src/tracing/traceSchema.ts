@@ -74,6 +74,17 @@ export const calibrationSchema = z.strictObject({
       wheelDiameter: length.optional().describe('Outer tyre diameter, tyreTop to tyreBottom.'),
     })
     .describe('Published or measured lengths (mm) between landmark pairs.'),
+  geometry: z
+    .strictObject({
+      frame: frameSchema,
+      fork: forkSchema,
+      wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
+    })
+    .optional()
+    .describe(
+      'The photographed bike, when it is not the one traced (another size or wheel setup). ' +
+        'Landmarks are placed from it, and outlines anchored in it so they stretch to the traced bike.',
+    ),
 })
 
 export const constraintSchema = z

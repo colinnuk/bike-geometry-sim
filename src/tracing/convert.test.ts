@@ -176,6 +176,57 @@ describe('exportBike', () => {
     expect(dist(traced, expected)).toBeLessThanOrEqual(REFERENCE_TOLERANCE)
   })
 
+  it('stretches outlines traced on a photo of another size onto the traced bike', () => {
+    // The photo shows a smaller size with a 27.5" rear wheel; the rear end's pivots are shared.
+    const photographed = {
+      frame: { ...geometry.frame, reach: 445, stack: 615, chainstayLength: 430, bbDrop: 12 },
+      fork: geometry.fork,
+      wheels: { ...geometry.wheels, rear: { rim: '27.5' as const, tyreWidth: 61 } },
+    }
+    const shown = landmarkTargets(photographed)!
+    const shownTop = nominalLandmarks(photographed)!.headTubeTop
+    const project = syntheticProject()
+    project.calibration = {
+      landmarks: {
+        bb: px(shown.bb!),
+        rearAxle: px(shown.rearAxle!),
+        frontAxle: px(shown.frontAxle!),
+      },
+      dimensions: {},
+      geometry: photographed,
+    }
+    // The traced bike's axle is typed; the photo's is somewhere else.
+    delete project.points.rearAxle
+    project.typed = { rearAxle: horst.points.rearAxle! }
+    const midway = (p: Point, q: Point) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 })
+    project.outlines = [
+      { body: 'frame', path: [shown.bb!, shownTop, midway(shown.bb!, shownTop)].map(px) },
+      {
+        body: 'seatstay',
+        path: [shown.rearAxle!, horst.points.seatstayPivot!, horst.points.horstPivot!].map(px),
+      },
+    ]
+
+    const { bike, warnings } = exported(project)
+    expect(warnings).toEqual([])
+    const config = bike.configurations[0]!
+    const [frame, seatstay] = config
+      .suspension!.outlines!.map((o) =>
+        resolveOutline(o, config.suspension!.points, nominalLandmarks(config)!),
+      )
+      .map(([path]) => path!)
+    const tracedTop = nominalLandmarks(geometry)!.headTubeTop
+    expect(dist(frame![0]!, { x: 0, y: 0 })).toBeLessThan(0.05)
+    expect(dist(frame![1]!, tracedTop)).toBeLessThan(0.05)
+    expect(dist(seatstay![0]!, horst.points.rearAxle!)).toBeLessThan(0.05)
+    expect(dist(seatstay![1]!, horst.points.seatstayPivot!)).toBeLessThan(0.05)
+
+    // Re-opened from the bike file, it exports the same outlines.
+    const reopened = importBike(bike)
+    if (!reopened.ok) throw new Error(reopened.errors.join('\n'))
+    expect(exported(reopened.project).bike).toEqual(bike)
+  })
+
   it('warns, without failing, when the linkage breaks a library rule', () => {
     const project = syntheticProject()
     project.topology = { ...horst.topology, shock: { ...horst.topology.shock, eyeToEye: 230 } }

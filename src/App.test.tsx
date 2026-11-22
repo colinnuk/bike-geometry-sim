@@ -1944,6 +1944,29 @@ describe('Drawing', () => {
     await vi.waitFor(() => expect(drawnTyreRadius()).toBeLessThan(initial))
   })
 
+  it('draws the Santa Cruz V10 from the library as a silhouette with a coil shock', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    expect(silhouettes()).toEqual([])
+
+    await user.selectOptions(picker('Brand'), 'Santa Cruz')
+    await waitForInput('Reach', 499)
+    expect(picker('Size')).toHaveValue('XL')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
+    expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Rear centre' })).toBeInTheDocument()
+  })
+
   it('keeps the scale while the fork moves through its travel', async () => {
     const user = userEvent.setup()
     await renderAppWithCanvas()

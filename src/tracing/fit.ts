@@ -350,9 +350,13 @@ export function landmarkTargets(
   }
 }
 
-/** Calibrates a project: clicked landmarks with geometry positions, plus known dimensions. */
+/**
+ * Calibrates a project: clicked landmarks with geometry positions, plus known
+ * dimensions. The positions come from the photographed bike's geometry when
+ * the project gives one.
+ */
 export function calibrateProject(project: TraceProject): CalibrationResult {
-  const targets = landmarkTargets(project.geometry)
+  const targets = landmarkTargets(project.calibration.geometry ?? project.geometry)
   if (!targets) return { ok: false, error: 'The geometry could not be solved.' }
   const { landmarks, dimensions } = project.calibration
   const correspondences: Correspondence[] = []
