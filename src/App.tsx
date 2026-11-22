@@ -258,8 +258,9 @@ export default function App() {
           </>
         )}
       </aside>
-      <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0 md:overflow-y-auto">
-        <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4">
+      {/* The drawing stays in view; only the charts beneath it scroll. */}
+      <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0">
+        <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4 md:min-h-0">
           {/* Refit per size file only: configurations keep the scale so they can be compared. */}
           {pose && (
             <BikeCanvas
@@ -297,7 +298,7 @@ export default function App() {
         {(springs.rear || springs.front) && (
           <section
             aria-label="Suspension charts"
-            className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 lg:grid-cols-2"
+            className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 md:max-h-[45%] md:overflow-y-auto lg:grid-cols-2"
           >
             {workingCopy?.sweep && workingCopy.linkage && (
               <ChartPanel
