@@ -28,6 +28,7 @@ import {
   chipMovedPoints,
   poseAtStroke,
   type ChipSelection,
+  type GroundStance,
   type SuspensionSample,
   type Sweep,
 } from '../suspension/kinematics'
@@ -51,6 +52,8 @@ export interface AppState {
    * charts plot; null for the default. Read it through `plottedCogs`.
    */
   plottedCogs: number[] | null
+  /** Per-bike session state, like `frontTravel`: the CoM height (mm) override; null for derived. */
+  comOverride: number | null
   /**
    * Rider state, kept across bike switches: moving either travel slider sets
    * the other end to the same % of its wheel travel.
@@ -76,6 +79,8 @@ export type AppAction =
   | { type: 'setRearStroke'; value: number }
   /** Per-bike session state, kept by Reset: the cogs (teeth) the per-cog charts plot. */
   | { type: 'setPlottedCogs'; cogs: number[] }
+  /** Per-bike session state, kept by Reset: the CoM height override (mm); null for derived. */
+  | { type: 'setComOverride'; value: number | null }
   | { type: 'setLinkTravel'; value: boolean }
   | { type: 'setRearSag'; value: number }
   | { type: 'setFrontSag'; value: number }
@@ -93,6 +98,7 @@ export const initialAppState: AppState = {
   frontTravel: 0,
   rearStroke: 0,
   plottedCogs: null,
+  comOverride: null,
   linkTravel: true,
   rearSag: 30,
   frontSag: 20,
@@ -148,6 +154,7 @@ function withConfiguration(
   travel: Travel = { front: 0, rear: 0 },
   chips: ChipSelection = {},
   cogs: number[] | null = null,
+  comOverride: number | null = null,
 ): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
@@ -158,6 +165,7 @@ function withConfiguration(
     frontTravel: clampTravel(travel.front, config.fork.travel),
     rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
     plottedCogs: cogs,
+    comOverride,
   }
 }
 
@@ -361,6 +369,54 @@ export function sagPoint(state: AppState): SagPoint {
   }
 }
 
+/** CoM height = BB height at the sag point + COM_STACK_FACTOR × stack (an approximation). */
+export const COM_STACK_FACTOR = 1.2
+
+/** CoM height override range (mm). */
+export const COM_RANGE = { min: 300, max: 2500 } as const
+
+export interface Pedalling {
+  /** The CoM height in use (mm), the derived one, and whether the override is in use. */
+  com: { height: number; derived: number; overridden: boolean }
+  /**
+   * The ground stance with the rear axle at `rearAxle` (nominal frame) and
+   * the fork at its sag point; null where the geometry doesn't solve.
+   */
+  stanceAt: (rearAxle: Point) => GroundStance | null
+}
+
+/**
+ * What the anti-squat and anti-rise curves need: the CoM height, derived once
+ * at the sag point unless overridden, and the stance with the fork held at
+ * sag. Null without a working rear linkage.
+ */
+export function pedalling(
+  workingCopy: WorkingCopyState,
+  sag: Travel,
+  comOverride: number | null,
+): Pedalling | null {
+  const { geometry, linkage, sweep } = workingCopy
+  if (workingCopy.error || !linkage || !sweep) return null
+  const solveAt = (rearAxle: Point) => solve(geometry, { rearAxle, forkCompression: sag.front })
+  const rear = poseAtStroke(linkage, sweep, sag.rear)
+  const atSag = rear.ok ? solveAt(rear.pose.rearAxle) : null
+  if (!atSag?.ok) return null
+  const derived = atSag.derived.bbHeight + COM_STACK_FACTOR * atSag.derived.stack
+  return {
+    com: { height: comOverride ?? derived, derived, overridden: comOverride !== null },
+    stanceAt: (rearAxle) => {
+      const result = solveAt(rearAxle)
+      return result.ok
+        ? {
+            toStance: result.toStance,
+            rearContact: result.points.rearContact,
+            frontContact: result.points.frontContact,
+          }
+        : null
+    },
+  }
+}
+
 function withFrontTravel(state: AppState, value: number): AppState {
   const travel = forkTravel(state)
   const frontTravel = clampTravel(value, travel ?? undefined)
@@ -402,6 +458,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             { front: state.frontTravel, rear: state.rearStroke },
             state.workingCopy?.chips,
             state.plottedCogs,
+            state.comOverride,
           )
         : state
     case 'setChip':
@@ -420,6 +477,14 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return withRearStroke(state, action.value)
     case 'setPlottedCogs':
       return { ...state, plottedCogs: action.cogs }
+    case 'setComOverride':
+      return {
+        ...state,
+        comOverride:
+          action.value === null
+            ? null
+            : Math.min(COM_RANGE.max, Math.max(COM_RANGE.min, Math.round(action.value))),
+      }
     case 'setLinkTravel':
       return { ...state, linkTravel: action.value }
     case 'setRearSag':

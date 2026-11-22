@@ -1,5 +1,7 @@
 import type { Suspension } from '../library/bikeSchema'
 import {
+  antiRise,
+  antiSquat,
   chainGrowth,
   chainPath,
   chipCombinationLabel,
@@ -13,6 +15,7 @@ import {
   sprocketRadius,
   sweepSuspension,
   withChips,
+  type GroundStance,
   type Sweep,
 } from './kinematics'
 
@@ -472,6 +475,100 @@ describe('chainGrowth', () => {
       expect(g.kickback).toBeCloseTo((g.growth * 360) / (32 * 12.7), 9)
     }
     expect(pedalKickback(12.7, 36)).toBeCloseTo(10, 12)
+  })
+})
+
+/**
+ * A level stance for hand computation: the nominal frame raised 350 mm (BB
+ * height 350, a 350 mm rear wheel), front contact at x = 800.
+ */
+const levelStance = (sample: { rearAxle: { x: number } }): GroundStance => ({
+  toStance: (p) => ({ x: p.x, y: p.y + 350 }),
+  rearContact: { x: sample.rearAxle.x, y: 0 },
+  frontContact: { x: 800, y: 0 },
+})
+
+describe('anti-squat and anti-rise', () => {
+  const COM = 1000
+
+  it('anti-rise runs from the rear contact through the pivot (single pivot at the BB)', () => {
+    // Top-out: contact (−400, 0), pivot (0, 350): height at x = 800 is 350 × 1200 / 400 = 1050.
+    const suspension = singlePivot()
+    const top = okSweep(suspension).samples[0]!
+    expect(antiRise(top, levelStance(top), COM)).toBeCloseTo(105, 6)
+    // A 1200 mm CoM: 1050 / 1200.
+    expect(antiRise(top, levelStance(top), 1200)).toBeCloseTo(87.5, 6)
+  })
+
+  it('anti-squat meets the chain line at its homothetic centre (single pivot at the BB)', () => {
+    // At top-out the axle moves straight up, so the axle-to-IC line is y = 0
+    // (nominal), through the pivot and both sprocket centres. The chain's top
+    // tangent crosses it at the external homothetic centre, x = −400·r₁/(r₁ − r₂).
+    // The line from the contact (−400, 0) through (x, 350) is at
+    // 350 × 1200 / (x + 400) when it reaches x = 800.
+    const suspension = singlePivot()
+    const top = okSweep(suspension).samples[0]!
+    const r1 = 12.7 / (2 * Math.sin(Math.PI / 32))
+    const r2 = 12.7 / (2 * Math.sin(Math.PI / 10))
+    const x = (-400 * r1) / (r1 - r2) // ≈ −585.8, behind the axle
+    const expected = ((350 * 1200) / (x + 400) / COM) * 100 // ≈ −226%
+    expect(antiSquat(suspension, top, 10, levelStance(top), COM)).toBeCloseTo(expected, 4)
+    expect(expected).toBeCloseTo(-226, 0)
+  })
+
+  it('anti-squat is null when the chain line is parallel to the axle-to-IC line', () => {
+    // Equal ring and cog: the top tangent is y = r, parallel to y = 0.
+    const suspension = singlePivot()
+    const top = okSweep(suspension).samples[0]!
+    expect(antiSquat(suspension, top, 32, levelStance(top), COM)).toBeNull()
+  })
+
+  it('anti-rise with a translating caliper body runs along the perpendicular direction', () => {
+    // Parallelogram coupler: its IC is at infinity, so the brake line runs
+    // from the contact along the links, (−cosθ, sinθ), reaching
+    // −(800 − contact x)·tanθ at the front contact.
+    const suspension = { ...fourBar(), caliperBody: 'coupler' }
+    for (const s of okSweep(suspension).samples.filter((_, i) => i % 20 === 0)) {
+      const t = thetaOf(s.wheelTravel)
+      const stance = levelStance(s)
+      const height = -(800 - s.rearAxle.x) * Math.tan(t)
+      expect(antiRise(s, stance, COM)).toBeCloseTo((height / COM) * 100, 6)
+    }
+  })
+
+  it('anti-rise is null without a caliper instant centre (caliper on the frame)', () => {
+    const suspension = { ...singlePivot(), caliperBody: 'frame' }
+    const top = okSweep(suspension).samples[0]!
+    expect(antiRise(top, levelStance(top), COM)).toBeNull()
+  })
+
+  it('both are null without a positive CoM height', () => {
+    const suspension = singlePivot()
+    const top = okSweep(suspension).samples[0]!
+    expect(antiRise(top, levelStance(top), 0)).toBeNull()
+    expect(antiSquat(suspension, top, 10, levelStance(top), 0)).toBeNull()
+  })
+
+  it('anti-squat measures in the stance, so a pitched stance changes it', () => {
+    const suspension = singlePivot()
+    const top = okSweep(suspension).samples[0]!
+    const pitch = 0.05
+    const pitched: GroundStance = {
+      toStance: (p) => ({
+        x: p.x * Math.cos(pitch) - p.y * Math.sin(pitch),
+        y: p.x * Math.sin(pitch) + p.y * Math.cos(pitch) + 350,
+      }),
+      rearContact: { x: -400 * Math.cos(pitch), y: 0 },
+      frontContact: { x: 800, y: 0 },
+    }
+    // Rotating the frame about the pivot tilts the line through it: hand-computed
+    // anti-rise from contact (−400 cos p, 0) through (0, 350).
+    const expected = ((350 * (800 + 400 * Math.cos(pitch))) / (400 * Math.cos(pitch)) / COM) * 100
+    expect(antiRise(top, pitched, COM)).toBeCloseTo(expected, 6)
+    expect(antiSquat(suspension, top, 10, pitched, COM)).not.toBeCloseTo(
+      antiSquat(suspension, top, 10, levelStance(top), COM)!,
+      0,
+    )
   })
 })
 

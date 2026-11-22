@@ -3,6 +3,7 @@ import {
   forkTravel,
   isModified,
   livePose,
+  pedalling,
   plottedCogs,
   rearTravel,
   sagPoint,
@@ -14,6 +15,7 @@ import { usePlayback } from './app/usePlayback'
 import BikeCanvas from './components/BikeCanvas'
 import ChartPanel from './components/ChartPanel'
 import ChipControls from './components/ChipControls'
+import ComPanel from './components/ComPanel'
 import DerivedPanel from './components/DerivedPanel'
 import DrivetrainPanel from './components/DrivetrainPanel'
 import GeometryControls from './components/GeometryControls'
@@ -67,6 +69,17 @@ export default function App() {
         ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }, chainCog)
         : null,
     [workingCopy, frontTravel, rearStroke, chainCog],
+  )
+  const sag = sagPoint(state)
+  const sagRear = sag.rear?.stroke ?? 0
+  const sagFront = sag.front?.travel ?? 0
+  // Rebuilt when the linkage, the sag point or the CoM override changes, not on a slider move.
+  const pedallingSetup = useMemo(
+    () =>
+      workingCopy
+        ? pedalling(workingCopy, { front: sagFront, rear: sagRear }, state.comOverride)
+        : null,
+    [workingCopy, sagFront, sagRear, state.comOverride],
   )
   const overlays = useMemo(() => (workingCopy ? chipOverlays(workingCopy) : []), [workingCopy])
   // Fits every reachable pose, so moving a travel slider never refits.
@@ -142,7 +155,7 @@ export default function App() {
               onChange={(chip, position) => dispatch({ type: 'setChip', chip, position })}
             />
             <SagPanel
-              sag={sagPoint(state)}
+              sag={sag}
               rearSag={rearSag}
               onRearSag={(value) => dispatch({ type: 'setRearSag', value })}
               frontSag={frontSag}
@@ -156,6 +169,12 @@ export default function App() {
                 onCogs={(cogs) => edit({ type: 'setCogs', cogs })}
                 plotted={cogs}
                 onPlotted={(cogs) => dispatch({ type: 'setPlottedCogs', cogs })}
+              />
+            )}
+            {pedallingSetup && (
+              <ComPanel
+                com={pedallingSetup.com}
+                onOverride={(value) => dispatch({ type: 'setComOverride', value })}
               />
             )}
             {pose && <DerivedPanel derived={pose.derived} />}
@@ -201,6 +220,7 @@ export default function App() {
             sweep={workingCopy.sweep}
             linkage={workingCopy.linkage}
             cogs={cogs}
+            pedalling={pedallingSetup}
             overlays={overlays}
             rearStroke={rearStroke}
             rearWheelTravel={pose?.rearWheelTravel ?? null}

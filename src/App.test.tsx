@@ -1096,6 +1096,129 @@ describe('Drivetrain', () => {
   })
 })
 
+describe('Centre of mass, anti-squat and anti-rise', () => {
+  function comPanel() {
+    return screen.queryByRole('region', { name: 'Centre of mass' })
+  }
+
+  function figure(name: 'Anti-squat' | 'Anti-rise') {
+    return screen.getByRole('figure', { name })
+  }
+
+  /** A Derived panel length in the ground stance: the effective value when shown. */
+  function stanceValue(label: string) {
+    const text = derivedValue(label)?.textContent ?? ''
+    const effective = /\(effective (-?\d+) mm\)/.exec(text)
+    return Number(effective ? effective[1] : /^(-?\d+) mm/.exec(text)![1])
+  }
+
+  /** The curves only, without the current-travel marker. */
+  function curves(name: 'Anti-squat' | 'Anti-rise') {
+    return [...figure(name).querySelectorAll('[data-series] path')].map((p) => p.getAttribute('d'))
+  }
+
+  it('derives the CoM height as BB height at sag + 1.2 × stack', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    const panel = comPanel()!
+    const derived = inputValue('CoM height')
+    expect(within(panel).getByText(`Derived: ${derived} mm`)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sag' }))
+    const expected = mmValue('BB height') + 1.2 * stanceValue('Stack')
+    // Both readouts round to whole mm.
+    expect(Math.abs(derived - expected)).toBeLessThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Reset to derived' })).toBeDisabled()
+  })
+
+  it('shows anti-squat per plotted cog and anti-rise, with markers and the CoM in use', async () => {
+    await renderApp()
+    const com = inputValue('CoM height')
+
+    for (const [name, y] of [
+      ['Anti-squat', 'Anti-squat (%)'],
+      ['Anti-rise', 'Anti-rise (%)'],
+    ] as const) {
+      const chart = figure(name)
+      expect(within(chart).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
+      expect(within(chart).getByText(y)).toBeInTheDocument()
+      expect(within(chart).getByRole('img', { name: /current travel/i })).toBeInTheDocument()
+      expect(
+        within(chart).getByText(new RegExp(`CoM height ${com} mm \\(derived\\)`)),
+      ).toBeVisible()
+      expect(curves(name).length).toBeGreaterThan(0)
+    }
+    expect(
+      within(screen.getByRole('list', { name: 'Anti-squat legend' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['10T', '24T', '52T'])
+    // Anti-rise has one curve per chip combination.
+    expect(figure('Anti-rise').querySelectorAll('[data-series]')).toHaveLength(2)
+  })
+
+  it('an override changes the curves, and "Reset to derived" restores them', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const derived = inputValue('CoM height')
+    const antiSquat = curves('Anti-squat')
+    const antiRise = curves('Anti-rise')
+
+    const field = screen.getByRole('spinbutton', { name: 'CoM height' })
+    await user.clear(field)
+    await user.type(field, '1500{Enter}')
+
+    expect(inputValue('CoM height')).toBe(1500)
+    expect(curves('Anti-squat')).not.toEqual(antiSquat)
+    expect(curves('Anti-rise')).not.toEqual(antiRise)
+    expect(
+      within(figure('Anti-squat')).getByText(/CoM height 1500 mm \(overridden\)/),
+    ).toBeVisible()
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reset to derived' }))
+    expect(inputValue('CoM height')).toBe(derived)
+    expect(curves('Anti-squat')).toEqual(antiSquat)
+    expect(curves('Anti-rise')).toEqual(antiRise)
+  })
+
+  it('the front slider does not change the curves', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(screen.getByRole('checkbox', { name: 'Link travel' }))
+    const antiSquat = curves('Anti-squat')
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '100' },
+    })
+
+    expect(curves('Anti-squat')).toEqual(antiSquat)
+  })
+
+  it('the override is per-bike session state: kept by Reset, cleared when a bike loads', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const derived = inputValue('CoM height')
+
+    const field = screen.getByRole('spinbutton', { name: 'CoM height' })
+    await user.clear(field)
+    await user.type(field, '1400{Enter}')
+    fireEvent.change(screen.getByRole('slider', { name: 'Chainring' }), {
+      target: { value: '34' },
+    })
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(inputValue('CoM height')).toBe(1400)
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(comPanel()).not.toBeInTheDocument()
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    expect(inputValue('CoM height')).toBe(derived)
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({

@@ -129,6 +129,10 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
 - **Leverage ratio:** d(wheel travel)/d(stroke).
 - **Chain growth:** the change from top-out in the length of the chain's tension run. Sprockets use pitch radii, 12.7 / (2 sin(π/N)); the chainring is centred on the BB and the cog on the rear axle. The chain runs over the top of the chainring and the cog, and round an idler on the side away from the straight chainring-to-cog line (over it when its centre is above that line, under it when below). The run is measured from the bottom of the chainring to the bottom of the cog, both fixed to the front frame. **Pedal kickback** (°) = chain growth × 360 / (chainring teeth × 12.7).
+- **CoM height:** BB height at the sag point + 1.2 × stack, held constant over the travel. This is an approximation; the app lets riders override it.
+- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+- **Anti-rise:** the same measure for the line from the rear contact patch through the `caliperBody`'s instant centre relative to the frame (along the direction perpendicular to its velocity when that body only translates).
+- Both are evaluated in the ground stance with the fork at its sag point. Parallel lines give no value (a gap in the chart).
 
 ### Kinematic rules
 

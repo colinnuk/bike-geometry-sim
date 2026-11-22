@@ -1,10 +1,14 @@
 import { useMemo } from 'react'
+import type { Pedalling } from '../app/appState'
 import type { ChipOverlay } from '../editing/workingCopy'
 import type { Suspension } from '../library/bikeSchema'
 import {
   CHIP_CAP,
+  antiRise,
+  antiSquat,
   chainGrowth,
   type ChainSample,
+  type GroundStance,
   type Sweep,
   type SuspensionSample,
 } from '../suspension/kinematics'
@@ -25,6 +29,8 @@ interface Props {
   linkage: Suspension
   /** The cogs (teeth) the per-cog charts plot, ascending. */
   cogs: readonly number[]
+  /** The CoM height and the sag stance for anti-squat and anti-rise; null draws gaps. */
+  pedalling: Pedalling | null
 }
 
 const mm = (value: number) => `${Math.round(value)} mm`
@@ -69,11 +75,8 @@ function cogSeriesOf(
   sweep: Sweep,
   overlays: readonly ChipOverlay[] | null,
   cogs: readonly number[],
-  growth: (sweep: Sweep, cog: number) => ChainSample[],
-  y: (sample: ChainSample) => number,
+  points: (sweep: Sweep, cog: number) => ChartPoint[],
 ): ChartSeries[] {
-  const points = (swept: Sweep, cog: number) =>
-    growth(swept, cog).map((g) => ({ x: g.wheelTravel, y: y(g) }))
   if (cogs.length === 1) {
     const [cog] = cogs as [number]
     return seriesOf(id, `${cog}T`, sweep, overlays, (swept) => points(swept, cog))
@@ -94,6 +97,7 @@ export default function ChartPanel({
   rearWheelTravel,
   linkage,
   cogs,
+  pedalling,
 }: Props) {
   // Only rebuilt when the linkage or the chips change, not on every slider move.
   const [leverage, travel] = useMemo(
@@ -124,12 +128,63 @@ export default function ChartPanel({
       if (!byCog.has(cog)) byCog.set(cog, chainGrowth(linkage, swept, cog))
       return byCog.get(cog)!
     }
+    const points = (y: (sample: ChainSample) => number) => (swept: Sweep, cog: number) =>
+      growthOf(swept, cog).map((g) => ({ x: g.wheelTravel, y: y(g) }))
     return [
-      cogSeriesOf('growth', sweep, overlays, cogs, growthOf, (g) => g.growth),
-      cogSeriesOf('kickback', sweep, overlays, cogs, growthOf, (g) => g.kickback),
+      cogSeriesOf(
+        'growth',
+        sweep,
+        overlays,
+        cogs,
+        points((g) => g.growth),
+      ),
+      cogSeriesOf(
+        'kickback',
+        sweep,
+        overlays,
+        cogs,
+        points((g) => g.kickback),
+      ),
     ]
   }, [sweep, overlays, linkage, cogs])
+  const [antiSquatSeries, antiRiseSeries] = useMemo((): [ChartSeries[], ChartSeries[]] => {
+    // Each sample's stance (fork at sag) is solved once and shared by both charts.
+    const stances = new Map<Sweep, (GroundStance | null)[]>()
+    const stancesOf = (swept: Sweep) => {
+      if (!stances.has(swept)) {
+        stances.set(
+          swept,
+          swept.samples.map((s) => pedalling?.stanceAt(s.rearAxle) ?? null),
+        )
+      }
+      return stances.get(swept)!
+    }
+    const com = pedalling?.com.height ?? 0
+    const valueOf = (
+      stance: GroundStance | null,
+      value: (stance: GroundStance) => number | null,
+    ) => (stance ? value(stance) : null)
+    return [
+      cogSeriesOf('anti-squat', sweep, overlays, cogs, (swept, cog) =>
+        swept.samples.map((s, i) => ({
+          x: s.wheelTravel,
+          y: valueOf(stancesOf(swept)[i]!, (st) => antiSquat(linkage, s, cog, st, com)),
+        })),
+      ),
+      seriesOf('anti-rise', 'Anti-rise', sweep, overlays, (swept) =>
+        swept.samples.map((s, i) => ({
+          x: s.wheelTravel,
+          y: valueOf(stancesOf(swept)[i]!, (st) => antiRise(s, st, com)),
+        })),
+      ),
+    ]
+  }, [sweep, overlays, linkage, cogs, pedalling])
   const note = overlays === null ? CAPPED_NOTE : undefined
+  const comNote =
+    pedalling &&
+    `CoM height ${mm(pedalling.com.height)} (${pedalling.com.overridden ? 'overridden' : 'derived'}), ` +
+      'fork at sag.'
+  const pedallingNote = [note, comNote].filter(Boolean).join(' ') || undefined
   const travelMarker =
     rearWheelTravel === null
       ? undefined
@@ -177,6 +232,24 @@ export default function ChartPanel({
         series={kickback}
         legend={kickback.length > 1}
         note={note}
+        marker={travelMarker}
+      />
+      <Chart
+        title="Anti-squat"
+        xLabel="Rear wheel travel (mm)"
+        yLabel="Anti-squat (%)"
+        series={antiSquatSeries}
+        legend={antiSquatSeries.length > 1}
+        note={pedallingNote}
+        marker={travelMarker}
+      />
+      <Chart
+        title="Anti-rise"
+        xLabel="Rear wheel travel (mm)"
+        yLabel="Anti-rise (%)"
+        series={antiRiseSeries}
+        legend={antiRiseSeries.length > 1}
+        note={pedallingNote}
         marker={travelMarker}
       />
     </section>

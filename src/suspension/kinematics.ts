@@ -662,11 +662,11 @@ function wrap(s: Sprocket, from: number, to: number): number {
  * to a frame-fixed reference at its bottom. Both references are where the
  * chain heads forward (+x).
  */
-function chainRun(
+function sprocketsOf(
   suspension: Suspension,
   pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
   cog: number,
-): { length: number; path: Point[] } {
+): Sprocket[] {
   const ring: Sprocket = {
     centre: { x: 0, y: 0 },
     radius: sprocketRadius(suspension.drivetrain.chainring),
@@ -689,7 +689,15 @@ function chainRun(
       sense: side >= 0 ? 1 : -1,
     })
   }
+  return sprockets
+}
 
+function chainRun(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): { length: number; path: Point[] } {
+  const sprockets = sprocketsOf(suspension, pose, cog)
   const tangents = sprockets.slice(1).map((s, i) => tangent(sprockets[i]!, s))
   const headings = [0, ...tangents.map((t) => t.heading), 0]
   let length = tangents.reduce((sum, t) => sum + t.length, 0)
@@ -740,4 +748,113 @@ export function chainGrowth(suspension: Suspension, sweep: Sweep, cog: number): 
       kickback: pedalKickback(growth, suspension.drivetrain.chainring),
     }
   })
+}
+
+/**
+ * The bike's ground stance at a sample, for the pedalling and braking curves:
+ * the map from the nominal frame, and both contact patches (ground is y = 0).
+ */
+export interface GroundStance {
+  toStance: (p: Point) => Point
+  rearContact: Point
+  frontContact: Point
+}
+
+interface Line {
+  point: Point
+  direction: Point
+}
+
+/** Where two lines cross; null when they're (near) parallel. */
+function intersect(a: Line, b: Line): Point | null {
+  const cross = a.direction.x * b.direction.y - a.direction.y * b.direction.x
+  const scale = Math.hypot(a.direction.x, a.direction.y) * Math.hypot(b.direction.x, b.direction.y)
+  if (!(scale > 0) || Math.abs(cross) < 1e-9 * scale) return null
+  const dx = b.point.x - a.point.x
+  const dy = b.point.y - a.point.y
+  const t = (dx * b.direction.y - dy * b.direction.x) / cross
+  return { x: a.point.x + t * a.direction.x, y: a.point.y + t * a.direction.y }
+}
+
+/**
+ * A line from the rear contact patch along `direction`, as % of `comHeight`:
+ * its height at the front contact's x. Null for a vertical line or no CoM height.
+ */
+function percentAtFront(stance: GroundStance, direction: Point, comHeight: number): number | null {
+  if (!(comHeight > 0)) return null
+  const height = intersect(
+    { point: stance.rearContact, direction },
+    { point: stance.frontContact, direction: { x: 0, y: 1 } },
+  )
+  return height && ((height.y - stance.frontContact.y) / comHeight) * 100
+}
+
+/** A nominal-frame direction in the stance (rotation only). */
+function directionInStance(stance: GroundStance, d: Point): Point {
+  const origin = stance.toStance({ x: 0, y: 0 })
+  const tip = stance.toStance(d)
+  return { x: tip.x - origin.x, y: tip.y - origin.y }
+}
+
+/** A line from the rear contact patch through `through`, as % of `comHeight` at the front contact. */
+function percentThrough(stance: GroundStance, through: Point, comHeight: number): number | null {
+  const direction = {
+    x: through.x - stance.rearContact.x,
+    y: through.y - stance.rearContact.y,
+  }
+  return percentAtFront(stance, direction, comHeight)
+}
+
+/**
+ * Anti-squat % in `cog` at a sample (chain-force-line method): the line
+ * through the axle perpendicular to its velocity meets the chain's tension
+ * segment leaving the cog; the line from the rear contact patch through that
+ * point, at the front contact's x, over the CoM height. Null when the lines
+ * are parallel or the result is otherwise undefined.
+ */
+export function antiSquat(
+  suspension: Suspension,
+  sample: SuspensionSample,
+  cog: number,
+  stance: GroundStance,
+  comHeight: number,
+): number | null {
+  const v = sample.axleVelocity
+  if (!(Math.hypot(v.x, v.y) > 0)) return null
+  const sprockets = sprocketsOf(suspension, sample, cog)
+  const rear = sprockets.at(-1)!
+  // The tension segment runs from the sprocket before the cog along the tangent's heading.
+  const { heading } = tangent(sprockets.at(-2)!, rear)
+  const angle = contactAngle(rear, heading)
+  const chain: Line = {
+    point: stance.toStance({
+      x: rear.centre.x + rear.radius * Math.cos(angle),
+      y: rear.centre.y + rear.radius * Math.sin(angle),
+    }),
+    direction: directionInStance(stance, { x: Math.cos(heading), y: Math.sin(heading) }),
+  }
+  const axleLine: Line = {
+    point: stance.toStance(sample.rearAxle),
+    direction: directionInStance(stance, { x: -v.y, y: v.x }),
+  }
+  const meet = intersect(axleLine, chain)
+  return meet && percentThrough(stance, meet, comHeight)
+}
+
+/**
+ * Anti-rise % at a sample: the line from the rear contact patch through the
+ * caliper body's instant centre (along its perpendicular direction when that
+ * is at infinity), at the front contact's x, over the CoM height. Null without
+ * an instant centre or for a vertical line.
+ */
+export function antiRise(
+  sample: SuspensionSample,
+  stance: GroundStance,
+  comHeight: number,
+): number | null {
+  const ic = sample.instantCentres.caliper
+  if (!ic) return null
+  return ic.kind === 'point'
+    ? percentThrough(stance, stance.toStance(ic), comHeight)
+    : percentAtFront(stance, directionInStance(stance, ic.direction), comHeight)
 }
