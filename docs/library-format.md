@@ -7,7 +7,7 @@ The bike library is a folder of static JSON files, one file per size of one bike
 - **JSON Schema (Draft 2020-12):** served at `/schema/bike.schema.json` (committed at `public/schema/bike.schema.json`). Point your file's `$schema` at it to get editor validation.
 - **Source of truth:** the Zod schema in `src/library/bikeSchema.ts`. The JSON Schema is generated from it with `pnpm schema:emit`; CI runs `pnpm schema:check` and fails if the committed file is stale.
 - **`schemaVersion`:** every file must carry `"schemaVersion": 1`. Additive, optional fields may be added within a version. Any breaking change (renaming or removing a field, changing a unit or convention, making an optional field required) bumps `schemaVersion` and comes with a migration note in this doc.
-- **Rules the JSON Schema can't express:** `defaultConfiguration` must match a configuration `id`, and configuration ids must be unique within a file. The app and the library build enforce both.
+- **Rules the JSON Schema can't express:** `defaultConfiguration` must match a configuration `id`, and configuration ids must be unique within a file, and a `suspension` block's references must resolve (see [Suspension](#suspension)). The app and the library build enforce these.
 - Unknown properties are rejected, so typos fail validation instead of being silently ignored.
 
 ## Folder layout
@@ -22,7 +22,7 @@ For example `public/bikes/generic/trail/M.json` or `public/bikes/acme/ridgeline-
 
 `pnpm library:build` scans `public/bikes`, validates every size file against the schema, solves every configuration and writes `public/bikes/index.json` (served at `/bikes/index.json`). It runs automatically before `pnpm dev` and `pnpm build`, and as a CI step.
 
-- **Fails** (exit 1, no index written) on: a file that isn't valid JSON or fails the schema, a file outside the `<brand>/<model-year>/<size>.json` layout, a duplicate brand/model/year/size, or a configuration the solver rejects (e.g. a chainstay shorter than the BB drop).
+- **Fails** (exit 1, no index written) on: a file that isn't valid JSON or fails the schema, a file outside the `<brand>/<model-year>/<size>.json` layout, a duplicate brand/model/year/size, a configuration the solver rejects (e.g. a chainstay shorter than the BB drop), or a `suspension` block that breaks a kinematic rule (see [Suspension](#suspension)).
 - **Warns** (carries on) when a `published` value is outside the tolerance (see below).
 
 The index is **generated, not committed**: `public/bikes/index.json` is gitignored and rebuilt on every dev start, build and CI run, so it can't go stale. Its shape:
@@ -104,6 +104,70 @@ The index is **generated, not committed**: `public/bikes/index.json` is gitignor
 - **Seat tube:** a straight tube from the BB at `seatAngle`, `seatTubeLength` long (centre-to-top). Effective vs actual seat angle isn't modelled.
 - **Wheels:** `rim` is `"29"`, `"27.5"` or `"26"`. 700c uses `"29"` (same 622 mm bead seat diameter). Front and rear are set separately, so mullets are just different `rim` values.
 - **Tyre height ≈ width:** the wheel radius is `(BSD + 2 × tyreWidth) / 2`. Real tyres vary, so derived BB height and trail are only accurate to a few mm.
+
+## Suspension
+
+A full-suspension configuration carries an optional `suspension` block describing its rear linkage. Leave it out for a hardtail (`fork.travel` set) or a fully rigid bike. It lives on the **configuration**, so a mullet configuration can carry its own linkage.
+
+The linkage is a set of named **points**, grouped into rigid **bodies** joined by revolute pivots, and driven by the **shock**. Sliding joints (e.g. Switch Infinity) aren't supported; model a flex-stay as a pivot at the flex point.
+
+### Fields
+
+- **`points`:** named points `{ "x": …, "y": … }` in the frame's own coordinates: BB at the origin, x forward, y up, mm.
+- **`bodies`:** `{ "id", "points" }`, each with at least two points. The id `"frame"` is required and reserved for the front frame, which is fixed. A point listed on two or more bodies is a **pivot** joining them.
+- **`shock`:** `bodyEye` and `shaftEye` (points, each on a body), `eyeToEye` and `stroke` (mm).
+- **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
+- **`caliperBody`:** the body the rear brake caliper is mounted on.
+- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
+
+### Conventions
+
+- **Reference state:** every point describes the bike at **full extension (top-out)**, the same state the frame numbers describe.
+- **Rear axle:** at top-out the rear-axle point must sit at x = −√(chainstayLength² − bbDrop²), y = bbDrop, so the linkage and the quoted geometry agree.
+- **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
+- **Leverage ratio:** d(wheel travel)/d(stroke).
+
+### Kinematic rules
+
+The schema checks references: every point a body, the shock or the rear axle names exists, body ids are unique, the shock eyes are on a body, and `caliperBody` names a body. The library build then checks, as **errors**:
+
+- **Mobility:** without the shock the linkage has exactly one degree of freedom. The Grübler count, 3 × (moving bodies) − 2 × Σ(bodies sharing a point − 1), must be 1.
+- **Shock length:** at top-out the shock eyes are `eyeToEye` apart, ±0.5 mm.
+- **Axle position:** at top-out the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
+- **Assembly:** the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
+- **Travel:** wheel travel strictly increases with stroke.
+
+Messages name the configuration, the culprit (a point, body or the shock) and the stroke where it failed.
+
+### Worked example: a Horst 4-bar
+
+The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210 × 55 shock against the frame. That gives about 141 mm of travel, with a leverage ratio falling from 3.1 to 2.5.
+
+```json
+"suspension": {
+  "points": {
+    "mainPivot": { "x": -55, "y": 65 },
+    "horstPivot": { "x": -392, "y": 12 },
+    "rearAxle": { "x": -433.964, "y": 30 },
+    "seatstayPivot": { "x": -130, "y": 345 },
+    "rockerPivot": { "x": -60, "y": 330 },
+    "shockFrameEye": { "x": 82, "y": 209 },
+    "shockRockerEye": { "x": -53, "y": 370 }
+  },
+  "bodies": [
+    { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
+    { "id": "chainstay", "points": ["mainPivot", "horstPivot"] },
+    { "id": "seatstay", "points": ["horstPivot", "rearAxle", "seatstayPivot"] },
+    { "id": "rocker", "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"] }
+  ],
+  "shock": { "bodyEye": "shockFrameEye", "shaftEye": "shockRockerEye", "eyeToEye": 210, "stroke": 55 },
+  "rearAxle": "rearAxle",
+  "caliperBody": "seatstay",
+  "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
+}
+```
+
+Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies each (`mainPivot`, `horstPivot`, `seatstayPivot`, `rockerPivot`: 2 × 4 = 8), so 9 − 8 = 1. The shock eyes are 210.1 mm apart, within ±0.5 of `eyeToEye`.
 
 ## Configurations (flip chips, mullets)
 

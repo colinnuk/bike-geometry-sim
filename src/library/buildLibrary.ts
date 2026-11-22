@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { solve } from '../geometry/solve.ts'
+import { checkSuspension } from '../suspension/kinematics.ts'
 import { parseBikeFile, SCHEMA_VERSION, type BikeFile, type Category } from './bikeSchema.ts'
 import { crossCheck } from './crossCheck.ts'
 
@@ -113,6 +114,12 @@ export function buildLibrary(rootDir: string): LibraryBuild {
           message: `Configuration "${config.id}": ${result.error.field}: ${result.error.message}`,
         })
         continue
+      }
+      if (config.suspension) {
+        for (const problem of checkSuspension(config.suspension, config.frame)) {
+          solved = false
+          errors.push({ path, message: `Configuration "${config.id}": ${problem}` })
+        }
       }
       for (const m of crossCheck(config.published, result.derived)) {
         warnings.push({

@@ -157,6 +157,110 @@ describe('parseBikeFile', () => {
   })
 })
 
+/** A Horst 4-bar matching the trail frame above (axle at chainstay 435, drop 30). */
+const horst = () => ({
+  points: {
+    main: { x: -60, y: 70 },
+    horst: { x: -390, y: 15 },
+    axle: { x: -433.964, y: 30 },
+    seatstayTop: { x: -110, y: 330 },
+    rockerPivot: { x: -50, y: 320 },
+    shockFrame: { x: 140, y: 150 },
+    shockRocker: { x: -50, y: 360 },
+  },
+  bodies: [
+    { id: 'frame', points: ['main', 'rockerPivot', 'shockFrame'] },
+    { id: 'chainstay', points: ['main', 'horst'] },
+    { id: 'seatstay', points: ['horst', 'axle', 'seatstayTop'] },
+    { id: 'rocker', points: ['rockerPivot', 'seatstayTop', 'shockRocker'] },
+  ],
+  shock: { bodyEye: 'shockFrame', shaftEye: 'shockRocker', eyeToEye: 210, stroke: 55 },
+  rearAxle: 'axle',
+  caliperBody: 'seatstay',
+  drivetrain: { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+})
+
+type Suspension = ReturnType<typeof horst>
+
+function expectInvalidSuspension(mutate: (s: Suspension) => void, pathFragment: string) {
+  expectInvalid((f) => {
+    const suspension = horst()
+    mutate(suspension)
+    ;(f.configurations[0] as Record<string, unknown>).suspension = suspension
+  }, pathFragment)
+}
+
+describe('parseBikeFile: suspension', () => {
+  it('accepts a configuration with a suspension block', () => {
+    const file = trailFile() as Mutable
+    ;(file.configurations[0] as Record<string, unknown>).suspension = horst()
+    const result = parseBikeFile(file)
+    expect(result.ok ? null : result.errors).toBeNull()
+    if (result.ok) expect(result.bike.configurations[0]?.suspension?.rearAxle).toBe('axle')
+  })
+
+  it('rejects a body that references an unknown point', () => {
+    expectInvalidSuspension((s) => {
+      s.bodies[1]!.points.push('nowhere')
+    }, 'configurations.0.suspension.bodies.1.points.2: Unknown point "nowhere"')
+  })
+
+  it('rejects shock eyes and a rear axle that are unknown points', () => {
+    expectInvalidSuspension((s) => {
+      s.shock.bodyEye = 'nope'
+    }, 'suspension.shock.bodyEye: Unknown point "nope"')
+    expectInvalidSuspension((s) => {
+      s.rearAxle = 'nope'
+    }, 'suspension.rearAxle: Unknown point "nope"')
+  })
+
+  it('rejects a shock eye that is on no body', () => {
+    expectInvalidSuspension((s) => {
+      ;(s.points as Record<string, { x: number; y: number }>).loose = { x: 0, y: 0 }
+      s.shock.shaftEye = 'loose'
+    }, 'suspension.shock.shaftEye: Point "loose" is not on any body')
+  })
+
+  it('rejects a body with fewer than two points', () => {
+    expectInvalidSuspension((s) => {
+      s.bodies[1]!.points = ['main']
+    }, 'suspension.bodies.1.points')
+  })
+
+  it('rejects duplicate body ids and a missing frame body', () => {
+    expectInvalidSuspension((s) => {
+      s.bodies[2]!.id = 'chainstay'
+    }, 'suspension.bodies.2.id: Duplicate body id "chainstay"')
+    expectInvalidSuspension((s) => {
+      s.bodies[0]!.id = 'front'
+    }, 'suspension.bodies: Needs a body with id "frame"')
+  })
+
+  it('rejects a rear axle on the frame, or on more than one body', () => {
+    expectInvalidSuspension((s) => {
+      s.rearAxle = 'shockFrame'
+    }, 'suspension.rearAxle: The rear axle must not be on the frame')
+    expectInvalidSuspension((s) => {
+      s.rearAxle = 'horst'
+    }, 'suspension.rearAxle: The rear axle must be on exactly one body')
+  })
+
+  it('rejects an unknown caliper body', () => {
+    expectInvalidSuspension((s) => {
+      s.caliperBody = 'swingarm'
+    }, 'suspension.caliperBody: Unknown body "swingarm"')
+  })
+
+  it('rejects non-integer or descending cogs', () => {
+    expectInvalidSuspension((s) => {
+      s.drivetrain.cogs = [10, 12.5]
+    }, 'suspension.drivetrain.cogs.1')
+    expectInvalidSuspension((s) => {
+      s.drivetrain.cogs = [12, 10]
+    }, 'suspension.drivetrain.cogs: Cogs must be in ascending order')
+  })
+})
+
 describe('published JSON Schema', () => {
   const committedPath = resolve(JSON_SCHEMA_PATH)
 

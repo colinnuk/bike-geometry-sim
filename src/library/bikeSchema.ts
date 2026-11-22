@@ -67,6 +67,87 @@ export const publishedSchema = z
   })
   .describe('Values the manufacturer quotes, cross-checked against the solver at build time.')
 
+/** Body id reserved for the front frame, which is fixed. */
+export const FRAME_BODY = 'frame'
+
+export const pointSchema = z.strictObject({ x: z.number(), y: z.number() })
+
+const teeth = z.int().positive()
+
+export const suspensionSchema = z
+  .strictObject({
+    points: z
+      .record(z.string().min(1), pointSchema)
+      .describe('Named points in the nominal frame, at full extension (top-out).'),
+    bodies: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1),
+          points: z.array(z.string().min(1)).min(2, 'A body needs at least 2 points'),
+        }),
+      )
+      .min(2)
+      .describe(
+        `Rigid bodies. "${FRAME_BODY}" is the fixed front frame; a point on 2+ bodies is a pivot joining them.`,
+      ),
+    shock: z.strictObject({
+      bodyEye: z.string().min(1),
+      shaftEye: z.string().min(1),
+      eyeToEye: length,
+      stroke: length,
+    }),
+    rearAxle: z.string().min(1).describe('Point on exactly one body, which is not the frame.'),
+    caliperBody: z.string().min(1).describe('Body the rear brake caliper is mounted on.'),
+    drivetrain: z.strictObject({
+      chainring: teeth,
+      cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
+    }),
+  })
+  .superRefine((s, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: 'custom', path, message })
+    const bodiesOf = (point: string) =>
+      s.bodies.filter((b) => b.points.includes(point)).map((b) => b.id)
+    const knownPoint = (point: string, path: (string | number)[]) => {
+      const known = Object.hasOwn(s.points, point)
+      if (!known) issue(path, `Unknown point "${point}"`)
+      return known
+    }
+
+    const ids = new Set<string>()
+    s.bodies.forEach((body, i) => {
+      if (ids.has(body.id)) issue(['bodies', i, 'id'], `Duplicate body id "${body.id}"`)
+      ids.add(body.id)
+      body.points.forEach((point, j) => knownPoint(point, ['bodies', i, 'points', j]))
+    })
+    if (!ids.has(FRAME_BODY)) issue(['bodies'], `Needs a body with id "${FRAME_BODY}"`)
+
+    for (const eye of ['bodyEye', 'shaftEye'] as const) {
+      const point = s.shock[eye]
+      if (knownPoint(point, ['shock', eye]) && bodiesOf(point).length === 0) {
+        issue(['shock', eye], `Point "${point}" is not on any body`)
+      }
+    }
+
+    if (knownPoint(s.rearAxle, ['rearAxle'])) {
+      const bodies = bodiesOf(s.rearAxle)
+      if (bodies.includes(FRAME_BODY)) {
+        issue(['rearAxle'], 'The rear axle must not be on the frame')
+      } else if (bodies.length !== 1) {
+        issue(['rearAxle'], 'The rear axle must be on exactly one body')
+      }
+    }
+
+    if (!ids.has(s.caliperBody)) issue(['caliperBody'], `Unknown body "${s.caliperBody}"`)
+
+    if (s.drivetrain.cogs.some((cog, i, cogs) => i > 0 && cog <= cogs[i - 1]!)) {
+      issue(['drivetrain', 'cogs'], 'Cogs must be in ascending order')
+    }
+  })
+  .describe(
+    'Full-suspension linkage. Absent for a hardtail or rigid bike. See docs/library-format.md.',
+  )
+
 export const configurationSchema = z.strictObject({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -74,6 +155,7 @@ export const configurationSchema = z.strictObject({
   fork: forkSchema,
   wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
   published: publishedSchema.optional(),
+  suspension: suspensionSchema.optional(),
 })
 
 export const bikeFileSchema = z
@@ -123,6 +205,8 @@ export const bikeFileSchema = z
 export type BikeFile = z.infer<typeof bikeFileSchema>
 export type BikeConfiguration = z.infer<typeof configurationSchema>
 export type Category = z.infer<typeof categorySchema>
+export type Suspension = z.infer<typeof suspensionSchema>
+export type Point = z.infer<typeof pointSchema>
 
 // Compile-time checks: a configuration can be passed straight to `solve`,
 // and the rim enum matches the solver's presets.

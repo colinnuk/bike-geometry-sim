@@ -2,6 +2,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { sweepSuspension } from '../suspension/kinematics'
+import { parseBikeFile } from './bikeSchema'
 import { buildLibrary } from './buildLibrary'
 
 // Solver output for this geometry: wheelbase ≈ 1237, trail ≈ 129,
@@ -190,6 +192,117 @@ describe('buildLibrary', () => {
     expect(index.brands).toHaveLength(1)
   })
 
+  describe('suspension', () => {
+    /** Horst 4-bar for the trail frame above: axle at chainstay 435, BB drop 30. */
+    const horst = () => ({
+      points: {
+        main: { x: -55, y: 65 },
+        horst: { x: -392, y: 12 },
+        axle: { x: -433.964, y: 30 },
+        seatstayTop: { x: -130, y: 345 },
+        rockerPivot: { x: -60, y: 330 },
+        shockFrame: { x: 82, y: 209 },
+        shockRocker: { x: -53, y: 370 },
+      },
+      bodies: [
+        { id: 'frame', points: ['main', 'rockerPivot', 'shockFrame'] },
+        { id: 'chainstay', points: ['main', 'horst'] },
+        { id: 'seatstay', points: ['horst', 'axle', 'seatstayTop'] },
+        { id: 'rocker', points: ['rockerPivot', 'seatstayTop', 'shockRocker'] },
+      ],
+      shock: { bodyEye: 'shockFrame', shaftEye: 'shockRocker', eyeToEye: 210, stroke: 55 },
+      rearAxle: 'axle',
+      caliperBody: 'seatstay',
+      drivetrain: { chainring: 32, cogs: [10, 52] },
+    })
+
+    function buildWith(mutate: (s: ReturnType<typeof horst>) => void = () => {}) {
+      const suspension = horst()
+      mutate(suspension)
+      const bike = bikeFile()
+      bike.configurations = [{ ...bike.configurations[0]!, suspension } as never]
+      put('generic/trail/M.json', bike)
+      return buildLibrary(root)
+    }
+
+    it('accepts a linkage that matches the frame and assembles over the stroke', () => {
+      const { index, errors } = buildWith()
+      expect(errors).toEqual([])
+      expect(index.brands).toHaveLength(1)
+    })
+
+    it('fails when the rear axle point does not match chainstay and BB drop', () => {
+      const { index, errors } = buildWith((s) => {
+        s.points.axle = { x: -433.964, y: 31 }
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": rear axle "axle" is 1\.0 mm from .*chainstayLength 435.*bbDrop 30/,
+          ),
+        },
+      ])
+      expect(index.brands).toEqual([])
+    })
+
+    it('fails when the shock eyes are not eyeToEye apart at top-out', () => {
+      const { errors } = buildWith((s) => {
+        s.shock.eyeToEye = 211
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": shock eyes are 210\.1 mm apart at top-out, not eyeToEye 211/,
+          ),
+        },
+      ])
+    })
+
+    it('fails when the linkage does not assemble over the full stroke', () => {
+      const { errors } = buildWith((s) => {
+        s.shock.stroke = 120
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(/Configuration "standard": .*at stroke \d+(\.\d)? mm/),
+        },
+      ])
+    })
+
+    it('fails when wheel travel does not keep increasing with stroke', () => {
+      // Move the shock to the other side of the rocker pivot, so compressing
+      // it drives the rear wheel down.
+      const { errors } = buildWith((s) => {
+        s.points.shockRocker = { x: -67, y: 290 }
+        s.points.shockFrame = { x: -67 + 210, y: 290 }
+        s.shock.stroke = 30
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringMatching(
+            /Configuration "standard": wheel travel stops increasing at stroke 0\.5 mm/,
+          ),
+        },
+      ])
+    })
+
+    it('reports bad references from the schema with their path', () => {
+      const { errors } = buildWith((s) => {
+        s.caliperBody = 'swingarm'
+      })
+      expect(errors).toEqual([
+        {
+          path: 'generic/trail/M.json',
+          message: expect.stringContaining('configurations.0.suspension.caliperBody'),
+        },
+      ])
+    })
+  })
+
   it('accepts the committed seed library with no errors or warnings', () => {
     const { index, errors, warnings } = buildLibrary(
       resolve(import.meta.dirname, '../../public/bikes'),
@@ -205,6 +318,42 @@ describe('buildLibrary', () => {
       'Trail',
       'XC',
     ])
+  })
+
+  describe('full-suspension seeds are plausible at their default configuration', () => {
+    // From the spec's seed table: rear travel ±5 mm, shock eye-to-eye × stroke, fork travel.
+    const SEEDS = [{ model: 'trail', travel: 140, shock: [210, 55], fork: 150 }]
+
+    it.each(SEEDS)('$model', ({ model, travel, shock, fork }) => {
+      const parsed = parseBikeFile(
+        JSON.parse(
+          readFileSync(
+            resolve(import.meta.dirname, `../../public/bikes/generic/${model}/M.json`),
+            'utf8',
+          ),
+        ),
+      )
+      if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+      const { bike } = parsed
+      const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+      const suspension = config.suspension!
+      expect([suspension.shock.eyeToEye, suspension.shock.stroke]).toEqual(shock)
+      expect(config.fork.travel).toBe(fork)
+
+      const result = sweepSuspension(suspension)
+      if (!result.ok) throw new Error(result.error.message)
+      const { samples } = result.sweep
+      expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(travel - 5)
+      expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(travel + 5)
+
+      const start = samples[0]!.leverageRatio
+      const end = samples.at(-1)!.leverageRatio
+      expect(start).toBeGreaterThanOrEqual(2.3)
+      expect(start).toBeLessThanOrEqual(3.4)
+      const progression = ((start - end) / start) * 100
+      expect(progression).toBeGreaterThanOrEqual(5)
+      expect(progression).toBeLessThanOrEqual(35)
+    })
   })
 
   it('seeds a hardtail with a 130 mm fork, and keeps road and gravel rigid', () => {
