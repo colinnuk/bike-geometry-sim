@@ -12,7 +12,6 @@ import {
   type Sweep,
   type SuspensionSample,
 } from '../suspension/kinematics'
-import { LB_PER_IN, coilForce } from '../suspension/springs'
 import Chart, { type ChartPoint, type ChartSeries } from './Chart'
 
 interface Props {
@@ -186,10 +185,10 @@ export default function ChartPanel({
       ),
     ]
   }, [sweep, overlays, linkage, cogs, pedalling])
-  const rate = spring?.rate ?? null
+  const springForce = spring?.force ?? null
   const force = useMemo(
     () =>
-      rate === null
+      springForce === null
         ? null
         : seriesOf(
             'rear-force',
@@ -198,10 +197,10 @@ export default function ChartPanel({
             overlays,
             samplePoints((s) => ({
               x: s.wheelTravel,
-              y: coilForce(rate * LB_PER_IN, s.stroke) / s.leverageRatio,
+              y: springForce(s.stroke) / s.leverageRatio,
             })),
           ),
-    [sweep, overlays, rate],
+    [sweep, overlays, springForce],
   )
   const note = overlays === null ? CAPPED_NOTE : undefined
   const comNote =

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import type { SagPoint, SpringSetup } from '../app/appState'
-import { LB_PER_IN, coilForce } from '../suspension/springs'
 import Chart from './Chart'
 
 interface Props {
@@ -14,21 +13,27 @@ interface Props {
 
 const mm = (value: number) => `${Math.round(value)} mm`
 
+/** Plotted points along the travel: enough to draw an air spring's curve. */
+const STEPS = 50
+
 /** Fork force vs fork travel: 1:1, so the spring force is the wheel force. */
 export default function ForkForceChart({ spring, forkTravel, frontTravel, sag }: Props) {
-  const { rate, load } = spring
+  const { force, load } = spring
   const series = useMemo(
     () =>
-      rate === null
+      force === null
         ? []
         : [
             {
               id: 'fork-force',
               label: 'Fork force',
-              points: [0, forkTravel].map((t) => ({ x: t, y: coilForce(rate * LB_PER_IN, t) })),
+              points: Array.from({ length: STEPS + 1 }, (_, i) => {
+                const t = (i / STEPS) * forkTravel
+                return { x: t, y: force(t) }
+              }),
             },
           ],
-    [rate, forkTravel],
+    [force, forkTravel],
   )
   return (
     <Chart

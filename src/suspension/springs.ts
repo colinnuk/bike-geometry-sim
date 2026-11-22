@@ -205,7 +205,9 @@ export function airPressures(
   const area = pistonArea(spring)
   const n = spring.polytropicIndex ?? POLYTROPIC_INDEX
   const v0 = positiveVolume(spring)
-  const positiveAt = (s: number) => (gauge + ATMOSPHERE_KPA) * (v0 / (v0 - area * s)) ** n
+  // A chamber squeezed to nothing (an edit shortened it) pushes without limit.
+  const positiveAt = (s: number) =>
+    v0 - area * s > 0 ? (gauge + ATMOSPHERE_KPA) * (v0 / (v0 - area * s)) ** n : Infinity
   const negativeVolume = (s: number) => area * (spring.negativeLength + s)
   const e = spring.equalisationStroke ?? 0
   return {

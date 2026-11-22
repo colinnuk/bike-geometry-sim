@@ -18,6 +18,7 @@ import {
   type ChipSelection,
   type Sweep,
 } from '../suspension/kinematics'
+import type { SpringSpec } from '../suspension/springs'
 import {
   clampToConfig,
   clampToField,
@@ -77,6 +78,8 @@ export type WorkingCopyAction =
   /** Moves a suspension point, in reference coordinates (top-out, default chips). */
   | { type: 'setPoint'; point: string; axis: 'x' | 'y'; value: number }
   | { type: 'setShock'; field: ShockField; value: number }
+  /** The shock's or the fork's spring; spacers are kept whole and within the maximum. */
+  | { type: 'setSpring'; end: 'shock' | 'fork'; spring: SpringSpec }
 
 /** Editable tooth counts. */
 export const CHAINRING_RANGE = { min: 20, max: 60 } as const
@@ -117,6 +120,17 @@ function withDrivetrain(
     ...state,
     suspension: { ...suspension, drivetrain },
     linkage: linkage && { ...linkage, drivetrain },
+  }
+}
+
+/** Replaces the shock spring. It doesn't move the linkage, so the sweeps are kept. */
+function withShockSpring(state: WorkingCopyState, spring: SpringSpec): WorkingCopyState {
+  const { suspension, linkage } = state
+  if (!suspension) return state
+  return {
+    ...state,
+    suspension: { ...suspension, shock: { ...suspension.shock, spring } },
+    linkage: linkage && { ...linkage, shock: { ...linkage.shock, spring } },
   }
 }
 
@@ -301,6 +315,21 @@ export function workingCopyReducer(
         { ...suspension, shock: { ...suspension.shock, [action.field]: value } },
         { kind: 'shock', field: action.field },
       )
+    }
+    case 'setSpring': {
+      const spring: SpringSpec =
+        action.spring.type === 'air'
+          ? {
+              ...action.spring,
+              spacers: Math.min(
+                action.spring.maxSpacers,
+                Math.max(0, Math.round(action.spring.spacers) || 0),
+              ),
+            }
+          : action.spring
+      if (action.end === 'shock') return withShockSpring(state, spring)
+      if (geometry.fork.travel === undefined) return state
+      return withGeometry(state, { ...geometry, fork: { ...geometry.fork, spring } })
     }
   }
 }

@@ -101,6 +101,7 @@ The index is **generated, not committed**: `public/bikes/index.json` is gitignor
 - **Axle-to-crown (A-C):** measured along the steering axis from the bottom of the head tube **plus** `lowerHeadsetStack`. `lowerHeadsetStack` is optional and defaults to `0`. Set it when the manufacturer's quoted numbers assume an external lower headset cup, so the fork starts that far below the head tube.
 - **Fork offset:** perpendicular distance from the steering axis to the front axle.
 - **Fork travel:** `fork.travel` is optional, in mm. Set it for a suspension fork, and leave it out for a rigid fork (road, gravel and most cyclocross bikes). When it's set, `axleToCrown` is the A-C at **full extension**, and the frame numbers describe the bike with the fork topped out. Compressing the fork by `t` mm shortens the A-C by `t` along the steering axis. The app then shows a "Front travel" slider (0 to `travel`) and a "Fork travel" readout on the canvas. A bike with `fork.travel` and no rear suspension is a hardtail.
+- **Fork spring:** `fork.spring` is optional and only allowed with `fork.travel`. See [Springs](#springs).
 - **Seat tube:** a straight tube from the BB at `seatAngle`, `seatTubeLength` long (centre-to-top). Effective vs actual seat angle isn't modelled.
 - **Wheels:** `rim` is `"29"`, `"27.5"` or `"26"`. 700c uses `"29"` (same 622 mm bead seat diameter). Front and rear are set separately, so mullets are just different `rim` values.
 - **Tyre height ≈ width:** the wheel radius is `(BSD + 2 × tyreWidth) / 2`. Real tyres vary, so derived BB height and trail are only accurate to a few mm.
@@ -115,7 +116,7 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 
 - **`points`:** named points `{ "x": …, "y": … }` in the frame's own coordinates: BB at the origin, x forward, y up, mm.
 - **`bodies`:** `{ "id", "points" }`, each with at least two points. The id `"frame"` is required and reserved for the front frame, which is fixed. A point listed on two or more bodies is a **pivot** joining them.
-- **`shock`:** `bodyEye` and `shaftEye` (points, each on a body), `eyeToEye` and `stroke` (mm).
+- **`shock`:** `bodyEye` and `shaftEye` (points, each on a body), `eyeToEye` and `stroke` (mm), and an optional `spring` (see [Springs](#springs)).
 - **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
 - **`caliperBody`:** the body the rear brake caliper is mounted on.
 - **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
@@ -200,6 +201,56 @@ The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so t
 ```
 
 Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies each (`mainPivot`, `horstPivot`, `seatstayPivot`, `rockerPivot`: 2 × 4 = 8), so 9 − 8 = 1. The shock eyes are 210.1 mm apart, within ±0.5 of `eyeToEye`.
+
+## Springs
+
+`shock.spring` and `fork.spring` describe each end's spring. Both are optional; leaving one out means a **coil**, and the app then recommends a rate. A fork spring needs `fork.travel`.
+
+- **Coil:** `{ "type": "coil" }`. Force is rate × stroke, with no preload.
+- **Air:** `{ "type": "air", … }` with these fields:
+  - `pistonDiameter` (mm): the piston area is A = π × (pistonDiameter / 2)².
+  - `positiveLength` (mm): the positive chamber's length at top-out, before spacers.
+  - `negativeLength` (mm): the negative chamber's length at top-out.
+  - `spacerVolume` (cm³): the volume one spacer takes out of the positive chamber.
+  - `spacers` and `maxSpacers`: how many spacers are fitted, and the most the chamber takes. Whole numbers, with `spacers` ≤ `maxSpacers`.
+  - `polytropicIndex` (optional, default 1.3) and `equalisationStroke` (optional, mm, default 0).
+
+The air model, with s the stroke (or fork travel) and P the set (gauge) pressure:
+
+- The positive chamber holds A × positiveLength − spacers × spacerVolume at top-out, set to P plus atmospheric pressure (101.325 kPa). It follows P × Vⁿ = constant as the stroke shrinks it by A × s.
+- The negative chamber holds A × (negativeLength + s). It equalises with the positive chamber at `equalisationStroke`, and follows the same law from there.
+- Force = (P⁺ − P⁻) × A. Shaft area and the air that moves at equalisation are ignored.
+
+The schema also checks that the positive chamber outlasts the full stroke or fork travel with every spacer fitted.
+
+The app recommends a coil rate or an air pressure (in psi, by root search) that sags the rider to the target. Rider weight × g is shared between the ends by the rear bias; the rear wheel force is the shock force ÷ the leverage ratio, and the fork is 1:1.
+
+**Default air chambers.** When a rider switches an end from coil to air and the file has no air spring there, the app uses these **approximate** chambers, labelled "approximate" in the UI:
+
+|       | pistonDiameter | positiveLength       | negativeLength | spacerVolume | spacers / max |
+| ----- | -------------- | -------------------- | -------------- | ------------ | ------------- |
+| Shock | 36 mm          | 2.2 × stroke + 10 mm | 20 mm          | 3 cm³        | 0 / 6         |
+| Fork  | 28 mm          | travel + 70 mm       | 40 mm          | 8 cm³        | 0 / 6         |
+
+They're tuned so a 60–100 kg rider gets about 100–350 psi in the shock and 50–150 psi in the fork. Real chambers differ, so give a bike its own `spring` when you know it.
+
+```json
+"shock": {
+  "bodyEye": "shockFrameEye",
+  "shaftEye": "shockRockerEye",
+  "eyeToEye": 210,
+  "stroke": 55,
+  "spring": {
+    "type": "air",
+    "pistonDiameter": 36,
+    "positiveLength": 131,
+    "negativeLength": 20,
+    "spacerVolume": 3,
+    "spacers": 1,
+    "maxSpacers": 6
+  }
+}
+```
 
 ## Configurations (flip chips, mullets)
 

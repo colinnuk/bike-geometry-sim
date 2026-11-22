@@ -403,7 +403,8 @@ describe('parseBikeFile: springs', () => {
 
   it('rejects an unknown spring type and a missing air parameter', () => {
     expect(withShockSpring({ type: 'leaf' }).ok).toBe(false)
-    const { pistonDiameter: _, ...partial } = airSpring()
+    const partial: Partial<ReturnType<typeof airSpring>> = airSpring()
+    delete partial.pistonDiameter
     expect(withShockSpring(partial).ok).toBe(false)
   })
 

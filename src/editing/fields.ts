@@ -9,7 +9,7 @@ export interface FieldConfig {
   max: number
   step: number
   /** 'T' is teeth. */
-  unit: 'mm' | '°' | '%' | 'T' | 'kg' | 'lb/in'
+  unit: 'mm' | '°' | '%' | 'T' | 'kg' | 'lb/in' | 'psi' | ''
 }
 
 export const FIELDS: Record<NumericField, FieldConfig> = {

@@ -34,14 +34,20 @@ import {
 } from '../suspension/kinematics'
 import {
   LB_PER_IN,
+  PSI_KPA,
+  airForce,
   coilForce,
+  defaultAirSpring,
   forkCurve,
   nearestStandardRate,
+  recommendedAirPressure,
   recommendedCoilRate,
   solveSag,
   wheelLoad,
+  type AirSpring,
   type LeverageCurve,
   type Sag,
+  type SpringSpec,
 } from '../suspension/springs'
 
 export interface AppState {
@@ -67,6 +73,8 @@ export interface AppState {
   comOverride: number | null
   /** Per-bike session state, like `frontTravel`: coil rate overrides (lb/in); null for recommended. */
   rateOverrides: RateOverrides
+  /** Per-bike session state, like `frontTravel`: air pressure overrides (psi); null for recommended. */
+  pressureOverrides: PressureOverrides
   /**
    * Rider state, kept across bike switches: moving either travel slider sets
    * the other end to the same % of its wheel travel.
@@ -105,6 +113,15 @@ export type AppAction =
   | { type: 'setRearBias'; value: number }
   /** Per-bike session state, kept by Reset: an end's coil rate (lb/in); null for recommended. */
   | { type: 'setRateOverride'; end: SpringEnd; value: number | null }
+  /**
+   * File-backed (Modified): an end's spring type. Air takes the file's air
+   * chamber, else the approximate defaults.
+   */
+  | { type: 'setSpringType'; end: SpringEnd; springType: SpringSpec['type'] }
+  /** File-backed (Modified): an air spring's spacer count. */
+  | { type: 'setSpacers'; end: SpringEnd; value: number }
+  /** Per-bike session state, kept by Reset: an end's air pressure (psi); null for recommended. */
+  | { type: 'setPressureOverride'; end: SpringEnd; value: number | null }
   /** The "Sag" preset: every available end to its sag point. */
   | { type: 'goToSag' }
   /** Every available end to `value` (0–1) of its wheel travel, as the animation plays it. */
@@ -115,7 +132,11 @@ export type SpringEnd = 'front' | 'rear'
 /** Coil rate overrides (lb/in) per end; null uses the recommended rate. */
 export type RateOverrides = Record<SpringEnd, number | null>
 
+/** Air pressure overrides (psi) per end; null uses the recommended pressure. */
+export type PressureOverrides = Record<SpringEnd, number | null>
+
 const NO_RATE_OVERRIDES: RateOverrides = { front: null, rear: null }
+const NO_PRESSURE_OVERRIDES: PressureOverrides = { front: null, rear: null }
 
 export const initialAppState: AppState = {
   index: null,
@@ -128,6 +149,7 @@ export const initialAppState: AppState = {
   plottedCogs: null,
   comOverride: null,
   rateOverrides: NO_RATE_OVERRIDES,
+  pressureOverrides: NO_PRESSURE_OVERRIDES,
   linkTravel: true,
   rearSag: 30,
   frontSag: 20,
@@ -153,18 +175,35 @@ function deepEqual(a: unknown, b: unknown): boolean {
   )
 }
 
-/** Whether the working copy differs from the selected library configuration. */
+/** A spring that says coil is the same as no spring: coil is the default. */
+function withoutCoil<T extends { spring?: SpringSpec }>(part: T): T {
+  return part.spring?.type === 'coil' ? { ...part, spring: undefined } : part
+}
+
+/**
+ * Whether the working copy differs from the selected library configuration.
+ * An absent spring and a coil count as the same.
+ */
 export function isModified(state: AppState): boolean {
   const config = selectedConfiguration(state)
   if (!config || !state.workingCopy) return false
+  const { geometry, suspension } = state.workingCopy
+  const fileGeometry = geometryOf(config)
+  const fileSuspension = config.suspension ?? null
   return (
-    !deepEqual(state.workingCopy.geometry, geometryOf(config)) ||
-    !deepEqual(state.workingCopy.suspension, config.suspension ?? null)
+    !deepEqual(
+      { ...geometry, fork: withoutCoil(geometry.fork) },
+      { ...fileGeometry, fork: withoutCoil(fileGeometry.fork) },
+    ) ||
+    !deepEqual(
+      suspension && { ...suspension, shock: withoutCoil(suspension.shock) },
+      fileSuspension && { ...fileSuspension, shock: withoutCoil(fileSuspension.shock) },
+    )
   )
 }
 
 /** The working copy's fork travel in mm, or null for a rigid fork. */
-export function forkTravel(state: AppState): number | null {
+export function forkTravel(state: Pick<AppState, 'workingCopy'>): number | null {
   return state.workingCopy?.geometry.fork.travel ?? null
 }
 
@@ -187,6 +226,12 @@ export const RATE_RANGE = {
   front: { min: 10, max: 300 },
 } as const
 
+/** Air pressure override range per end (psi). */
+export const PRESSURE_RANGE = {
+  rear: { min: 30, max: 600 },
+  front: { min: 10, max: 300 },
+} as const
+
 /** `value` rounded to a whole number inside `range`. */
 function clampTo(range: { min: number; max: number }, value: number): number {
   return Math.min(range.max, Math.max(range.min, Math.round(value)))
@@ -204,6 +249,7 @@ function withConfiguration(
   cogs: number[] | null = null,
   comOverride: number | null = null,
   rateOverrides: RateOverrides = NO_RATE_OVERRIDES,
+  pressureOverrides: PressureOverrides = NO_PRESSURE_OVERRIDES,
 ): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
@@ -216,6 +262,7 @@ function withConfiguration(
     plottedCogs: cogs,
     comOverride,
     rateOverrides,
+    pressureOverrides,
   }
 }
 
@@ -401,22 +448,61 @@ function rearStrokeAt(state: AppState, fraction: number): number {
   return interpolate(samples, 'wheelTravel', 'stroke', fraction * total)
 }
 
-/** One end's coil spring, set up for the rider. */
-export interface SpringSetup {
+/** What every spring end has, coil or air. */
+interface SpringSetupBase {
   /** The static wheel load (N). */
   load: number
   /** The leverage over the shock stroke, or 1:1 over the fork travel. */
   curve: LeverageCurve
-  /** The recommended rate (lb/in), exact and the nearest standard; null for a 0% target. */
-  recommended: { exact: number; standard: number } | null
-  /** The rate in use (lb/in): the override, else the exact recommendation. */
-  rate: number | null
+  /** The spring force (N at the shock or fork) at a stroke (mm); null without a spring in use. */
+  force: ((stroke: number) => number) | null
   overridden: boolean
-  /** Where the rate in use settles under the load. */
+  /** Where the spring in use settles under the load. */
   sag: Sag
 }
 
-function endSetup(
+/** What the spring setup depends on: none of it moves with the travel sliders. */
+export type SpringInputs = Pick<
+  AppState,
+  | 'workingCopy'
+  | 'riderWeight'
+  | 'rearBias'
+  | 'rearSag'
+  | 'frontSag'
+  | 'rateOverrides'
+  | 'pressureOverrides'
+>
+
+/** One end's spring, set up for the rider. */
+export type SpringSetup = SpringSetupBase &
+  (
+    | {
+        type: 'coil'
+        /** The recommended rate (lb/in), exact and the nearest standard; null for a 0% target. */
+        recommended: { exact: number; standard: number } | null
+        /** The rate in use (lb/in): the override, else the exact recommendation. */
+        rate: number | null
+      }
+    | {
+        type: 'air'
+        spring: AirSpring
+        /** The recommended set pressure (psi); null for a 0% target. */
+        recommended: number | null
+        /** The pressure in use (psi): the override, else the recommendation. */
+        pressure: number | null
+      }
+  )
+
+/** Where `force` settles under `load`; top-out without a spring in use. */
+function sagOf(
+  force: ((stroke: number) => number) | null,
+  curve: LeverageCurve,
+  load: number,
+): Sag {
+  return force ? solveSag(force, curve, load) : { status: 'topOut', stroke: 0 }
+}
+
+function coilSetup(
   load: number,
   curve: LeverageCurve,
   target: number,
@@ -424,48 +510,120 @@ function endSetup(
 ): SpringSetup {
   const exact = recommendedCoilRate(load, curve, target)
   const rate = override ?? (exact === null ? null : exact / LB_PER_IN)
+  const force = rate === null ? null : (s: number) => coilForce(rate * LB_PER_IN, s)
   return {
+    type: 'coil',
     load,
     curve,
+    force,
     recommended:
       exact === null ? null : { exact: exact / LB_PER_IN, standard: nearestStandardRate(exact) },
     rate,
     overridden: override !== null,
-    sag:
-      rate === null
-        ? { status: 'topOut', stroke: 0 }
-        : solveSag((s) => coilForce(rate * LB_PER_IN, s), curve, load),
+    sag: sagOf(force, curve, load),
+  }
+}
+
+function airSetup(
+  spring: AirSpring,
+  load: number,
+  curve: LeverageCurve,
+  target: number,
+  override: number | null,
+): SpringSetup {
+  const exact = recommendedAirPressure(spring, load, curve, target)
+  const pressure = override ?? (exact === null ? null : exact / PSI_KPA)
+  const force = pressure === null ? null : (s: number) => airForce(spring, pressure * PSI_KPA, s)
+  return {
+    type: 'air',
+    spring,
+    load,
+    curve,
+    force,
+    recommended: exact === null ? null : exact / PSI_KPA,
+    pressure,
+    overridden: override !== null,
+    sag: sagOf(force, curve, load),
+  }
+}
+
+function endSetup(
+  spring: SpringSpec | undefined,
+  load: number,
+  curve: LeverageCurve,
+  target: number,
+  overrides: { rate: number | null; pressure: number | null },
+): SpringSetup {
+  return spring?.type === 'air'
+    ? airSetup(spring, load, curve, target, overrides.pressure)
+    : coilSetup(load, curve, target, overrides.rate)
+}
+
+/** Each end's spring as the working copy has it: absent means coil. */
+export function springSpecs(
+  state: Pick<AppState, 'workingCopy'>,
+): Record<SpringEnd, SpringSpec | undefined> {
+  return {
+    rear: state.workingCopy?.suspension?.shock.spring,
+    front: state.workingCopy?.geometry.fork.spring,
   }
 }
 
 /**
- * Each end's coil spring for the rider's weight, bias and target sag: null
+ * Each end's spring for the rider's weight, bias and target sag: null
  * without a working rear linkage, or for a rigid fork.
  */
-export function springSetup(state: AppState): Record<SpringEnd, SpringSetup | null> {
+export function springSetup(state: SpringInputs): Record<SpringEnd, SpringSetup | null> {
   const rear = rearTravel(state.workingCopy)
   const samples = state.workingCopy?.sweep?.samples
   const fork = forkTravel(state)
   const bias = state.rearBias / 100
+  const specs = springSpecs(state)
+  const overrides = (end: SpringEnd) => ({
+    rate: state.rateOverrides[end],
+    pressure: state.pressureOverrides[end],
+  })
   return {
     rear:
       rear && samples && rear.wheelTravel > 0
         ? endSetup(
+            specs.rear,
             wheelLoad(state.riderWeight, bias),
             samples,
             (state.rearSag / 100) * rear.stroke,
-            state.rateOverrides.rear,
+            overrides('rear'),
           )
         : null,
     front: fork
       ? endSetup(
+          specs.front,
           wheelLoad(state.riderWeight, 1 - bias),
           forkCurve(fork),
           (state.frontSag / 100) * fork,
-          state.rateOverrides.front,
+          overrides('front'),
         )
       : null,
   }
+}
+
+/**
+ * The air spring an end switches to: the file's own air chamber if it has
+ * one, else the approximate defaults for the current stroke or fork travel.
+ */
+function airSpringFor(state: AppState, end: SpringEnd): AirSpring | null {
+  const config = selectedConfiguration(state)
+  const file = end === 'rear' ? config?.suspension?.shock.spring : config?.fork.spring
+  if (file?.type === 'air') return file
+  const travel = end === 'rear' ? state.workingCopy?.suspension?.shock.stroke : forkTravel(state)
+  return travel ? defaultAirSpring(end === 'rear' ? 'shock' : 'fork', travel) : null
+}
+
+/** The working-copy edit that sets an end's spring. */
+function withSpring(state: AppState, end: SpringEnd, spring: SpringSpec): AppState {
+  return appReducer(state, {
+    type: 'edit',
+    action: { type: 'setSpring', end: end === 'rear' ? 'shock' : 'fork', spring },
+  })
 }
 
 export interface SagPoint {
@@ -608,6 +766,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             state.plottedCogs,
             state.comOverride,
             state.rateOverrides,
+            state.pressureOverrides,
           )
         : state
     case 'setChip':
@@ -652,6 +811,25 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           ...state.rateOverrides,
           [action.end]:
             action.value === null ? null : clampTo(RATE_RANGE[action.end], action.value),
+        },
+      }
+    case 'setSpringType': {
+      if (action.springType === 'coil') return withSpring(state, action.end, { type: 'coil' })
+      const air = airSpringFor(state, action.end)
+      return air ? withSpring(state, action.end, air) : state
+    }
+    case 'setSpacers': {
+      const spring = springSpecs(state)[action.end]
+      if (spring?.type !== 'air' || !Number.isFinite(action.value)) return state
+      return withSpring(state, action.end, { ...spring, spacers: action.value })
+    }
+    case 'setPressureOverride':
+      return {
+        ...state,
+        pressureOverrides: {
+          ...state.pressureOverrides,
+          [action.end]:
+            action.value === null ? null : clampTo(PRESSURE_RANGE[action.end], action.value),
         },
       }
     case 'goToSag': {

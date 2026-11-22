@@ -78,7 +78,21 @@ export default function App() {
         : null,
     [workingCopy, frontTravel, rearStroke, chainCog],
   )
-  const springs = springSetup(state)
+  const { riderWeight, rearBias, rateOverrides, pressureOverrides } = state
+  // An air recommendation is a root search, so it isn't redone on a slider move.
+  const springs = useMemo(
+    () =>
+      springSetup({
+        workingCopy,
+        riderWeight,
+        rearBias,
+        rearSag,
+        frontSag,
+        rateOverrides,
+        pressureOverrides,
+      }),
+    [workingCopy, riderWeight, rearBias, rearSag, frontSag, rateOverrides, pressureOverrides],
+  )
   const sag = sagPoint(state, springs)
   const sagRear = sag.rear?.stroke ?? 0
   const sagFront = sag.front?.travel ?? 0
@@ -198,6 +212,13 @@ export default function App() {
               rearBias={state.rearBias}
               onRearBias={(value) => dispatch({ type: 'setRearBias', value })}
               onRateOverride={(end, value) => dispatch({ type: 'setRateOverride', end, value })}
+              onSpringType={(end, springType) =>
+                dispatch({ type: 'setSpringType', end, springType })
+              }
+              onSpacers={(end, value) => dispatch({ type: 'setSpacers', end, value })}
+              onPressureOverride={(end, value) =>
+                dispatch({ type: 'setPressureOverride', end, value })
+              }
             />
             {drivetrain && (
               <DrivetrainPanel

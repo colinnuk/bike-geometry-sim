@@ -965,6 +965,113 @@ describe('Springs', () => {
   })
 })
 
+describe('Air springs', () => {
+  function group(end: 'Shock' | 'Fork') {
+    return screen.getByRole('group', { name: `${end} spring` })
+  }
+
+  /** The "Recommended: X psi" pressure for one end. */
+  function recommendedPsi(end: 'Shock' | 'Fork') {
+    const text = within(group(end)).getByText(/^Recommended/).textContent ?? ''
+    return Number(/^Recommended: (\d+) psi \(approximate\)$/.exec(text)?.[1])
+  }
+
+  function actualSag(end: 'Shock' | 'Fork') {
+    return within(group(end)).getByText(/^Actual sag/).textContent
+  }
+
+  async function typeInto(name: string, value: string) {
+    const user = userEvent.setup()
+    const field = screen.getByRole('spinbutton', { name })
+    await user.clear(field)
+    await user.type(field, `${value}{Enter}`)
+  }
+
+  async function switchTo(end: 'Shock' | 'Fork', type: 'Air' | 'Coil') {
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByRole('combobox', { name: `${end} spring type` }), type)
+  }
+
+  function forceCurve() {
+    const figure = screen.getByRole('figure', { name: 'Rear wheel force' })
+    return [...figure.querySelectorAll('[data-series] path')].map((p) => p.getAttribute('d'))
+  }
+
+  it('defaults to coil; switching the shock to air recommends a psi that sags to the target', async () => {
+    await renderApp()
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
+
+    await switchTo('Shock', 'Air')
+    const psi = recommendedPsi('Shock')
+    expect(psi).toBeGreaterThanOrEqual(100)
+    expect(psi).toBeLessThanOrEqual(350)
+    expect(inputValue('Shock air pressure')).toBe(psi)
+    expect(inputValue('Shock spacers')).toBe(0)
+    expect(actualSag('Shock')).toBe('Actual sag: 30%, 16.5 mm stroke')
+    expect(screen.queryByRole('spinbutton', { name: 'Shock spring rate' })).not.toBeInTheDocument()
+  })
+
+  it('the spring type and spacers are file-backed: Modified, and Reset restores them', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await switchTo('Shock', 'Air')
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    // Back to coil is the file's spring again.
+    await switchTo('Fork', 'Air')
+    await switchTo('Fork', 'Coil')
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('adding a spacer changes the force chart; the recommendation still hits the target', async () => {
+    await renderApp()
+    await switchTo('Shock', 'Air')
+    const before = forceCurve()
+    const psi = recommendedPsi('Shock')
+
+    await typeInto('Shock spacers', '3')
+    expect(inputValue('Shock spacers')).toBe(3)
+    expect(forceCurve()).not.toEqual(before)
+    // A smaller chamber ramps up sooner, so it needs less pressure for the same sag.
+    expect(recommendedPsi('Shock')).toBeLessThan(psi)
+    expect(actualSag('Shock')).toBe('Actual sag: 30%, 16.5 mm stroke')
+
+    await typeInto('Shock spacers', '9')
+    expect(inputValue('Shock spacers')).toBe(6)
+  })
+
+  it('a pressure override changes the actual sag, and "Use recommended" restores it', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await switchTo('Shock', 'Air')
+    const psi = recommendedPsi('Shock')
+
+    await typeInto('Shock air pressure', String(psi - 40))
+    const [, percent] = /^Actual sag: ([\d.]+)%/.exec(actualSag('Shock') ?? '')!
+    expect(Number(percent)).toBeGreaterThan(30)
+
+    await user.click(screen.getByRole('button', { name: 'Use recommended shock pressure' }))
+    expect(actualSag('Shock')).toBe('Actual sag: 30%, 16.5 mm stroke')
+    expect(inputValue('Shock air pressure')).toBe(psi)
+  })
+
+  it('an air fork recommends a plausible psi and plots its force', async () => {
+    await renderApp()
+    await switchTo('Fork', 'Air')
+
+    const psi = recommendedPsi('Fork')
+    expect(psi).toBeGreaterThanOrEqual(50)
+    expect(psi).toBeLessThanOrEqual(150)
+    expect(actualSag('Fork')).toBe('Actual sag: 20%, 30 mm fork travel')
+    const fork = screen.getByRole('figure', { name: 'Fork force' })
+    expect(within(fork).getByRole('img', { name: 'Sag: fork travel 30 mm' })).toBeInTheDocument()
+  })
+})
+
 describe('Flip chips', () => {
   function chip(name: string) {
     return screen.queryByRole('combobox', { name })
