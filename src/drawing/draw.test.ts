@@ -65,23 +65,24 @@ describe('draw', () => {
   const minus = (a: Point, b: Point) => ({ x: a.x - b.x, y: a.y - b.y })
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
-  it('draws a rigid fork as a crown out to one-piece blades parallel to the head tube', () => {
+  it('draws a rigid fork in line with the head tube, offset only at the axle', () => {
     const { points: p, ctx, s } = setup()
     const fork = forkParts(p)
     const headTube = minus(p.headTubeBottom, p.headTubeTop)
 
     expect(fork.stanchions).toBeNull()
-    const [legTop, axle] = fork.lowers
-    expect(axle).toEqual(p.frontAxle)
-    expect(cross(minus(legTop, axle), headTube)).toBeCloseTo(0, 6)
-    // The crown runs square to the steering axis, out by the offset.
-    expect(fork.crown).toEqual([p.crown, legTop])
-    expect(dot(minus(legTop, p.crown), headTube)).toBeCloseTo(0, 6)
-    expect(distance(legTop, p.crown)).toBeCloseTo(GENERIC_TRAIL.fork.offset, 6)
+    // The blades run on down the steering axis from the crown…
+    const [legTop, foot] = fork.lowers
+    expect(legTop).toEqual(p.crown)
+    expect(cross(minus(foot, p.headTubeTop), headTube)).toBeCloseTo(0, 6)
+    // …and the dropout runs square to it, out by the offset, to the axle.
+    expect(fork.dropout).toEqual([foot, p.frontAxle])
+    expect(dot(minus(p.frontAxle, foot), headTube)).toBeCloseTo(0, 6)
+    expect(distance(foot, p.frontAxle)).toBeCloseTo(GENERIC_TRAIL.fork.offset, 6)
 
     expect(ctx.hasStrokedSegment(s(p.headTubeBottom), s(p.crown))).toBe(true)
-    expect(ctx.hasStrokedSegment(s(p.crown), s(legTop))).toBe(true)
-    expect(ctx.hasStrokedSegment(s(legTop), s(axle))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(p.crown), s(foot))).toBe(true)
+    expect(ctx.hasStrokedSegment(s(foot), s(p.frontAxle))).toBe(true)
   })
 
   describe('a suspension fork', () => {
@@ -99,13 +100,14 @@ describe('draw', () => {
 
       // The lowers keep their length and ride with the axle…
       expect(lowers(mid!)).toBeCloseTo(lowers(top!), 6)
-      expect(mid!.lowers[1]).toEqual(at(100).frontAxle)
+      expect(mid!.dropout[1]).toEqual(at(100).frontAxle)
+      expect(mid!.dropout[0]).toEqual(mid!.lowers[1])
       // …so the stanchion showing above them shrinks by the compression,
       expect(exposed(top!) - exposed(mid!)).toBeCloseTo(100, 6)
       // and some still shows at full travel.
       expect(exposed(bottom!)).toBeGreaterThan(10)
       // The stanchions run from the crown down to the top of the lowers.
-      expect(top!.stanchions![0]).toEqual(top!.crown[1])
+      expect(top!.stanchions![0]).toEqual(at(0).crown)
       expect(top!.stanchions![1]).toEqual(top!.lowers[0])
     })
 

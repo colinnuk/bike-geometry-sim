@@ -81,18 +81,20 @@ export function shockBodyLength(shock: { eyeToEye: number; stroke: number }): nu
 
 /** A fork's drawn parts, each from its top end down, in the ground stance (mm). */
 export interface ForkParts {
-  /** From the steering axis out to the top of the legs. */
-  crown: [Point, Point]
   /** The stanchion showing above the lowers; null for a rigid fork. */
   stanchions: [Point, Point] | null
-  /** The lowers down to the axle, or a rigid fork's whole blades. */
+  /** The lowers down the steering axis, or a rigid fork's whole blades. */
   lowers: [Point, Point]
+  /** From the foot of the legs out by the offset to the axle. */
+  dropout: [Point, Point]
 }
 
 /**
- * Splits the fork into crown, stanchions and lowers. The legs run parallel to
- * the head tube through the axle. The lowers keep a fixed length and ride with
- * the axle, so they slide up the stanchions as the fork compresses.
+ * Splits the fork into stanchions, lowers and dropout. The legs run down the
+ * steering axis from the crown, in line with the head tube, and the offset is
+ * taken at the bottom: the dropout runs square to the axis out to the axle.
+ * The lowers keep a fixed length and ride with the axle, so they slide up the
+ * stanchions as the fork compresses.
  */
 export function forkParts(points: BikePoints): ForkParts {
   const { crown, frontAxle, headTubeTop, headTubeBottom, forkTravel, forkCompression } = points
@@ -100,18 +102,22 @@ export function forkParts(points: BikePoints): ForkParts {
   const dy = headTubeBottom.y - headTubeTop.y
   const length = Math.hypot(dx, dy)
   const down = { x: dx / length, y: dy / length }
-  const up = (d: number): Point => ({ x: frontAxle.x - down.x * d, y: frontAxle.y - down.y * d })
   const legLength = (frontAxle.x - crown.x) * down.x + (frontAxle.y - crown.y) * down.y
-  const legTop = up(legLength)
+  const footAt = (d: number): Point => ({
+    x: crown.x + down.x * (legLength - d),
+    y: crown.y + down.y * (legLength - d),
+  })
+  const foot = footAt(0)
+  const dropout: [Point, Point] = [foot, frontAxle]
   if (!(forkTravel > 0)) {
-    return { crown: [crown, legTop], stanchions: null, lowers: [legTop, frontAxle] }
+    return { stanchions: null, lowers: [crown, foot], dropout }
   }
   const extended = legLength + forkCompression
-  const lowersTop = up(Math.max(extended - forkTravel - FORK_SEAL_CLEARANCE, extended / 4))
+  const lowersTop = footAt(Math.max(extended - forkTravel - FORK_SEAL_CLEARANCE, extended / 4))
   return {
-    crown: [crown, legTop],
-    stanchions: [legTop, lowersTop],
-    lowers: [lowersTop, frontAxle],
+    stanchions: [crown, lowersTop],
+    lowers: [lowersTop, foot],
+    dropout,
   }
 }
 
@@ -174,14 +180,15 @@ export function draw(
     ])
   }
 
-  // Fork: the steerer down to the crown, out to the legs, then the legs.
+  // Fork: the steerer down to the crown, the legs on down the steering axis,
+  // then the dropout out by the offset to the axle.
   const fork = forkParts(points)
-  tubes(COLOURS.forkLowers, WIDTHS.crown, [[points.headTubeBottom, points.crown], fork.crown])
+  tubes(COLOURS.forkLowers, WIDTHS.crown, [[points.headTubeBottom, points.crown]])
   if (fork.stanchions) {
     tubes(COLOURS.stanchion, WIDTHS.stanchion, [fork.stanchions])
-    tubes(COLOURS.forkLowers, WIDTHS.lowers, [fork.lowers])
+    tubes(COLOURS.forkLowers, WIDTHS.lowers, [fork.lowers, fork.dropout])
   } else {
-    tubes(COLOURS.forkLowers, WIDTHS.blade, [fork.lowers])
+    tubes(COLOURS.forkLowers, WIDTHS.blade, [fork.lowers, fork.dropout])
   }
 
   // The front frame's tubes.
