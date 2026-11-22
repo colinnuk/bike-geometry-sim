@@ -122,6 +122,7 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
 - **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
 - **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
+- **`outlines`** (optional): body silhouettes for drawing. See [Outlines](#outlines).
 
 ### Conventions
 
@@ -167,6 +168,50 @@ The generic trail seed has a high/low shock-mount chip. "Low" moves the frame sh
     "positions": [
       { "id": "high", "label": "High", "points": {} },
       { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } } }
+    ]
+  }
+]
+```
+
+### Outlines
+
+`outlines` gives bodies a silhouette, drawn instead of the default tubes and plates. Each entry is `{ "body", "path", "holes" }`:
+
+- **`body`:** the body the outline belongs to. It moves with that body.
+- **`path`:** the closed outline, at least 3 vertices, in order round the shape.
+- **`holes`** (optional): cut-outs, each a ring of at least 3 vertices. The outline is filled even-odd, so holes show through.
+
+A body can have more than one outline. The app smooths each ring with a closed Catmull-Rom curve through its vertices, so a few dozen vertices give a smooth shape. All bikes share one neutral theme: the frame darker, moving bodies a mid tone, both with a thin edge stroke. Pivots, the chip-pivot highlight, axle paths, the chain and the shock are drawn on top. A frame outline also replaces the front-triangle tubes.
+
+**Vertices are anchored**, not absolute. Each is `{ "a", "b", "u", "v" }`: two anchor names and coordinates in the frame where the vector from `a` to `b` is the unit x-axis and its perpendicular, turned 90° anticlockwise, the y-axis:
+
+```
+d = B − A
+P = A + u·d + v·(−d.y, d.x)
+```
+
+and, inverting it for an absolute point P, with w = P − A:
+
+```
+u = (w.x·d.x + w.y·d.y) / |d|²
+v = (w.y·d.x − w.x·d.y) / |d|²
+```
+
+The map is a similarity transform of the two anchors, so:
+
+- A link outline anchored to the link's own points follows the link's rigid motion exactly through the travel, and follows its pivots when they're edited or moved by a chip.
+- The `frame` body may also anchor to the geometry landmarks `bb`, `headTubeTop`, `headTubeBottom` and `seatTubeTop` (the solver's points for the configuration). A frame outline anchored to them stretches when reach, stack, head angle or seat tube change, and stays attached.
+
+The schema checks that `body` exists, each anchor is a point on that body (or, for `frame`, a landmark), `a` and `b` differ, and each ring has at least 3 vertices. Don't compute anchors by hand: the tracing tool exports them. Pick anchors near the vertex and well apart, so a small pivot edit doesn't swing distant vertices.
+
+```json
+"outlines": [
+  {
+    "body": "rocker",
+    "path": [
+      { "a": "rockerPivot", "b": "shockRockerEye", "u": -0.2, "v": 0.3 },
+      { "a": "rockerPivot", "b": "seatstayPivot", "u": 1.1, "v": 0.2 },
+      { "a": "seatstayPivot", "b": "shockRockerEye", "u": 0.5, "v": -0.4 }
     ]
   }
 ]

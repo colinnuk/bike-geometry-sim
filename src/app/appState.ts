@@ -14,6 +14,7 @@ import {
 } from '../editing/workingCopy'
 import { solve, type BikePoints, type Derived, type Geometry, type Point } from '../geometry/solve'
 import { shockBodyLength, type LinkageDrawing } from '../drawing/draw'
+import { resolveOutline } from '../drawing/outline'
 import { FRAME_BODY, type BikeConfiguration, type BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
@@ -330,12 +331,23 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
   const moved = new Set(chipMovedPoints(suspension))
   // Paths are frame-relative, so they follow the frame's current stance.
   const axlePath = (swept: Sweep) => swept.samples.map((sample) => result.toStance(sample.rearAxle))
+  // Outlines resolve in the stance against the posed points and the solver's
+  // landmarks; a body with an outline is drawn as that instead of a tube or plate.
+  const outlines = suspension.outlines ?? []
+  const outlined = new Set(outlines.map((outline) => outline.body))
+  const posed = Object.fromEntries(Object.keys(pose.points).map((point) => [point, at(point)]))
+  const silhouettes = (frame: boolean) =>
+    outlines
+      .filter((outline) => (outline.body === FRAME_BODY) === frame)
+      .map((outline) => resolveOutline(outline, posed, result.points))
+  const plain = suspension.bodies.filter((b) => !outlined.has(b.id))
   return {
     points: result.points,
     derived: result.derived,
     linkage: {
-      frame: suspension.bodies.find((b) => b.id === FRAME_BODY)?.points.map(at) ?? [],
-      bodies: suspension.bodies.filter((b) => b.id !== FRAME_BODY).map((b) => b.points.map(at)),
+      frame: plain.find((b) => b.id === FRAME_BODY)?.points.map(at) ?? [],
+      bodies: plain.filter((b) => b.id !== FRAME_BODY).map((b) => b.points.map(at)),
+      outlines: { frame: silhouettes(true), bodies: silhouettes(false) },
       pivots: pivots.filter((point) => !moved.has(point)).map(at),
       chipPivots: pivots.filter((point) => moved.has(point)).map(at),
       shock: {

@@ -640,6 +640,91 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "outlines": {
+                "description": "Body silhouettes, each vertex anchored to two of its body's points (or, for \"frame\", frame landmarks).",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "body": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "path": {
+                      "minItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "a": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "b": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "u": {
+                            "type": "number"
+                          },
+                          "v": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "a",
+                          "b",
+                          "u",
+                          "v"
+                        ],
+                        "additionalProperties": false,
+                        "description": "a + u·(b − a) + v·perp(b − a), where perp turns a vector 90° anticlockwise: the vertex in the frame where a→b is the unit x-axis."
+                      },
+                      "description": "The closed outline."
+                    },
+                    "holes": {
+                      "description": "Cut-outs, drawn as holes (even-odd fill).",
+                      "type": "array",
+                      "items": {
+                        "minItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "b": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "u": {
+                              "type": "number"
+                            },
+                            "v": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "a",
+                            "b",
+                            "u",
+                            "v"
+                          ],
+                          "additionalProperties": false,
+                          "description": "a + u·(b − a) + v·perp(b − a), where perp turns a vector 90° anticlockwise: the vertex in the frame where a→b is the unit x-axis."
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [

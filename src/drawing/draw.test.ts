@@ -191,6 +191,7 @@ describe('draw: suspension bike', () => {
       bodies: [[main, points.rearAxle, eye]],
       pivots: [main, eye],
       chipPivots: [frameEye],
+      outlines: { frame: [], bodies: [] },
       shock: { bodyEye: frameEye, shaftEye: eye, bodyLength: 120 },
       axlePath: [
         points.rearAxle,
@@ -491,5 +492,201 @@ describe('draw: the shock on the live pose', () => {
     expect(apart).toBeCloseTo(155, 3)
     expect(bottom.bodyLength).toBeLessThan(apart - 10)
     expect(bottom.bodyLength).toBeGreaterThan(apart / 2)
+  })
+})
+
+describe('draw: silhouettes', () => {
+  const square = (x: number, y: number, size: number): Point[] => [
+    { x, y },
+    { x: x + size, y },
+    { x: x + size, y: y + size },
+    { x, y: y + size },
+  ]
+  // A frame outline with a hole, and one link outline.
+  const frameOutline = [square(0, 200, 300), square(100, 300, 80)]
+  const linkOutline = [
+    [
+      { x: -300, y: 300 },
+      { x: -100, y: 350 },
+      { x: -200, y: 420 },
+    ],
+  ]
+
+  function setupOutlines() {
+    const points = trailPoints()
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      { padding: 40 },
+    )
+    const pivot = { x: -60, y: 390 }
+    const linkage: LinkageDrawing = {
+      frame: [],
+      bodies: [],
+      pivots: [pivot],
+      chipPivots: [],
+      outlines: { frame: [frameOutline], bodies: [linkOutline] },
+      shock: { bodyEye: { x: 150, y: 500 }, shaftEye: { x: -40, y: 500 }, bodyLength: 120 },
+      axlePath: [points.rearAxle, { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 }],
+      ghostAxlePaths: [],
+      chain: [],
+    }
+    const ctx = recordingContext()
+    draw(ctx.context, points, viewport, linkage)
+    const s = (p: Point) => toScreen(viewport, p)
+    return { points, linkage, ctx, s }
+  }
+
+  /** The calls of each path filled even-odd, from its beginPath to the fill. */
+  function evenOddPaths(ctx: ReturnType<typeof recordingContext>) {
+    return ctx.calls.flatMap((call, i) => {
+      if (call.name !== 'fill' || call.args[0] !== 'evenodd') return []
+      const start = ctx.calls.map((c) => c.name).lastIndexOf('beginPath', i)
+      return [{ index: i, calls: ctx.calls.slice(start, i) }]
+    })
+  }
+
+  const near = (x: unknown, y: unknown, p: Point) =>
+    Math.abs(Number(x) - p.x) < 1e-6 && Math.abs(Number(y) - p.y) < 1e-6
+
+  it('fills each outline even-odd as one smooth closed path through its vertices, holes included', () => {
+    const { ctx, s } = setupOutlines()
+    const paths = evenOddPaths(ctx)
+
+    expect(paths).toHaveLength(2)
+    const frame = paths.find((p) => p.calls.filter((c) => c.name === 'moveTo').length === 2)!
+    expect(frame).toBeDefined()
+    // Every vertex is a curve end, and the path is curves only.
+    const ends = frame.calls.filter((c) => c.name === 'bezierCurveTo')
+    expect(frame.calls.some((c) => c.name === 'lineTo')).toBe(false)
+    expect(ends).toHaveLength(8)
+    for (const vertex of frameOutline.flat()) {
+      expect(ends.some((c) => near(c.args[4], c.args[5], s(vertex)))).toBe(true)
+    }
+  })
+
+  it('fills the frame darker than the links, both with a thin edge stroke', () => {
+    const { ctx } = setupOutlines()
+    const [frame, link] = evenOddPaths(ctx).map(({ index }) => ({
+      fill: String(
+        ctx.calls
+          .slice(0, index)
+          .filter((c) => c.name === 'set fillStyle')
+          .at(-1)?.args[0],
+      ),
+      edge: ctx.calls.slice(index).find((c) => c.name === 'stroke'),
+    }))
+    const luminance = (hex: string) =>
+      [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0)
+
+    expect(luminance(frame!.fill)).toBeLessThan(luminance(link!.fill))
+    expect(frame!.edge).toBeDefined()
+    expect(link!.edge).toBeDefined()
+  })
+
+  it('draws pivots and the axle path over the outlines', () => {
+    const { linkage, ctx, s } = setupOutlines()
+    const lastOutline = evenOddPaths(ctx).at(-1)!.index
+    const pivot = s(linkage.pivots[0]!)
+    const pivotArc = ctx.calls.findIndex(
+      (c) => c.name === 'arc' && near(c.args[0], c.args[1], pivot),
+    )
+    const axle = s(linkage.axlePath[0]!)
+    const axlePath = ctx.calls.findIndex(
+      (c) => c.name === 'moveTo' && near(c.args[0], c.args[1], axle),
+    )
+
+    expect(pivotArc).toBeGreaterThan(lastOutline)
+    expect(axlePath).toBeGreaterThan(lastOutline)
+  })
+
+  it('draws no front-triangle tubes when the frame has an outline', () => {
+    const { points: p, ctx, s } = setupOutlines()
+
+    expect(ctx.hasStrokedSegment(s(p.bb), s(p.seatTubeTop))).toBe(false)
+    expect(ctx.hasStrokedSegment(s(p.bb), s(p.headTubeBottom))).toBe(false)
+    expect(ctx.hasStrokedSegment(s(p.headTubeTop), s(p.headTubeBottom))).toBe(false)
+  })
+
+  describe('on the live pose', () => {
+    const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+    const rocker = {
+      body: 'rocker',
+      path: [
+        { a: 'rockerPivot', b: 'shockRockerEye', u: -0.2, v: 0.3 },
+        { a: 'rockerPivot', b: 'seatstayPivot', u: 1.1, v: 0.2 },
+        { a: 'seatstayPivot', b: 'shockRockerEye', u: 0.5, v: -0.4 },
+      ],
+    }
+    const frame = {
+      body: 'frame',
+      path: [
+        { a: 'bb', b: 'mainPivot', u: 0, v: -0.5 },
+        { a: 'headTubeTop', b: 'headTubeBottom', u: 0, v: 0.2 },
+        { a: 'headTubeTop', b: 'headTubeBottom', u: 1, v: -0.2 },
+      ],
+      holes: [
+        [
+          { a: 'bb', b: 'headTubeTop', u: 0.3, v: 0.02 },
+          { a: 'bb', b: 'headTubeTop', u: 0.6, v: 0.02 },
+          { a: 'bb', b: 'headTubeTop', u: 0.45, v: 0.08 },
+        ],
+      ],
+    }
+
+    function pose(outlines: Suspension['outlines'], rear = 0) {
+      const workingCopy = initWorkingCopy(geometry, { ...GENERIC_TRAIL_SUSPENSION, outlines })
+      const result = livePose(workingCopy, { front: 0, rear })
+      if (!result?.linkage) throw new Error('no linkage')
+      return { points: result.points, linkage: result.linkage }
+    }
+
+    it('resolves each outline in the stance, and leaves outlined bodies out of the tubes and plates', () => {
+      const { linkage, points } = pose([rocker, frame])
+
+      expect(linkage.outlines.bodies).toHaveLength(1)
+      expect(linkage.outlines.frame).toHaveLength(1)
+      expect(linkage.outlines.frame[0]).toHaveLength(2)
+      // Chainstay and seatstay stay as tubes; the rocker and the frame plate go.
+      expect(linkage.bodies).toHaveLength(2)
+      expect(linkage.frame).toEqual([])
+      // The frame outline's second vertex sits off the stance's head tube top.
+      const { headTubeTop, headTubeBottom } = points
+      const vertex = linkage.outlines.frame[0]![0]![1]!
+      expect(vertex.x).toBeCloseTo(headTubeTop.x - 0.2 * (headTubeBottom.y - headTubeTop.y), 6)
+      expect(vertex.y).toBeCloseTo(headTubeTop.y + 0.2 * (headTubeBottom.x - headTubeTop.x), 6)
+    })
+
+    it('moves a link outline through the travel, and draws no tube for it', () => {
+      const top = pose([rocker]).linkage
+      const bottom = pose([rocker], 55).linkage
+      const [a] = top.outlines.bodies[0]![0]!
+      const [b] = bottom.outlines.bodies[0]![0]!
+      expect(Math.hypot(a!.x - b!.x, a!.y - b!.y)).toBeGreaterThan(5)
+
+      const points = trailPoints()
+      const viewport = fitViewport(
+        bikeBounds(points),
+        { width: 1000, height: 600, dpr: 1 },
+        { padding: 40 },
+      )
+      const ctx = recordingContext()
+      draw(ctx.context, points, viewport, top)
+      const s = (p: Point) => toScreen(viewport, p)
+      expect(evenOddPaths(ctx)).toHaveLength(1)
+      // The rocker's points are drawn as no tube; the seatstay still is.
+      const plain = livePose(initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION), {
+        front: 0,
+        rear: 0,
+      })!.linkage!
+      const [rockerPivot, seatstayPivot] = plain.bodies[2]!
+      const [horstPivot, rearAxle] = plain.bodies[1]!
+      expect(ctx.hasStrokedSegment(s(rockerPivot!), s(seatstayPivot!))).toBe(false)
+      expect(ctx.hasStrokedSegment(s(horstPivot!), s(rearAxle!))).toBe(true)
+    })
+
+    it('carries no outlines for a bike without them', () => {
+      expect(pose(undefined).linkage.outlines).toEqual({ frame: [], bodies: [] })
+    })
   })
 })

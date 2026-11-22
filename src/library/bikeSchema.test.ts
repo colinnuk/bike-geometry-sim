@@ -343,6 +343,82 @@ describe('parseBikeFile: suspension', () => {
     })
   })
 
+  describe('outlines', () => {
+    const vertex = (a: string, b: string, u: number, v: number) => ({ a, b, u, v })
+    const triangle = (a: string, b: string) => [
+      vertex(a, b, 0, 0.2),
+      vertex(a, b, 1, 0.2),
+      vertex(a, b, 0.5, -0.3),
+    ]
+    type Outline = { body: string; path: ReturnType<typeof vertex>[]; holes?: unknown[] }
+    const withOutlines = (s: Suspension, outlines: Outline[]) => Object.assign(s, { outlines })
+
+    it('accepts outlines on links and on the frame, which may also use landmarks', () => {
+      const outlines: Outline[] = [
+        { body: 'rocker', path: triangle('rockerPivot', 'shockRocker') },
+        {
+          body: 'frame',
+          path: [...triangle('bb', 'headTubeTop'), vertex('main', 'seatTubeTop', 0.5, 0)],
+          holes: [triangle('headTubeBottom', 'shockFrame')],
+        },
+      ]
+      const file = trailFile() as Mutable
+      ;(file.configurations[0] as Record<string, unknown>).suspension = withOutlines(
+        horst(),
+        outlines,
+      )
+      const result = parseBikeFile(file)
+      expect(result.ok ? null : result.errors).toBeNull()
+      if (result.ok) expect(result.bike.configurations[0]?.suspension?.outlines).toEqual(outlines)
+    })
+
+    it('rejects an unknown body', () => {
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [{ body: 'swingarm', path: triangle('main', 'horst') }])
+      }, 'suspension.outlines.0.body: Unknown body "swingarm"')
+    })
+
+    it('rejects an anchor that is not on the body', () => {
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [{ body: 'rocker', path: triangle('rockerPivot', 'axle') }])
+      }, 'suspension.outlines.0.path.0.b: Point "axle" is not on body "rocker"')
+      // Landmarks are only anchors for the frame.
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [{ body: 'chainstay', path: triangle('main', 'bb') }])
+      }, 'suspension.outlines.0.path.0.b: Point "bb" is not on body "chainstay"')
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [
+          {
+            body: 'frame',
+            path: triangle('bb', 'headTubeTop'),
+            holes: [triangle('bb', 'nowhere')],
+          },
+        ])
+      }, 'suspension.outlines.0.holes.0.0.b: "nowhere" is not a point on "frame" or a frame landmark')
+    })
+
+    it('rejects a vertex anchored to the same point twice', () => {
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [{ body: 'rocker', path: triangle('rockerPivot', 'rockerPivot') }])
+      }, 'suspension.outlines.0.path.0: A vertex needs two different anchors')
+    })
+
+    it('rejects a path or hole with fewer than 3 vertices', () => {
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [{ body: 'rocker', path: triangle('rockerPivot', 'shockRocker').slice(1) }])
+      }, 'suspension.outlines.0.path')
+      expectInvalidSuspension((s) => {
+        withOutlines(s, [
+          {
+            body: 'rocker',
+            path: triangle('rockerPivot', 'shockRocker'),
+            holes: [triangle('rockerPivot', 'shockRocker').slice(1)],
+          },
+        ])
+      }, 'suspension.outlines.0.holes.0')
+    })
+  })
+
   it('rejects non-integer or descending cogs', () => {
     expectInvalidSuspension((s) => {
       s.drivetrain.cogs = [10, 12.5]

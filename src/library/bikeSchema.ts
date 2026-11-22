@@ -141,6 +141,29 @@ export const pointSchema = z.strictObject({ x: z.number(), y: z.number() })
 
 const teeth = z.int().positive()
 
+/** Solver points the frame body's outlines may anchor to as well as its own points. */
+export const FRAME_LANDMARKS = ['bb', 'headTubeTop', 'headTubeBottom', 'seatTubeTop'] as const
+export type FrameLandmark = (typeof FRAME_LANDMARKS)[number]
+
+export const vertexSchema = z
+  .strictObject({
+    a: z.string().min(1),
+    b: z.string().min(1),
+    u: z.number(),
+    v: z.number(),
+  })
+  .describe(
+    'a + u·(b − a) + v·perp(b − a), where perp turns a vector 90° anticlockwise: the vertex in the frame where a→b is the unit x-axis.',
+  )
+
+const ring = z.array(vertexSchema).min(3, 'An outline needs at least 3 vertices')
+
+export const outlineSchema = z.strictObject({
+  body: z.string().min(1),
+  path: ring.describe('The closed outline.'),
+  holes: z.array(ring).optional().describe('Cut-outs, drawn as holes (even-odd fill).'),
+})
+
 export const chipSchema = z.strictObject({
   id: z.string().min(1),
   label: z.string().min(1),
@@ -202,6 +225,12 @@ export const suspensionSchema = z
       .optional()
       .describe(
         'Flip chips. The linkage is re-assembled at eyeToEye for every combination of positions.',
+      ),
+    outlines: z
+      .array(outlineSchema)
+      .optional()
+      .describe(
+        `Body silhouettes, each vertex anchored to two of its body's points (or, for "${FRAME_BODY}", frame landmarks).`,
       ),
   })
   .superRefine((s, ctx) => {
@@ -274,6 +303,36 @@ export const suspensionSchema = z
         issue(['chips', i, 'default'], `No position with id "${chip.default}"`)
       }
     })
+
+    s.outlines?.forEach((outline, i) => {
+      const { body } = outline
+      if (!ids.has(body)) {
+        issue(['outlines', i, 'body'], `Unknown body "${body}"`)
+        return
+      }
+      const onBody = new Set(s.bodies.find((b) => b.id === body)!.points)
+      const isFrame = body === FRAME_BODY
+      const checkRing = (ring: Vertex[], path: (string | number)[]) =>
+        ring.forEach((vertex, j) => {
+          if (vertex.a === vertex.b) {
+            issue([...path, j], 'A vertex needs two different anchors')
+          }
+          for (const end of ['a', 'b'] as const) {
+            const anchor = vertex[end]
+            if (onBody.has(anchor)) continue
+            if (isFrame && !(FRAME_LANDMARKS as readonly string[]).includes(anchor)) {
+              issue(
+                [...path, j, end],
+                `"${anchor}" is not a point on "${FRAME_BODY}" or a frame landmark`,
+              )
+            } else if (!isFrame) {
+              issue([...path, j, end], `Point "${anchor}" is not on body "${body}"`)
+            }
+          }
+        })
+      checkRing(outline.path, ['outlines', i, 'path'])
+      outline.holes?.forEach((hole, h) => checkRing(hole, ['outlines', i, 'holes', h]))
+    })
   })
   .describe(
     'Full-suspension linkage. Absent for a hardtail or rigid bike. See docs/library-format.md.',
@@ -339,6 +398,8 @@ export type Category = z.infer<typeof categorySchema>
 export type Suspension = z.infer<typeof suspensionSchema>
 export type Point = z.infer<typeof pointSchema>
 export type Chip = z.infer<typeof chipSchema>
+export type Vertex = z.infer<typeof vertexSchema>
+export type Outline = z.infer<typeof outlineSchema>
 
 // Compile-time checks: a configuration can be passed straight to `solve`,
 // and the rim enum matches the solver's presets.

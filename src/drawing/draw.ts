@@ -5,7 +5,8 @@
  * Tubes, links and plates are thick round-capped strokes (plates also filled),
  * pivots are circles with a contrasting centre, the shock and fork are drawn
  * as sliding body and stanchion parts, and the chain as arcs round its
- * sprockets joined by tangent segments.
+ * sprockets joined by tangent segments. Bodies with a silhouette are drawn as
+ * that instead: a smooth closed outline, filled even-odd so holes show.
  */
 
 import type { BikePoints, Point } from '../geometry/solve'
@@ -24,6 +25,9 @@ const COLOURS = {
   chain: '#475569',
   pivot: '#0f172a',
   pivotCentre: '#f8fafc',
+  outlineFrame: '#334155',
+  outlineLink: '#94a3b8',
+  outlineEdge: '#0f172a',
 }
 
 /** Stroke widths (mm, scaled with the view). */
@@ -57,6 +61,12 @@ export interface LinkageDrawing {
   frame: Point[]
   /** Each moving body's points in order; 3+ points close into a plate. */
   bodies: Point[][]
+  /**
+   * Silhouettes (mm), each its closed path then its holes. Bodies with one are
+   * left out of `frame` and `bodies`; a frame silhouette also replaces the
+   * front-triangle tubes.
+   */
+  outlines: { frame: Point[][][]; bodies: Point[][][] }
   /** Pivots no chip moves. */
   pivots: Point[]
   /** Pivots some chip moves, drawn in the highlight colour. */
@@ -171,8 +181,10 @@ export function draw(
     ctx.stroke()
   }
 
-  if (linkage) drawRearEnd(ctx, linkage, viewport)
-  else {
+  if (linkage) {
+    drawOutlines(ctx, linkage.outlines, viewport)
+    drawRearEnd(ctx, linkage, viewport)
+  } else {
     // A rigid rear end: the fixed chainstay and seatstay.
     tubes(COLOURS.frame, WIDTHS.stay, [
       [points.rearAxle, points.bb],
@@ -191,15 +203,65 @@ export function draw(
     tubes(COLOURS.forkLowers, WIDTHS.blade, [fork.lowers, fork.dropout])
   }
 
-  // The front frame's tubes.
-  tubes(COLOURS.frame, WIDTHS.frameTube, [
-    [points.headTubeTop, points.seatTubeTop],
-    [points.bb, points.headTubeBottom],
-    [points.bb, points.seatTubeTop],
-  ])
-  tubes(COLOURS.frame, WIDTHS.headTube, [[points.headTubeTop, points.headTubeBottom]])
+  // The front frame's tubes, unless a silhouette stands in for them.
+  if (!linkage?.outlines.frame.length) {
+    tubes(COLOURS.frame, WIDTHS.frameTube, [
+      [points.headTubeTop, points.seatTubeTop],
+      [points.bb, points.headTubeBottom],
+      [points.bb, points.seatTubeTop],
+    ])
+    tubes(COLOURS.frame, WIDTHS.headTube, [[points.headTubeTop, points.headTubeBottom]])
+  }
 
   if (linkage) drawShockAndPivots(ctx, linkage, viewport)
+}
+
+/**
+ * Adds `ring` (screen points) to the current path as a closed Catmull-Rom
+ * curve through every vertex, as one cubic bezier per edge.
+ */
+function smoothRing(ctx: CanvasRenderingContext2D, ring: Point[]) {
+  const n = ring.length
+  const at = (i: number) => ring[(i + n) % n]!
+  ctx.moveTo(at(0).x, at(0).y)
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+    ctx.bezierCurveTo(
+      p1.x + (p2.x - p0.x) / 6,
+      p1.y + (p2.y - p0.y) / 6,
+      p2.x - (p3.x - p1.x) / 6,
+      p2.y - (p3.y - p1.y) / 6,
+      p2.x,
+      p2.y,
+    )
+  }
+  ctx.closePath()
+}
+
+/** The silhouettes, under everything else on the bike: the frame, then the moving bodies. */
+function drawOutlines(
+  ctx: CanvasRenderingContext2D,
+  outlines: LinkageDrawing['outlines'],
+  viewport: Viewport,
+) {
+  ctx.lineWidth = 1
+  ctx.strokeStyle = COLOURS.outlineEdge
+  for (const [fill, polygons] of [
+    [COLOURS.outlineFrame, outlines.frame],
+    [COLOURS.outlineLink, outlines.bodies],
+  ] as const) {
+    ctx.fillStyle = fill
+    for (const rings of polygons) {
+      ctx.beginPath()
+      for (const ring of rings)
+        smoothRing(
+          ctx,
+          ring.map((p) => toScreen(viewport, p)),
+        )
+      ctx.fill('evenodd')
+      ctx.stroke()
+    }
+  }
 }
 
 /** Strokes (and, for 3+ points, closes and fills) a polyline of screen points. */
