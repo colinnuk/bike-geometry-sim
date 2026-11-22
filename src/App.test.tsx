@@ -23,6 +23,15 @@ async function renderApp() {
   await screen.findByRole('slider', { name: 'Stack' })
 }
 
+/**
+ * Renders and waits for the canvas, which mounts once a pose exists and can land
+ * after the inputs. Until then a stubbed ResizeObserver still points at the last test's.
+ */
+async function renderAppWithCanvas() {
+  await renderApp()
+  await screen.findByRole('img', { name: /bike/i })
+}
+
 function picker(name: 'Brand' | 'Model' | 'Size' | 'Configuration') {
   return screen.getByRole('combobox', { name })
 }
@@ -1702,7 +1711,7 @@ describe('Pivot dragging', () => {
   }
 
   async function renderSized() {
-    await renderApp()
+    await renderAppWithCanvas()
     act(() => resize(800, 500))
   }
 
@@ -1880,7 +1889,7 @@ describe('Drawing', () => {
 
   it('refits when another bike is selected, but not for a small edit', async () => {
     const user = userEvent.setup()
-    await renderApp()
+    await renderAppWithCanvas()
     act(() => resize(800, 500))
     const initial = drawnTyreRadius()
 
@@ -1898,7 +1907,7 @@ describe('Drawing', () => {
 
   it('keeps the scale while the fork moves through its travel', async () => {
     const user = userEvent.setup()
-    await renderApp()
+    await renderAppWithCanvas()
     await user.selectOptions(picker('Model'), 'Hardtail')
     await waitForInput('Reach', 460)
     act(() => resize(800, 500))
@@ -1914,7 +1923,7 @@ describe('Drawing', () => {
   })
 
   it('keeps the scale while the rear moves through its travel', async () => {
-    await renderApp()
+    await renderAppWithCanvas()
     act(() => resize(800, 500))
     const initial = drawnTyreRadius()
     const draws = ctx.strokedArcs().length
@@ -1928,7 +1937,7 @@ describe('Drawing', () => {
   })
 
   it('keeps the scale while playing through the travel', async () => {
-    await renderApp()
+    await renderAppWithCanvas()
     act(() => resize(800, 500))
     const initial = drawnTyreRadius()
     const draws = ctx.strokedArcs().length
@@ -1947,7 +1956,7 @@ describe('Drawing', () => {
 
   it('keeps the scale when a chip is flipped', async () => {
     const user = userEvent.setup()
-    await renderApp()
+    await renderAppWithCanvas()
     act(() => resize(800, 500))
     const initial = drawnTyreRadius()
     const draws = ctx.strokedArcs().length
@@ -1961,7 +1970,7 @@ describe('Drawing', () => {
 
   it('keeps the scale when switching configuration, so configurations can be compared', async () => {
     const user = userEvent.setup()
-    await renderApp()
+    await renderAppWithCanvas()
     await user.selectOptions(picker('Brand'), 'Acme')
     await waitForInput('Reach', 430)
     act(() => resize(800, 500))
