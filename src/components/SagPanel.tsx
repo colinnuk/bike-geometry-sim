@@ -1,0 +1,60 @@
+import { SAG_RANGE, type SagPoint } from '../app/appState'
+import type { FieldConfig } from '../editing/fields'
+import InputControl from './InputControl'
+
+interface Props {
+  sag: SagPoint
+  rearSag: number
+  onRearSag: (value: number) => void
+  frontSag: number
+  onFrontSag: (value: number) => void
+  onGoToSag: () => void
+}
+
+const field = (label: string): FieldConfig => ({ label, ...SAG_RANGE, step: 1, unit: '%' })
+
+/** Sag targets, the "Sag" preset and the sag display; only the ends the bike has. */
+export default function SagPanel({
+  sag,
+  rearSag,
+  onRearSag,
+  frontSag,
+  onFrontSag,
+  onGoToSag,
+}: Props) {
+  if (!sag.rear && !sag.front) return null
+  return (
+    <section aria-labelledby="sag-heading" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="sag-heading" className="text-sm font-semibold">
+          Sag
+        </h2>
+        <button
+          type="button"
+          onClick={onGoToSag}
+          className="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100"
+        >
+          Sag
+        </button>
+      </div>
+      {sag.rear && <InputControl config={field('Rear sag')} value={rearSag} onChange={onRearSag} />}
+      {sag.front && (
+        <InputControl config={field('Front sag')} value={frontSag} onChange={onFrontSag} />
+      )}
+      <div className="flex flex-col gap-1 text-sm text-slate-600 tabular-nums">
+        {sag.rear && (
+          <p>
+            Rear sag at {sag.rear.percent}%: {Number(sag.rear.stroke.toFixed(1))} mm stroke,{' '}
+            {Math.round(sag.rear.wheelTravel)} mm wheel travel (
+            {Math.round(sag.rear.wheelTravelPercent)}%)
+          </p>
+        )}
+        {sag.front && (
+          <p>
+            Front sag at {sag.front.percent}%: {Number(sag.front.travel.toFixed(1))} mm fork travel
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}

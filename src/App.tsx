@@ -4,6 +4,7 @@ import {
   isModified,
   livePose,
   rearTravel,
+  sagPoint,
   travelEnvelope,
   useAppState,
   type AppAction,
@@ -14,6 +15,7 @@ import ChartPanel from './components/ChartPanel'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
+import SagPanel from './components/SagPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
 import type { WorkingCopyAction } from './editing/workingCopy'
@@ -29,6 +31,8 @@ export default function App() {
     frontTravel,
     rearStroke,
     linkTravel,
+    rearSag,
+    frontSag,
     loadError,
   } = state
   const modified = isModified(state)
@@ -116,6 +120,14 @@ export default function App() {
               onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
               playing={playing}
               onPlaying={setPlaying}
+            />
+            <SagPanel
+              sag={sagPoint(state)}
+              rearSag={rearSag}
+              onRearSag={(value) => dispatch({ type: 'setRearSag', value })}
+              frontSag={frontSag}
+              onFrontSag={(value) => dispatch({ type: 'setFrontSag', value })}
+              onGoToSag={() => stopThen({ type: 'goToSag' })}
             />
             {pose && <DerivedPanel derived={pose.derived} />}
             <GeometryControls

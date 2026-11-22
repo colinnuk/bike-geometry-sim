@@ -42,6 +42,10 @@ export interface AppState {
    * the other end to the same % of its wheel travel.
    */
   linkTravel: boolean
+  /** Rider state: rear target sag, % of shock stroke. */
+  rearSag: number
+  /** Rider state: front target sag, % of fork travel. */
+  frontSag: number
   loadError: string | null
 }
 
@@ -55,6 +59,10 @@ export type AppAction =
   | { type: 'setFrontTravel'; value: number }
   | { type: 'setRearStroke'; value: number }
   | { type: 'setLinkTravel'; value: boolean }
+  | { type: 'setRearSag'; value: number }
+  | { type: 'setFrontSag'; value: number }
+  /** The "Sag" preset: every available end to its sag point. */
+  | { type: 'goToSag' }
   /** Every available end to `value` (0–1) of its wheel travel, as the animation plays it. */
   | { type: 'setTravelFraction'; value: number }
 
@@ -67,6 +75,8 @@ export const initialAppState: AppState = {
   frontTravel: 0,
   rearStroke: 0,
   linkTravel: true,
+  rearSag: 30,
+  frontSag: 20,
   loadError: null,
 }
 
@@ -104,6 +114,13 @@ export function forkTravel(state: AppState): number | null {
 
 function clampTravel(value: number, travel: number | undefined): number {
   return Math.min(travel ?? 0, Math.max(0, value))
+}
+
+/** Target sag range, in %, for both ends. */
+export const SAG_RANGE = { min: 0, max: 50 } as const
+
+function clampSag(value: number): number {
+  return Math.min(SAG_RANGE.max, Math.max(SAG_RANGE.min, Math.round(value)))
 }
 
 function withConfiguration(
@@ -237,6 +254,46 @@ function rearStrokeAt(state: AppState, fraction: number): number {
   return interpolate(samples, 'wheelTravel', 'stroke', fraction * total)
 }
 
+export interface SagPoint {
+  /** Null without a working rear linkage. */
+  rear: {
+    /** % of shock stroke. */
+    percent: number
+    stroke: number
+    wheelTravel: number
+    /** % of total rear wheel travel. */
+    wheelTravelPercent: number
+  } | null
+  /** Null for a rigid fork. */
+  front: { percent: number; travel: number } | null
+}
+
+/**
+ * Where each end sits at sag: the "Sag" preset, the sag display and later the
+ * CoM and anti-squat stance all read it from here. Until springs land, the sag
+ * point is the rider's target.
+ */
+export function sagPoint(state: AppState): SagPoint {
+  const rear = rearTravel(state.workingCopy)
+  const samples = state.workingCopy?.sweep?.samples
+  const fork = forkTravel(state)
+  let rearSag: SagPoint['rear'] = null
+  if (rear && samples && rear.wheelTravel > 0) {
+    const stroke = (state.rearSag / 100) * rear.stroke
+    const wheelTravel = interpolate(samples, 'stroke', 'wheelTravel', stroke)
+    rearSag = {
+      percent: state.rearSag,
+      stroke,
+      wheelTravel,
+      wheelTravelPercent: (wheelTravel / rear.wheelTravel) * 100,
+    }
+  }
+  return {
+    rear: rearSag,
+    front: fork ? { percent: state.frontSag, travel: (state.frontSag / 100) * fork } : null,
+  }
+}
+
 function withFrontTravel(state: AppState, value: number): AppState {
   const travel = forkTravel(state)
   const frontTravel = clampTravel(value, travel ?? undefined)
@@ -283,6 +340,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return withRearStroke(state, action.value)
     case 'setLinkTravel':
       return { ...state, linkTravel: action.value }
+    case 'setRearSag':
+      return { ...state, rearSag: clampSag(action.value) }
+    case 'setFrontSag':
+      return { ...state, frontSag: clampSag(action.value) }
+    case 'goToSag': {
+      // Each end goes to its own sag point; the link doesn't apply.
+      const sag = sagPoint(state)
+      return {
+        ...state,
+        frontTravel: sag.front?.travel ?? state.frontTravel,
+        rearStroke: sag.rear?.stroke ?? state.rearStroke,
+      }
+    }
     case 'setTravelFraction': {
       const fraction = Math.min(1, Math.max(0, action.value))
       return {

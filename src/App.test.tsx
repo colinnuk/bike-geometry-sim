@@ -705,6 +705,104 @@ describe('Charts', () => {
   })
 })
 
+describe('Sag', () => {
+  function sagPanel() {
+    return screen.queryByRole('region', { name: 'Sag' })
+  }
+
+  it('the trail bike shows rear sag as %, stroke mm, wheel-travel mm and %', async () => {
+    await renderApp()
+
+    const panel = sagPanel()!
+    expect(inputValue('Rear sag')).toBe(30)
+    expect(inputValue('Front sag')).toBe(20)
+    const rear = within(panel).getByText(/^Rear sag at/).textContent ?? ''
+    const [, stroke, wheel, wheelPercent] =
+      /^Rear sag at 30%: ([\d.]+) mm stroke, (\d+) mm wheel travel \((\d+)%\)$/.exec(rear) ?? []
+    expect(stroke).toBe('16.5')
+    // The wheel travel the canvas reads with the rear slider at 16.5 mm of stroke.
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '16.5' },
+    })
+    const [, atSag, total] = /^Rear wheel travel (\d+) mm \/ (\d+) mm$/.exec(
+      readout(/^Rear wheel travel/)?.textContent ?? '',
+    )!
+    expect(Math.abs(Number(wheel) - Number(atSag))).toBeLessThanOrEqual(1)
+    expect(Math.abs(Number(wheelPercent) - (Number(atSag) / Number(total)) * 100)).toBeLessThan(1.5)
+    expect(within(panel).getByText(/^Front sag at/)).toHaveTextContent(
+      'Front sag at 20%: 30 mm fork travel',
+    )
+  })
+
+  it('pressing Sag moves the rear to 30% of stroke and the front to 20% of fork travel', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const bbHeight = mmValue('BB height')
+
+    await user.click(screen.getByRole('button', { name: 'Sag' }))
+
+    expect(sliderValue('Rear travel')).toBe(16.5)
+    expect(sliderValue('Front travel')).toBe(30)
+    expect(mmValue('BB height')).toBeLessThan(bbHeight)
+  })
+
+  it('Sag uses edited targets', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear sag' }), {
+      target: { value: '20' },
+    })
+    fireEvent.change(screen.getByRole('slider', { name: 'Front sag' }), {
+      target: { value: '15' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Sag' }))
+
+    expect(sliderValue('Rear travel')).toBe(11)
+    expect(sliderValue('Front travel')).toBe(22.5)
+  })
+
+  it('a hardtail shows only the front sag; a rigid bike shows none', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(screen.queryByRole('slider', { name: 'Rear sag' })).not.toBeInTheDocument()
+    expect(within(sagPanel()!).queryByText(/^Rear sag at/)).not.toBeInTheDocument()
+    expect(within(sagPanel()!).getByText(/^Front sag at/)).toHaveTextContent(
+      'Front sag at 20%: 26 mm fork travel',
+    )
+    await user.click(screen.getByRole('button', { name: 'Sag' }))
+    expect(sliderValue('Front travel')).toBe(26)
+
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
+    expect(sagPanel()).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sag' })).not.toBeInTheDocument()
+  })
+
+  it('sag targets are rider state: kept across a bike switch', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear sag' }), {
+      target: { value: '25' },
+    })
+    fireEvent.change(screen.getByRole('slider', { name: 'Front sag' }), {
+      target: { value: '15' },
+    })
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(inputValue('Front sag')).toBe(15)
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+
+    expect(inputValue('Rear sag')).toBe(25)
+    expect(inputValue('Front sag')).toBe(15)
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({

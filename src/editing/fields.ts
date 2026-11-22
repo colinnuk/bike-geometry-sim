@@ -8,7 +8,7 @@ export interface FieldConfig {
   min: number
   max: number
   step: number
-  unit: 'mm' | '°'
+  unit: 'mm' | '°' | '%'
 }
 
 export const FIELDS: Record<NumericField, FieldConfig> = {
