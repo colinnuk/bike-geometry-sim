@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { sweepSuspension } from '../suspension/kinematics'
+import { chipCombinations, sweepSuspension } from '../suspension/kinematics'
 import { parseBikeFile } from './bikeSchema'
 import { buildLibrary } from './buildLibrary'
 
@@ -354,6 +354,7 @@ describe('buildLibrary', () => {
     expect(errors).toEqual([])
     expect(warnings).toEqual([])
     expect(index.brands.find((b) => b.name === 'Generic')?.models.map((m) => m.name)).toEqual([
+      'Downhill',
       'Enduro',
       'Enduro 6-Bar',
       'Gravel',
@@ -371,6 +372,7 @@ describe('buildLibrary', () => {
       { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: [] },
       { model: 'enduro', travel: 170, shock: [230, 65], fork: 170, springs: ['air', 'air'] },
       { model: 'enduro-6-bar', travel: 160, shock: [205, 60], fork: 160, springs: ['air', 'air'] },
+      { model: 'downhill', travel: 200, shock: [250, 75], fork: 200, springs: ['coil', 'coil'] },
     ]
 
     it.each(SEEDS)('$model', ({ model, travel, shock, fork, springs }) => {
@@ -409,6 +411,44 @@ describe('buildLibrary', () => {
       expect(progression).toBeGreaterThanOrEqual(5)
       expect(progression).toBeLessThanOrEqual(35)
     })
+  })
+
+  it('seeds a downhill high pivot with an idler, two chips and a plausible mullet', () => {
+    const parsed = parseBikeFile(
+      JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, '../../public/bikes/generic/downhill/M.json'),
+          'utf8',
+        ),
+      ),
+    )
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const { bike } = parsed
+    expect(bike.category).toBe('downhill')
+    expect(bike.configurations.map((c) => [c.id, c.wheels.front.rim, c.wheels.rear.rim])).toEqual([
+      ['standard', '29', '29'],
+      ['mullet', '29', '27.5'],
+    ])
+
+    for (const config of bike.configurations) {
+      const suspension = config.suspension!
+      // A frame-mounted idler, and two chips giving four combinations.
+      expect(suspension.idler?.body).toBe('frame')
+      expect(chipCombinations(suspension)).toHaveLength(4)
+
+      // The mullet carries its own linkage, as plausible as the 29er's.
+      const result = sweepSuspension(suspension)
+      if (!result.ok) throw new Error(result.error.message)
+      const { samples } = result.sweep
+      expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(195)
+      expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(205)
+      const start = samples[0]!.leverageRatio
+      const progression = ((start - samples.at(-1)!.leverageRatio) / start) * 100
+      expect(start).toBeGreaterThanOrEqual(2.3)
+      expect(start).toBeLessThanOrEqual(3.4)
+      expect(progression).toBeGreaterThanOrEqual(5)
+      expect(progression).toBeLessThanOrEqual(35)
+    }
   })
 
   it('seeds a hardtail with a 130 mm fork, and keeps road and gravel rigid', () => {

@@ -1,0 +1,336 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Generic",
+  "model": "Downhill",
+  "year": null,
+  "size": "M",
+  "category": "downhill",
+  "source": {
+    "url": null,
+    "notes": "Generic seed bike: a high-pivot downhill bike with a frame-mounted idler, a 250x75 coil shock driven through a link and rocker, and a 200 mm coil fork. The mullet configuration runs a 27.5\" rear wheel on the same frame and linkage. Plausible modern numbers; published values come from the solver."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "29\"",
+      "frame": {
+        "stack": 630,
+        "reach": 465,
+        "headAngle": 63,
+        "seatAngle": 77,
+        "headTubeLength": 115,
+        "seatTubeLength": 400,
+        "chainstayLength": 450,
+        "bbDrop": 20
+      },
+      "fork": {
+        "axleToCrown": 598,
+        "offset": 52,
+        "lowerHeadsetStack": 0,
+        "travel": 200,
+        "spring": {
+          "type": "coil"
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 62
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 62
+        }
+      },
+      "published": {
+        "wheelbase": 1285,
+        "trail": 132,
+        "bbHeight": 354,
+        "effectiveTopTube": 610,
+        "frontCentre": 835
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -15,
+            "y": 195
+          },
+          "idler": {
+            "x": -15,
+            "y": 180
+          },
+          "rearAxle": {
+            "x": -449.555,
+            "y": 20
+          },
+          "swingarmLink": {
+            "x": -166.2,
+            "y": 216.5
+          },
+          "rockerPivot": {
+            "x": -23.9,
+            "y": 315.6
+          },
+          "rockerLink": {
+            "x": -113.4,
+            "y": 324.1
+          },
+          "shockRockerEye": {
+            "x": 43.6,
+            "y": 405.2
+          },
+          "shockFrameEye": {
+            "x": 95.7,
+            "y": 160.7
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "idler", "rockerPivot", "shockFrameEye"]
+          },
+          {
+            "id": "swingarm",
+            "points": ["mainPivot", "rearAxle", "swingarmLink"]
+          },
+          {
+            "id": "link",
+            "points": ["swingarmLink", "rockerLink"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerPivot", "rockerLink", "shockRockerEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 250,
+          "stroke": 75,
+          "spring": {
+            "type": "coil"
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "swingarm",
+        "idler": {
+          "point": "idler",
+          "body": "frame",
+          "teeth": 16
+        },
+        "drivetrain": {
+          "chainring": 34,
+          "cogs": [11, 12, 13, 15, 17, 19, 22]
+        },
+        "chips": [
+          {
+            "id": "progression",
+            "label": "Progression",
+            "default": "standard",
+            "positions": [
+              {
+                "id": "standard",
+                "label": "Standard",
+                "points": {}
+              },
+              {
+                "id": "progressive",
+                "label": "Progressive",
+                "points": {
+                  "shockFrameEye": {
+                    "x": 80,
+                    "y": 150
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "chainstay",
+            "label": "Chainstay",
+            "default": "short",
+            "positions": [
+              {
+                "id": "short",
+                "label": "Short",
+                "points": {}
+              },
+              {
+                "id": "long",
+                "label": "Long",
+                "points": {
+                  "rearAxle": {
+                    "x": -458.831,
+                    "y": 16.264
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "mullet",
+      "label": "Mullet (29/27.5)",
+      "frame": {
+        "stack": 630,
+        "reach": 465,
+        "headAngle": 63,
+        "seatAngle": 77,
+        "headTubeLength": 115,
+        "seatTubeLength": 400,
+        "chainstayLength": 450,
+        "bbDrop": 20
+      },
+      "fork": {
+        "axleToCrown": 598,
+        "offset": 52,
+        "lowerHeadsetStack": 0,
+        "travel": 200,
+        "spring": {
+          "type": "coil"
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 62
+        },
+        "rear": {
+          "rim": "27.5",
+          "tyreWidth": 62
+        }
+      },
+      "published": {
+        "wheelbase": 1284,
+        "trail": 139,
+        "bbHeight": 341,
+        "effectiveTopTube": 610,
+        "frontCentre": 835
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -15,
+            "y": 195
+          },
+          "idler": {
+            "x": -15,
+            "y": 180
+          },
+          "rearAxle": {
+            "x": -449.555,
+            "y": 20
+          },
+          "swingarmLink": {
+            "x": -166.2,
+            "y": 216.5
+          },
+          "rockerPivot": {
+            "x": -23.9,
+            "y": 315.6
+          },
+          "rockerLink": {
+            "x": -113.4,
+            "y": 324.1
+          },
+          "shockRockerEye": {
+            "x": 43.6,
+            "y": 405.2
+          },
+          "shockFrameEye": {
+            "x": 95.7,
+            "y": 160.7
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "idler", "rockerPivot", "shockFrameEye"]
+          },
+          {
+            "id": "swingarm",
+            "points": ["mainPivot", "rearAxle", "swingarmLink"]
+          },
+          {
+            "id": "link",
+            "points": ["swingarmLink", "rockerLink"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerPivot", "rockerLink", "shockRockerEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 250,
+          "stroke": 75,
+          "spring": {
+            "type": "coil"
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "swingarm",
+        "idler": {
+          "point": "idler",
+          "body": "frame",
+          "teeth": 16
+        },
+        "drivetrain": {
+          "chainring": 34,
+          "cogs": [11, 12, 13, 15, 17, 19, 22]
+        },
+        "chips": [
+          {
+            "id": "progression",
+            "label": "Progression",
+            "default": "standard",
+            "positions": [
+              {
+                "id": "standard",
+                "label": "Standard",
+                "points": {}
+              },
+              {
+                "id": "progressive",
+                "label": "Progressive",
+                "points": {
+                  "shockFrameEye": {
+                    "x": 80,
+                    "y": 150
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "chainstay",
+            "label": "Chainstay",
+            "default": "short",
+            "positions": [
+              {
+                "id": "short",
+                "label": "Short",
+                "points": {}
+              },
+              {
+                "id": "long",
+                "label": "Long",
+                "points": {
+                  "rearAxle": {
+                    "x": -458.831,
+                    "y": 16.264
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
