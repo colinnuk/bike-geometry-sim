@@ -228,7 +228,7 @@ describe('Library picker', () => {
     await renderApp()
 
     expect(optionLabels(picker('Brand'))).toEqual(['Acme', 'Generic'])
-    expect(optionLabels(picker('Model'))).toEqual(['Trail', 'XC'])
+    expect(optionLabels(picker('Model'))).toEqual(['Hardtail', 'Trail', 'XC'])
     expect(optionLabels(picker('Size'))).toEqual(['M'])
 
     await user.selectOptions(picker('Brand'), 'Acme')
@@ -329,6 +329,84 @@ describe('Working copy', () => {
   })
 })
 
+function forkReadout() {
+  return within(screen.getByRole('region', { name: /bike drawing/i })).queryByText(/^Fork travel/)
+}
+
+describe('Fork travel', () => {
+  async function renderHardtail() {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    return user
+  }
+
+  function compressFork(mm: number) {
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: String(mm) },
+    })
+  }
+
+  it('a hardtail shows a Front travel slider from 0 to the fork travel, and a readout', async () => {
+    await renderHardtail()
+
+    const slider = screen.getByRole('slider', { name: 'Front travel' })
+    expect(slider).toHaveValue('0')
+    expect(slider).toHaveAttribute('min', '0')
+    expect(slider).toHaveAttribute('max', '130')
+    expect(forkReadout()).toHaveTextContent('Fork travel 0 / 130 mm')
+  })
+
+  it('compressing the fork steepens the head angle and lowers BB height and trail', async () => {
+    await renderHardtail()
+    const bbHeight = mmValue('BB height')
+    const trail = mmValue('Trail')
+    expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
+
+    compressFork(65)
+
+    expect(forkReadout()).toHaveTextContent('Fork travel 65 / 130 mm')
+    expect(mmValue('BB height')).toBeLessThan(bbHeight)
+    expect(mmValue('Trail')).toBeLessThan(trail)
+    const headAngle = derivedValue('Head angle')?.textContent ?? ''
+    expect(Number(/effective ([\d.]+)°/.exec(headAngle)?.[1])).toBeGreaterThan(65)
+  })
+
+  it('front travel is session state: not Modified, and back to 0 when a bike loads', async () => {
+    const user = await renderHardtail()
+
+    compressFork(40)
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+
+    expect(screen.getByRole('slider', { name: 'Front travel' })).toHaveValue('0')
+    expect(forkReadout()).toHaveTextContent('Fork travel 0 / 130 mm')
+  })
+
+  it('Reset to selected keeps the front travel', async () => {
+    const user = await renderHardtail()
+    compressFork(40)
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '480' } })
+
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+
+    expect(inputValue('Reach')).toBe(460)
+    expect(forkReadout()).toHaveTextContent('Fork travel 40 / 130 mm')
+  })
+
+  it('a rigid bike shows no travel slider and no readout', async () => {
+    await renderApp()
+
+    expect(screen.queryByRole('slider', { name: 'Front travel' })).not.toBeInTheDocument()
+    expect(forkReadout()).not.toBeInTheDocument()
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({
@@ -413,7 +491,25 @@ describe('Drawing', () => {
     await user.selectOptions(picker('Size'), 'L')
     await waitForInput('Reach', 495)
     // The L is longer than the edited trail bike, so a fresh fit draws it smaller.
-    expect(drawnTyreRadius()).toBeLessThan(initial)
+    // The canvas redraws in an effect, which can land just after the input updates.
+    await vi.waitFor(() => expect(drawnTyreRadius()).toBeLessThan(initial))
+  })
+
+  it('keeps the scale while the fork moves through its travel', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+    const draws = ctx.strokedArcs().length
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '130' },
+    })
+
+    expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
+    expect(drawnTyreRadius()).toBe(initial)
   })
 
   it('keeps the scale when switching configuration, so configurations can be compared', async () => {

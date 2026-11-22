@@ -76,6 +76,18 @@ export function bikeBounds(points: BikePoints): Bounds {
   }
 }
 
+/** The union of several poses' bounds (e.g. top-out and fully compressed); null with none. */
+export function envelopeBounds(poses: BikePoints[]): Bounds | null {
+  const all = poses.map(bikeBounds)
+  if (all.length === 0) return null
+  return {
+    minX: Math.min(...all.map((b) => b.minX)),
+    maxX: Math.max(...all.map((b) => b.maxX)),
+    minY: Math.min(...all.map((b) => b.minY)),
+    maxY: Math.max(...all.map((b) => b.maxY)),
+  }
+}
+
 function centred(bounds: Bounds, canvas: CanvasSize, scale: number): Viewport {
   const midX = (bounds.minX + bounds.maxX) / 2
   const midY = (bounds.minY + bounds.maxY) / 2

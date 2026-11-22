@@ -79,6 +79,22 @@ describe('parseBikeFile', () => {
     expect(parseBikeFile(file).ok).toBe(true)
   })
 
+  it('accepts fork travel, which is optional (a rigid fork omits it)', () => {
+    const file = trailFile() as Mutable
+    ;(file.configurations[0]!.fork as Record<string, unknown>).travel = 130
+    const result = parseBikeFile(file)
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.bike.configurations[0]?.fork.travel).toBe(130)
+  })
+
+  it('rejects implausible fork travel', () => {
+    for (const travel of [0, -10, 400]) {
+      expectInvalid((f) => {
+        ;(f.configurations[0]!.fork as Record<string, unknown>).travel = travel
+      }, 'configurations.0.fork.travel')
+    }
+  })
+
   it('rejects a missing required field', () => {
     expectInvalid((f) => delete (f as Partial<Mutable>).brand, 'brand')
     expectInvalid(

@@ -1,20 +1,31 @@
-import { useCallback } from 'react'
-import { isModified, useAppState } from './app/appState'
+import { useCallback, useMemo } from 'react'
+import { forkTravel, isModified, livePose, travelEnvelope, useAppState } from './app/appState'
 import BikeCanvas from './components/BikeCanvas'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
+import TravelControls from './components/TravelControls'
+import { envelopeBounds } from './drawing/viewport'
 import type { WorkingCopyAction } from './editing/workingCopy'
 
 export default function App() {
   const { state, dispatch, select } = useAppState()
-  const { index, selection, bike, configurationId, workingCopy, loadError } = state
+  const { index, selection, bike, configurationId, workingCopy, frontTravel, loadError } = state
   const modified = isModified(state)
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
   )
-  const lastValid = workingCopy?.lastValid ?? null
+  const travel = forkTravel(state)
+  const pose = useMemo(
+    () => (workingCopy ? livePose(workingCopy, frontTravel) : null),
+    [workingCopy, frontTravel],
+  )
+  // Fits every reachable pose, so moving a travel slider never refits.
+  const bounds = useMemo(
+    () => (workingCopy ? envelopeBounds(travelEnvelope(workingCopy)) : null),
+    [workingCopy],
+  )
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
@@ -61,7 +72,12 @@ export default function App() {
                 Reset to selected
               </button>
             </div>
-            {lastValid && <DerivedPanel derived={lastValid.derived} />}
+            <TravelControls
+              forkTravel={travel}
+              frontTravel={frontTravel}
+              onFrontTravel={(value) => dispatch({ type: 'setFrontTravel', value })}
+            />
+            {pose && <DerivedPanel derived={pose.derived} />}
             <GeometryControls
               geometry={workingCopy.geometry}
               error={workingCopy.error}
@@ -73,7 +89,15 @@ export default function App() {
       <main className="flex min-h-[50vh] flex-1 md:min-h-0">
         <section aria-label="Bike drawing" className="flex flex-1 p-4">
           {/* Refit per size file only: configurations keep the scale so they can be compared. */}
-          {lastValid && <BikeCanvas points={lastValid.points} fitKey={selection?.path} />}
+          {pose && (
+            <BikeCanvas points={pose.points} bounds={bounds ?? undefined} fitKey={selection?.path}>
+              {travel !== null && (
+                <p>
+                  Fork travel {Math.round(frontTravel)} / {travel} mm
+                </p>
+              )}
+            </BikeCanvas>
+          )}
         </section>
       </main>
     </div>

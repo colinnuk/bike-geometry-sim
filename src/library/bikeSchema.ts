@@ -46,6 +46,10 @@ export const forkSchema = z.strictObject({
   axleToCrown: length.describe('Measured from the bottom of the head tube plus lowerHeadsetStack.'),
   offset: z.number().min(0).max(150),
   lowerHeadsetStack: z.number().min(0).max(100).optional().describe('Defaults to 0.'),
+  travel: length
+    .max(300)
+    .optional()
+    .describe('Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.'),
 })
 
 export const wheelSchema = z.strictObject({

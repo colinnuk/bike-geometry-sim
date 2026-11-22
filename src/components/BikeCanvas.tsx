@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { draw } from '../drawing/draw'
-import { bikeBounds, updateViewport, type CanvasSize, type ViewState } from '../drawing/viewport'
+import {
+  bikeBounds,
+  updateViewport,
+  type Bounds,
+  type CanvasSize,
+  type ViewState,
+} from '../drawing/viewport'
 import type { BikePoints } from '../geometry/solve'
 
 const FIT = { padding: 32 }
 
 interface Props {
   points: BikePoints
+  /** What the view fits; defaults to `points`' own bounds. */
+  bounds?: Bounds
   /** Changing this refits the view (e.g. the selected bike's id). */
   fitKey?: unknown
+  /** DOM overlay drawn over the canvas (e.g. travel readouts). */
+  children?: ReactNode
 }
 
 /** Thin canvas wrapper: sizes the backing store, observes resizes, calls draw. */
-export default function BikeCanvas({ points, fitKey }: Props) {
+export default function BikeCanvas({ points, bounds, fitKey, children }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewRef = useRef<ViewState | null>(null)
@@ -39,9 +49,15 @@ export default function BikeCanvas({ points, fitKey }: Props) {
     if (canvas.height !== backingHeight) canvas.height = backingHeight
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    viewRef.current = updateViewport(viewRef.current, bikeBounds(points), size, fitKey, FIT)
+    viewRef.current = updateViewport(
+      viewRef.current,
+      bounds ?? bikeBounds(points),
+      size,
+      fitKey,
+      FIT,
+    )
     draw(ctx, points, viewRef.current.viewport)
-  }, [points, size, fitKey])
+  }, [points, bounds, size, fitKey])
 
   return (
     <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1">
@@ -51,6 +67,11 @@ export default function BikeCanvas({ points, fitKey }: Props) {
         aria-label="Bike side view"
         className="absolute inset-0 h-full w-full"
       />
+      {children && (
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-0.5 rounded bg-white/80 px-2 py-1 text-sm tabular-nums">
+          {children}
+        </div>
+      )}
     </div>
   )
 }

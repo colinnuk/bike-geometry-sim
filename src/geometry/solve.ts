@@ -33,6 +33,8 @@ export interface Fork {
   axleToCrown: number
   offset: number
   lowerHeadsetStack?: number
+  /** Suspension travel (mm); `axleToCrown` is at full extension. Absent for a rigid fork. */
+  travel?: number
 }
 
 export interface Wheel {
@@ -53,7 +55,12 @@ export interface Geometry {
 }
 
 export type InputField =
-  keyof Frame | keyof Fork | 'frontRim' | 'frontTyreWidth' | 'rearRim' | 'rearTyreWidth'
+  | keyof Frame
+  | Exclude<keyof Fork, 'travel'>
+  | 'frontRim'
+  | 'frontTyreWidth'
+  | 'rearRim'
+  | 'rearTyreWidth'
 
 export interface Point {
   x: number

@@ -10,7 +10,7 @@ import {
   type WorkingCopyAction,
   type WorkingCopyState,
 } from '../editing/workingCopy'
-import type { Geometry } from '../geometry/solve'
+import { solve, type BikePoints, type Derived, type Geometry } from '../geometry/solve'
 import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
@@ -28,6 +28,11 @@ export interface AppState {
   bike: BikeFile | null
   configurationId: string | null
   workingCopy: WorkingCopyState | null
+  /**
+   * Per-bike session state: fork compression in mm (0 = top-out). Not part of
+   * Modified; zeroed when a bike or configuration loads, kept by Reset.
+   */
+  frontTravel: number
   loadError: string | null
 }
 
@@ -38,6 +43,7 @@ export type AppAction =
   | { type: 'selectConfiguration'; id: string }
   | { type: 'edit'; action: WorkingCopyAction }
   | { type: 'reset' }
+  | { type: 'setFrontTravel'; value: number }
 
 export const initialAppState: AppState = {
   index: null,
@@ -45,6 +51,7 @@ export const initialAppState: AppState = {
   bike: null,
   configurationId: null,
   workingCopy: null,
+  frontTravel: 0,
   loadError: null,
 }
 
@@ -72,10 +79,50 @@ export function isModified(state: AppState): boolean {
   return !deepEqual(state.workingCopy.geometry, geometryOf(config))
 }
 
-function withConfiguration(state: AppState, id: string): AppState {
+/** The working copy's fork travel in mm, or null for a rigid fork. */
+export function forkTravel(state: AppState): number | null {
+  return state.workingCopy?.geometry.fork.travel ?? null
+}
+
+function clampFrontTravel(value: number, travel: number | undefined): number {
+  return Math.min(travel ?? 0, Math.max(0, value))
+}
+
+function withConfiguration(state: AppState, id: string, frontTravel = 0): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
-  return { ...state, configurationId: id, workingCopy: initWorkingCopy(geometryOf(config)) }
+  return {
+    ...state,
+    configurationId: id,
+    workingCopy: initWorkingCopy(geometryOf(config)),
+    frontTravel: clampFrontTravel(frontTravel, config.fork.travel),
+  }
+}
+
+export interface Pose {
+  points: BikePoints
+  derived: Derived
+}
+
+function poseAt(geometry: Geometry, forkCompression: number): Pose | null {
+  const result = solve(geometry, { forkCompression })
+  return result.ok ? { points: result.points, derived: result.derived } : null
+}
+
+/** The bike at the current front travel; the last valid solve while the geometry is invalid. */
+export function livePose(workingCopy: WorkingCopyState, frontTravel: number): Pose | null {
+  if (workingCopy.error) return workingCopy.lastValid
+  return poseAt(workingCopy.geometry, frontTravel) ?? workingCopy.lastValid
+}
+
+/**
+ * Every pose the travel controls can reach: top-out and the fork fully
+ * compressed. The viewport fits all of them, so moving a slider never refits.
+ */
+export function travelEnvelope(workingCopy: WorkingCopyState): BikePoints[] {
+  if (workingCopy.error) return workingCopy.lastValid ? [workingCopy.lastValid.points] : []
+  const travel = workingCopy.geometry.fork.travel
+  return (travel ? [0, travel] : [0]).flatMap((t) => poseAt(workingCopy.geometry, t)?.points ?? [])
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -96,7 +143,14 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ? { ...state, workingCopy: workingCopyReducer(state.workingCopy, action.action) }
         : state
     case 'reset':
-      return state.configurationId ? withConfiguration(state, state.configurationId) : state
+      return state.configurationId
+        ? withConfiguration(state, state.configurationId, state.frontTravel)
+        : state
+    case 'setFrontTravel':
+      return {
+        ...state,
+        frontTravel: clampFrontTravel(action.value, forkTravel(state) ?? undefined),
+      }
   }
 }
 

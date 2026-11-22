@@ -1,6 +1,13 @@
 import { GENERIC_TRAIL } from '../test/genericTrail'
 import { solve, type BikePoints, type Geometry } from '../geometry/solve'
-import { bikeBounds, fitViewport, toScreen, updateViewport, type Bounds } from './viewport'
+import {
+  bikeBounds,
+  envelopeBounds,
+  fitViewport,
+  toScreen,
+  updateViewport,
+  type Bounds,
+} from './viewport'
 
 function pointsFor(geometry: Geometry): BikePoints {
   const result = solve(geometry)
@@ -25,6 +32,64 @@ describe('bikeBounds', () => {
     expect(bounds.maxY).toBeGreaterThanOrEqual(points.seatTubeTop.y)
     expect(bounds.maxY).toBeGreaterThanOrEqual(points.headTubeTop.y)
     expect(bounds.maxY).toBeGreaterThanOrEqual(2 * points.frontRadius)
+  })
+})
+
+describe('envelopeBounds', () => {
+  const hardtail: Geometry = {
+    ...GENERIC_TRAIL,
+    fork: { ...GENERIC_TRAIL.fork, travel: 130 },
+  }
+  function poseAt(forkCompression: number): BikePoints {
+    const result = solve(hardtail, { forkCompression })
+    if (!result.ok) throw new Error(result.error.message)
+    return result.points
+  }
+  const topOut = poseAt(0)
+  const bottomOut = poseAt(130)
+
+  function contains(outer: Bounds, inner: Bounds) {
+    return (
+      outer.minX <= inner.minX &&
+      outer.maxX >= inner.maxX &&
+      outer.minY <= inner.minY &&
+      outer.maxY >= inner.maxY
+    )
+  }
+
+  it('contains every pose, including the fork fully compressed', () => {
+    const envelope = envelopeBounds([topOut, bottomOut])!
+
+    expect(contains(envelope, bikeBounds(topOut))).toBe(true)
+    expect(contains(envelope, bikeBounds(bottomOut))).toBe(true)
+    // Compressing the fork pulls the front wheel back, so the envelope is the
+    // top-out bike's width, not the compressed one's.
+    expect(envelope.maxX).toBeGreaterThan(bikeBounds(bottomOut).maxX)
+  })
+
+  it('is null with no poses', () => {
+    expect(envelopeBounds([])).toBeNull()
+  })
+
+  it('keeps the viewport fixed while the fork moves through its travel', () => {
+    const canvas = { width: 1000, height: 600, dpr: 1 }
+    const opts = { padding: 40 }
+    const envelope = envelopeBounds([topOut, bottomOut])!
+    const first = updateViewport(null, envelope, canvas, 'hardtail', opts)
+
+    // The fit inputs are the same at every slider position, so nothing moves.
+    const after = updateViewport(
+      first,
+      envelopeBounds([topOut, bottomOut])!,
+      canvas,
+      'hardtail',
+      opts,
+    )
+    expect(after.viewport).toEqual(first.viewport)
+    // The compressed bike still fits inside the canvas at that viewport.
+    const box = screenBox(bikeBounds(bottomOut), first.viewport)
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(canvas.width)
   })
 })
 

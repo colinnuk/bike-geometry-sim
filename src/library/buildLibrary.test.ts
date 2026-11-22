@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { buildLibrary } from './buildLibrary'
@@ -200,9 +200,26 @@ describe('buildLibrary', () => {
     expect(index.brands.find((b) => b.name === 'Generic')?.models.map((m) => m.name)).toEqual([
       'Enduro',
       'Gravel',
+      'Hardtail',
       'Road',
       'Trail',
       'XC',
     ])
+  })
+
+  it('seeds a hardtail with a 130 mm fork, and keeps road and gravel rigid', () => {
+    const seedFork = (model: string) => {
+      const json = JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, `../../public/bikes/generic/${model}/M.json`),
+          'utf8',
+        ),
+      ) as { configurations: { fork: { travel?: number } }[] }
+      return json.configurations.map((c) => c.fork.travel)
+    }
+
+    expect(seedFork('hardtail')).toEqual([130])
+    expect(seedFork('road')).toEqual([undefined])
+    expect(seedFork('gravel')).toEqual([undefined])
   })
 })

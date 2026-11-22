@@ -163,6 +163,12 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "travel": {
+                "description": "Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 300
               }
             },
             "required": [
