@@ -1,4 +1,28 @@
 import type { Geometry } from '../geometry/solve'
+import type { Suspension } from '../library/bikeSchema'
+
+/** The generic trail seed's Horst 4-bar (210 × 55 shock, ~141 mm of wheel travel). */
+export const GENERIC_TRAIL_SUSPENSION: Suspension = {
+  points: {
+    mainPivot: { x: -55, y: 65 },
+    horstPivot: { x: -392, y: 12 },
+    rearAxle: { x: -433.964, y: 30 },
+    seatstayPivot: { x: -130, y: 345 },
+    rockerPivot: { x: -60, y: 330 },
+    shockFrameEye: { x: 82, y: 209 },
+    shockRockerEye: { x: -53, y: 370 },
+  },
+  bodies: [
+    { id: 'frame', points: ['mainPivot', 'rockerPivot', 'shockFrameEye'] },
+    { id: 'chainstay', points: ['mainPivot', 'horstPivot'] },
+    { id: 'seatstay', points: ['horstPivot', 'rearAxle', 'seatstayPivot'] },
+    { id: 'rocker', points: ['rockerPivot', 'seatstayPivot', 'shockRockerEye'] },
+  ],
+  shock: { bodyEye: 'shockFrameEye', shaftEye: 'shockRockerEye', eyeToEye: 210, stroke: 55 },
+  rearAxle: 'rearAxle',
+  caliperBody: 'seatstay',
+  drivetrain: { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+}
 
 /** Generic trail bike (size M) (test fixture; matches the seed library file). */
 export const GENERIC_TRAIL: Geometry = {

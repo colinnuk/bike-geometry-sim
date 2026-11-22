@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { Geometry } from '../geometry/solve'
 import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
-import { GENERIC_TRAIL } from './genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from './genericTrail'
 
 /** Served as a network failure (fetch rejects) instead of a response. */
 export const NETWORK_ERROR = Symbol('network error')
@@ -113,7 +113,13 @@ export const INDEX: LibraryIndex = {
 export const LIBRARY: Record<string, unknown> = {
   'index.json': INDEX,
   'generic/trail/M.json': bike('Generic', 'Trail', null, 'M', 'standard', [
-    config('standard', 'Standard', GENERIC_TRAIL),
+    {
+      ...config('standard', 'Standard', {
+        ...GENERIC_TRAIL,
+        fork: { ...GENERIC_TRAIL.fork, travel: 150 },
+      }),
+      suspension: GENERIC_TRAIL_SUSPENSION,
+    },
   ]),
   'generic/hardtail/M.json': bike('Generic', 'Hardtail', null, 'M', 'standard', [
     config('standard', 'Standard', GENERIC_HARDTAIL),

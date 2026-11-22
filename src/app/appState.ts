@@ -11,6 +11,7 @@ import {
   type WorkingCopyState,
 } from '../editing/workingCopy'
 import { solve, type BikePoints, type Derived, type Geometry } from '../geometry/solve'
+import type { LinkageDrawing } from '../drawing/draw'
 import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
@@ -20,6 +21,7 @@ import {
   type Selection,
   type SelectionRequest,
 } from '../library/selection'
+import { poseAtStroke } from '../suspension/kinematics'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -33,6 +35,8 @@ export interface AppState {
    * Modified; zeroed when a bike or configuration loads, kept by Reset.
    */
   frontTravel: number
+  /** Per-bike session state, like `frontTravel`: rear shock stroke in mm (0 = top-out). */
+  rearStroke: number
   loadError: string | null
 }
 
@@ -44,6 +48,7 @@ export type AppAction =
   | { type: 'edit'; action: WorkingCopyAction }
   | { type: 'reset' }
   | { type: 'setFrontTravel'; value: number }
+  | { type: 'setRearStroke'; value: number }
 
 export const initialAppState: AppState = {
   index: null,
@@ -52,6 +57,7 @@ export const initialAppState: AppState = {
   configurationId: null,
   workingCopy: null,
   frontTravel: 0,
+  rearStroke: 0,
   loadError: null,
 }
 
@@ -76,7 +82,10 @@ function deepEqual(a: unknown, b: unknown): boolean {
 export function isModified(state: AppState): boolean {
   const config = selectedConfiguration(state)
   if (!config || !state.workingCopy) return false
-  return !deepEqual(state.workingCopy.geometry, geometryOf(config))
+  return (
+    !deepEqual(state.workingCopy.geometry, geometryOf(config)) ||
+    !deepEqual(state.workingCopy.suspension, config.suspension ?? null)
+  )
 }
 
 /** The working copy's fork travel in mm, or null for a rigid fork. */
@@ -84,45 +93,108 @@ export function forkTravel(state: AppState): number | null {
   return state.workingCopy?.geometry.fork.travel ?? null
 }
 
-function clampFrontTravel(value: number, travel: number | undefined): number {
+function clampTravel(value: number, travel: number | undefined): number {
   return Math.min(travel ?? 0, Math.max(0, value))
 }
 
-function withConfiguration(state: AppState, id: string, frontTravel = 0): AppState {
+function withConfiguration(
+  state: AppState,
+  id: string,
+  travel: Travel = { front: 0, rear: 0 },
+): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
   return {
     ...state,
     configurationId: id,
-    workingCopy: initWorkingCopy(geometryOf(config)),
-    frontTravel: clampFrontTravel(frontTravel, config.fork.travel),
+    workingCopy: initWorkingCopy(geometryOf(config), config.suspension ?? null),
+    frontTravel: clampTravel(travel.front, config.fork.travel),
+    rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
   }
 }
 
 export interface Pose {
   points: BikePoints
   derived: Derived
+  /** The rear linkage in the ground stance; null for a hardtail or rigid bike. */
+  linkage: LinkageDrawing | null
+  /** Rear wheel travel (mm) from top-out; null without a linkage. */
+  rearWheelTravel: number | null
 }
 
-function poseAt(geometry: Geometry, forkCompression: number): Pose | null {
-  const result = solve(geometry, { forkCompression })
-  return result.ok ? { points: result.points, derived: result.derived } : null
+/** Rear shock stroke and fork compression, in mm from top-out. */
+export interface Travel {
+  front: number
+  rear: number
 }
 
-/** The bike at the current front travel; the last valid solve while the geometry is invalid. */
-export function livePose(workingCopy: WorkingCopyState, frontTravel: number): Pose | null {
-  if (workingCopy.error) return workingCopy.lastValid
-  return poseAt(workingCopy.geometry, frontTravel) ?? workingCopy.lastValid
+/** Solves the linkage at the rear stroke, then the stance with that rear-axle position. */
+function poseAt(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
+  const { geometry, suspension, sweep } = workingCopy
+  if (!suspension || !sweep) {
+    const result = solve(geometry, { forkCompression: travel.front })
+    return result.ok
+      ? { points: result.points, derived: result.derived, linkage: null, rearWheelTravel: null }
+      : null
+  }
+  const rear = poseAtStroke(suspension, sweep, travel.rear)
+  if (!rear.ok) return null
+  const { pose } = rear
+  const result = solve(geometry, { rearAxle: pose.rearAxle, forkCompression: travel.front })
+  if (!result.ok) return null
+  const at = (point: string) => result.toStance(pose.points[point]!)
+  const pivots = Object.keys(suspension.points).filter(
+    (point) =>
+      suspension.bodies.filter((b) => b.points.includes(point)).length >= 2 ||
+      point === suspension.shock.bodyEye ||
+      point === suspension.shock.shaftEye,
+  )
+  return {
+    points: result.points,
+    derived: result.derived,
+    linkage: {
+      bodies: suspension.bodies.map((b) => b.points.map(at)),
+      pivots: pivots.map(at),
+      shock: [at(suspension.shock.bodyEye), at(suspension.shock.shaftEye)],
+      // The path is frame-relative, so it follows the frame's current stance.
+      axlePath: sweep.samples.map((sample) => result.toStance(sample.rearAxle)),
+    },
+    rearWheelTravel: pose.wheelTravel,
+  }
+}
+
+/** The bike at the current travel; the last valid solve while the geometry is invalid. */
+export function livePose(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
+  const fallback = workingCopy.lastValid && {
+    ...workingCopy.lastValid,
+    linkage: null,
+    rearWheelTravel: null,
+  }
+  if (workingCopy.error) return fallback
+  return poseAt(workingCopy, travel) ?? fallback
+}
+
+/** The rear shock's stroke and total wheel travel (mm), or null without a working linkage. */
+export function rearTravel(
+  workingCopy: WorkingCopyState | null,
+): { stroke: number; wheelTravel: number } | null {
+  const last = workingCopy?.sweep?.samples.at(-1)
+  if (!workingCopy?.suspension || !last) return null
+  return { stroke: workingCopy.suspension.shock.stroke, wheelTravel: last.wheelTravel }
 }
 
 /**
- * Every pose the travel controls can reach: top-out and the fork fully
- * compressed. The viewport fits all of them, so moving a slider never refits.
+ * Every pose the travel controls can reach: top-out, both ends fully
+ * compressed, and each end compressed on its own. The viewport fits all of
+ * them, so moving a slider never refits.
  */
 export function travelEnvelope(workingCopy: WorkingCopyState): BikePoints[] {
   if (workingCopy.error) return workingCopy.lastValid ? [workingCopy.lastValid.points] : []
-  const travel = workingCopy.geometry.fork.travel
-  return (travel ? [0, travel] : [0]).flatMap((t) => poseAt(workingCopy.geometry, t)?.points ?? [])
+  const fronts = [0, workingCopy.geometry.fork.travel ?? 0]
+  const rears = [0, rearTravel(workingCopy)?.stroke ?? 0]
+  return fronts.flatMap((front) =>
+    rears.flatMap((rear) => poseAt(workingCopy, { front, rear })?.points ?? []),
+  )
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -144,12 +216,20 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         : state
     case 'reset':
       return state.configurationId
-        ? withConfiguration(state, state.configurationId, state.frontTravel)
+        ? withConfiguration(state, state.configurationId, {
+            front: state.frontTravel,
+            rear: state.rearStroke,
+          })
         : state
     case 'setFrontTravel':
       return {
         ...state,
-        frontTravel: clampFrontTravel(action.value, forkTravel(state) ?? undefined),
+        frontTravel: clampTravel(action.value, forkTravel(state) ?? undefined),
+      }
+    case 'setRearStroke':
+      return {
+        ...state,
+        rearStroke: clampTravel(action.value, rearTravel(state.workingCopy)?.stroke),
       }
   }
 }

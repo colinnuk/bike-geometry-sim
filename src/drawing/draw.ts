@@ -11,9 +11,30 @@ const COLOURS = {
   tyre: '#1e293b',
   frame: '#2563eb',
   fork: '#475569',
+  link: '#0891b2',
+  shock: '#ea580c',
+  axlePath: '#64748b',
+  pivot: '#0f172a',
+  pivotCentre: '#ffffff',
 }
 
-export function draw(ctx: CanvasRenderingContext2D, points: BikePoints, viewport: Viewport): void {
+/** A full-suspension rear end, in the ground-stance frame (mm, y up). */
+export interface LinkageDrawing {
+  /** Each body's points in order; 3+ points close into a plate. */
+  bodies: Point[][]
+  pivots: Point[]
+  /** Body eye, shaft eye. */
+  shock: [Point, Point]
+  /** The rear axle over the full stroke. */
+  axlePath: Point[]
+}
+
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  points: BikePoints,
+  viewport: Viewport,
+  linkage: LinkageDrawing | null = null,
+): void {
   const s = (p: Point) => toScreen(viewport, p)
   const { dpr, cssWidth, cssHeight, scale } = viewport
 
@@ -55,7 +76,7 @@ export function draw(ctx: CanvasRenderingContext2D, points: BikePoints, viewport
   line(s(points.crown), s(points.frontAxle))
   ctx.stroke()
 
-  // Frame tubes.
+  // Frame tubes. A linkage replaces the fixed chainstay and seatstay.
   ctx.beginPath()
   ctx.strokeStyle = COLOURS.frame
   ctx.lineWidth = Math.max(2, 36 * scale)
@@ -63,7 +84,57 @@ export function draw(ctx: CanvasRenderingContext2D, points: BikePoints, viewport
   line(s(points.bb), s(points.headTubeBottom))
   line(s(points.bb), s(points.seatTubeTop))
   line(s(points.headTubeTop), s(points.headTubeBottom))
-  line(s(points.rearAxle), s(points.bb))
-  line(s(points.rearAxle), s(points.seatTubeTop))
+  if (!linkage) {
+    line(s(points.rearAxle), s(points.bb))
+    line(s(points.rearAxle), s(points.seatTubeTop))
+  }
   ctx.stroke()
+
+  if (linkage) drawLinkage(ctx, linkage, viewport)
+}
+
+function drawLinkage(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, viewport: Viewport) {
+  const s = (p: Point) => toScreen(viewport, p)
+  const { scale } = viewport
+
+  const polyline = (path: Point[], closed: boolean) => {
+    const [first, ...rest] = path.map(s)
+    if (!first) return
+    ctx.moveTo(first.x, first.y)
+    for (const p of rest) ctx.lineTo(p.x, p.y)
+    if (closed) ctx.lineTo(first.x, first.y)
+  }
+
+  // Axle path, under everything else.
+  ctx.beginPath()
+  ctx.strokeStyle = COLOURS.axlePath
+  ctx.lineWidth = 1.5
+  polyline(linkage.axlePath, false)
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.strokeStyle = COLOURS.link
+  ctx.lineWidth = Math.max(2, 20 * scale)
+  for (const body of linkage.bodies) polyline(body, body.length >= 3)
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.strokeStyle = COLOURS.shock
+  ctx.lineWidth = Math.max(2, 24 * scale)
+  polyline(linkage.shock, false)
+  ctx.stroke()
+
+  // Pivots: filled, so they never count as stroked tyre outlines.
+  for (const [colour, radius] of [
+    [COLOURS.pivot, Math.max(3, 9 * scale)],
+    [COLOURS.pivotCentre, Math.max(1.5, 4 * scale)],
+  ] as const) {
+    ctx.fillStyle = colour
+    for (const pivot of linkage.pivots) {
+      const c = s(pivot)
+      ctx.beginPath()
+      ctx.arc(c.x, c.y, radius, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
 }

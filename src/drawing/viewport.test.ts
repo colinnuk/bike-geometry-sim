@@ -1,4 +1,6 @@
-import { GENERIC_TRAIL } from '../test/genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from '../test/genericTrail'
+import { livePose, travelEnvelope } from '../app/appState'
+import { initWorkingCopy } from '../editing/workingCopy'
 import { solve, type BikePoints, type Geometry } from '../geometry/solve'
 import {
   bikeBounds,
@@ -19,6 +21,15 @@ function screenBox(bounds: Bounds, viewport: ReturnType<typeof fitViewport>) {
   const a = toScreen(viewport, { x: bounds.minX, y: bounds.minY })
   const b = toScreen(viewport, { x: bounds.maxX, y: bounds.maxY })
   return { left: a.x, right: b.x, top: b.y, bottom: a.y }
+}
+
+function contains(outer: Bounds, inner: Bounds) {
+  return (
+    outer.minX <= inner.minX &&
+    outer.maxX >= inner.maxX &&
+    outer.minY <= inner.minY &&
+    outer.maxY >= inner.maxY
+  )
 }
 
 describe('bikeBounds', () => {
@@ -47,15 +58,6 @@ describe('envelopeBounds', () => {
   }
   const topOut = poseAt(0)
   const bottomOut = poseAt(130)
-
-  function contains(outer: Bounds, inner: Bounds) {
-    return (
-      outer.minX <= inner.minX &&
-      outer.maxX >= inner.maxX &&
-      outer.minY <= inner.minY &&
-      outer.maxY >= inner.maxY
-    )
-  }
 
   it('contains every pose, including the fork fully compressed', () => {
     const envelope = envelopeBounds([topOut, bottomOut])!
@@ -88,6 +90,58 @@ describe('envelopeBounds', () => {
     expect(after.viewport).toEqual(first.viewport)
     // The compressed bike still fits inside the canvas at that viewport.
     const box = screenBox(bikeBounds(bottomOut), first.viewport)
+    expect(box.left).toBeGreaterThanOrEqual(0)
+    expect(box.right).toBeLessThanOrEqual(canvas.width)
+  })
+})
+
+describe('envelopeBounds: full suspension', () => {
+  const workingCopy = initWorkingCopy(
+    { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } },
+    GENERIC_TRAIL_SUSPENSION,
+  )
+  const stroke = GENERIC_TRAIL_SUSPENSION.shock.stroke
+  function poseAt(front: number, rear: number): BikePoints {
+    const pose = livePose(workingCopy, { front, rear })
+    if (!pose) throw new Error('no pose')
+    return pose.points
+  }
+
+  it('contains the stance at top-out, full compression and each end on its own', () => {
+    const envelope = envelopeBounds(travelEnvelope(workingCopy))!
+
+    for (const [front, rear] of [
+      [0, 0],
+      [150, stroke],
+      [0, stroke],
+      [150, 0],
+      [75, stroke / 2],
+    ] as const) {
+      expect(contains(envelope, bikeBounds(poseAt(front, rear))), `${front}/${rear}`).toBe(true)
+    }
+  })
+
+  it('keeps the scale while the rear moves through its travel', () => {
+    const canvas = { width: 1000, height: 600, dpr: 1 }
+    const opts = { padding: 40 }
+    const first = updateViewport(
+      null,
+      envelopeBounds(travelEnvelope(workingCopy))!,
+      canvas,
+      'trail',
+      opts,
+    )
+
+    // The envelope doesn't depend on the slider, so every position fits at the same scale.
+    const after = updateViewport(
+      first,
+      envelopeBounds(travelEnvelope(workingCopy))!,
+      canvas,
+      'trail',
+      opts,
+    )
+    expect(after.viewport).toEqual(first.viewport)
+    const box = screenBox(bikeBounds(poseAt(150, stroke)), first.viewport)
     expect(box.left).toBeGreaterThanOrEqual(0)
     expect(box.right).toBeLessThanOrEqual(canvas.width)
   })

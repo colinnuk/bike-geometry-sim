@@ -1,5 +1,12 @@
 import { useCallback, useMemo } from 'react'
-import { forkTravel, isModified, livePose, travelEnvelope, useAppState } from './app/appState'
+import {
+  forkTravel,
+  isModified,
+  livePose,
+  rearTravel,
+  travelEnvelope,
+  useAppState,
+} from './app/appState'
 import BikeCanvas from './components/BikeCanvas'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
@@ -10,16 +17,27 @@ import type { WorkingCopyAction } from './editing/workingCopy'
 
 export default function App() {
   const { state, dispatch, select } = useAppState()
-  const { index, selection, bike, configurationId, workingCopy, frontTravel, loadError } = state
+  const {
+    index,
+    selection,
+    bike,
+    configurationId,
+    workingCopy,
+    frontTravel,
+    rearStroke,
+    loadError,
+  } = state
   const modified = isModified(state)
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
   )
   const travel = forkTravel(state)
+  const rear = rearTravel(workingCopy)
+  // Each slider move solves only this pose; the sweep lives in the working copy.
   const pose = useMemo(
-    () => (workingCopy ? livePose(workingCopy, frontTravel) : null),
-    [workingCopy, frontTravel],
+    () => (workingCopy ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }) : null),
+    [workingCopy, frontTravel, rearStroke],
   )
   // Fits every reachable pose, so moving a travel slider never refits.
   const bounds = useMemo(
@@ -76,6 +94,9 @@ export default function App() {
               forkTravel={travel}
               frontTravel={frontTravel}
               onFrontTravel={(value) => dispatch({ type: 'setFrontTravel', value })}
+              shockStroke={rear?.stroke ?? null}
+              rearStroke={rearStroke}
+              onRearStroke={(value) => dispatch({ type: 'setRearStroke', value })}
             />
             {pose && <DerivedPanel derived={pose.derived} />}
             <GeometryControls
@@ -90,7 +111,23 @@ export default function App() {
         <section aria-label="Bike drawing" className="flex flex-1 p-4">
           {/* Refit per size file only: configurations keep the scale so they can be compared. */}
           {pose && (
-            <BikeCanvas points={pose.points} bounds={bounds ?? undefined} fitKey={selection?.path}>
+            <BikeCanvas
+              points={pose.points}
+              linkage={pose.linkage}
+              bounds={bounds ?? undefined}
+              fitKey={selection?.path}
+            >
+              {rear && (
+                <>
+                  <p>
+                    Rear wheel travel {Math.round(pose.rearWheelTravel ?? 0)} mm /{' '}
+                    {Math.round(rear.wheelTravel)} mm
+                  </p>
+                  <p>
+                    Shock stroke {Number(rearStroke.toFixed(1))} / {rear.stroke} mm
+                  </p>
+                </>
+              )}
               {travel !== null && (
                 <p>
                   Fork travel {Math.round(frontTravel)} / {travel} mm

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { draw } from '../drawing/draw'
+import { draw, type LinkageDrawing } from '../drawing/draw'
 import {
   bikeBounds,
   updateViewport,
@@ -13,6 +13,8 @@ const FIT = { padding: 32 }
 
 interface Props {
   points: BikePoints
+  /** The rear linkage, for a full-suspension bike. */
+  linkage?: LinkageDrawing | null
   /** What the view fits; defaults to `points`' own bounds. */
   bounds?: Bounds
   /** Changing this refits the view (e.g. the selected bike's id). */
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** Thin canvas wrapper: sizes the backing store, observes resizes, calls draw. */
-export default function BikeCanvas({ points, bounds, fitKey, children }: Props) {
+export default function BikeCanvas({ points, linkage = null, bounds, fitKey, children }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewRef = useRef<ViewState | null>(null)
@@ -56,8 +58,8 @@ export default function BikeCanvas({ points, bounds, fitKey, children }: Props) 
       fitKey,
       FIT,
     )
-    draw(ctx, points, viewRef.current.viewport)
-  }, [points, bounds, size, fitKey])
+    draw(ctx, points, viewRef.current.viewport, linkage)
+  }, [points, linkage, bounds, size, fitKey])
 
   return (
     <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1">

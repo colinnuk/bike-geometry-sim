@@ -400,10 +400,93 @@ describe('Fork travel', () => {
   })
 
   it('a rigid bike shows no travel slider and no readout', async () => {
+    const user = userEvent.setup()
     await renderApp()
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
 
     expect(screen.queryByRole('slider', { name: 'Front travel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider', { name: 'Rear travel' })).not.toBeInTheDocument()
     expect(forkReadout()).not.toBeInTheDocument()
+    expect(readout(/^Rear wheel travel/)).not.toBeInTheDocument()
+    expect(readout(/^Shock stroke/)).not.toBeInTheDocument()
+  })
+
+  it('a hardtail shows no Rear travel slider', async () => {
+    await renderHardtail()
+
+    expect(screen.queryByRole('slider', { name: 'Rear travel' })).not.toBeInTheDocument()
+    expect(readout(/^Rear wheel travel/)).not.toBeInTheDocument()
+  })
+})
+
+function readout(text: RegExp) {
+  return within(screen.getByRole('region', { name: /bike drawing/i })).queryByText(text)
+}
+
+describe('Rear travel', () => {
+  function compressRear(mm: number) {
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: String(mm) },
+    })
+  }
+
+  it('the trail bike shows a Rear travel slider over the shock stroke, and both readouts', async () => {
+    await renderApp()
+
+    const slider = screen.getByRole('slider', { name: 'Rear travel' })
+    expect(slider).toHaveValue('0')
+    expect(slider).toHaveAttribute('min', '0')
+    expect(slider).toHaveAttribute('max', '55')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 0 / 55 mm')
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent(/^Rear wheel travel 0 mm \/ \d+ mm$/)
+  })
+
+  it('at full stroke the readouts show the total wheel travel', async () => {
+    await renderApp()
+
+    compressRear(55)
+
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 55 / 55 mm')
+    const text = readout(/^Rear wheel travel/)?.textContent ?? ''
+    const [, travel, total] = /^Rear wheel travel (\d+) mm \/ (\d+) mm$/.exec(text) ?? []
+    expect(travel).toBe(total)
+    // The seed's Horst 4-bar is a ~140 mm trail bike (seed table, ±5 mm).
+    expect(Number(total)).toBeGreaterThanOrEqual(135)
+    expect(Number(total)).toBeLessThanOrEqual(145)
+  })
+
+  it('compressing the rear lowers BB height, slackens HA and changes the wheelbase', async () => {
+    await renderApp()
+    const bbHeight = mmValue('BB height')
+    const wheelbase = mmValue('Wheelbase')
+    expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
+
+    compressRear(30)
+
+    expect(mmValue('BB height')).toBeLessThan(bbHeight)
+    expect(mmValue('Wheelbase')).not.toBe(wheelbase)
+    // The rear sinks with the front at top-out: the bike pitches back.
+    const headAngle = derivedValue('Head angle')?.textContent ?? ''
+    expect(Number(/effective ([\d.]+)°/.exec(headAngle)?.[1])).toBeLessThan(64.5)
+  })
+
+  it('rear travel is session state: not Modified, kept by Reset, zeroed when a bike loads', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    compressRear(20)
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '480' } })
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 20 / 55 mm')
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 0 / 55 mm')
   })
 })
 
@@ -506,6 +589,20 @@ describe('Drawing', () => {
 
     fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
       target: { value: '130' },
+    })
+
+    expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
+    expect(drawnTyreRadius()).toBe(initial)
+  })
+
+  it('keeps the scale while the rear moves through its travel', async () => {
+    await renderApp()
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+    const draws = ctx.strokedArcs().length
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '55' },
     })
 
     expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
