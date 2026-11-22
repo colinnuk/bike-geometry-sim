@@ -21,7 +21,7 @@ import {
   type Selection,
   type SelectionRequest,
 } from '../library/selection'
-import { poseAtStroke } from '../suspension/kinematics'
+import { poseAtStroke, type SuspensionSample } from '../suspension/kinematics'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -37,6 +37,11 @@ export interface AppState {
   frontTravel: number
   /** Per-bike session state, like `frontTravel`: rear shock stroke in mm (0 = top-out). */
   rearStroke: number
+  /**
+   * Rider state, kept across bike switches: moving either travel slider sets
+   * the other end to the same % of its wheel travel.
+   */
+  linkTravel: boolean
   loadError: string | null
 }
 
@@ -49,6 +54,9 @@ export type AppAction =
   | { type: 'reset' }
   | { type: 'setFrontTravel'; value: number }
   | { type: 'setRearStroke'; value: number }
+  | { type: 'setLinkTravel'; value: boolean }
+  /** Every available end to `value` (0–1) of its wheel travel, as the animation plays it. */
+  | { type: 'setTravelFraction'; value: number }
 
 export const initialAppState: AppState = {
   index: null,
@@ -58,6 +66,7 @@ export const initialAppState: AppState = {
   workingCopy: null,
   frontTravel: 0,
   rearStroke: 0,
+  linkTravel: true,
   loadError: null,
 }
 
@@ -197,6 +206,53 @@ export function travelEnvelope(workingCopy: WorkingCopyState): BikePoints[] {
   )
 }
 
+/** Linear interpolation through the sweep, from one sample field to another. */
+function interpolate(
+  samples: readonly SuspensionSample[],
+  from: 'stroke' | 'wheelTravel',
+  to: 'stroke' | 'wheelTravel',
+  value: number,
+): number {
+  const hi = samples.findIndex((s) => s[from] >= value)
+  if (hi === 0) return samples[0]![to]
+  if (hi < 0) return samples.at(-1)?.[to] ?? 0
+  const a = samples[hi - 1]!
+  const b = samples[hi]!
+  return a[to] + ((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to])
+}
+
+/** The rear end at `stroke`, as a fraction of its total wheel travel. */
+function rearFraction(state: AppState, stroke: number): number {
+  const samples = state.workingCopy?.sweep?.samples
+  const total = rearTravel(state.workingCopy)?.wheelTravel
+  if (!samples || !total) return 0
+  return interpolate(samples, 'stroke', 'wheelTravel', stroke) / total
+}
+
+/** The shock stroke giving `fraction` of the total rear wheel travel. */
+function rearStrokeAt(state: AppState, fraction: number): number {
+  const samples = state.workingCopy?.sweep?.samples
+  const total = rearTravel(state.workingCopy)?.wheelTravel
+  if (!samples || !total) return 0
+  return interpolate(samples, 'wheelTravel', 'stroke', fraction * total)
+}
+
+function withFrontTravel(state: AppState, value: number): AppState {
+  const travel = forkTravel(state)
+  const frontTravel = clampTravel(value, travel ?? undefined)
+  if (!state.linkTravel || !travel || !rearTravel(state.workingCopy)) {
+    return { ...state, frontTravel }
+  }
+  return { ...state, frontTravel, rearStroke: rearStrokeAt(state, frontTravel / travel) }
+}
+
+function withRearStroke(state: AppState, value: number): AppState {
+  const rearStroke = clampTravel(value, rearTravel(state.workingCopy)?.stroke)
+  const travel = forkTravel(state)
+  if (!state.linkTravel || !travel) return { ...state, rearStroke }
+  return { ...state, rearStroke, frontTravel: rearFraction(state, rearStroke) * travel }
+}
+
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'indexLoaded':
@@ -222,15 +278,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           })
         : state
     case 'setFrontTravel':
-      return {
-        ...state,
-        frontTravel: clampTravel(action.value, forkTravel(state) ?? undefined),
-      }
+      return withFrontTravel(state, action.value)
     case 'setRearStroke':
+      return withRearStroke(state, action.value)
+    case 'setLinkTravel':
+      return { ...state, linkTravel: action.value }
+    case 'setTravelFraction': {
+      const fraction = Math.min(1, Math.max(0, action.value))
       return {
         ...state,
-        rearStroke: clampTravel(action.value, rearTravel(state.workingCopy)?.stroke),
+        frontTravel: fraction * (forkTravel(state) ?? 0),
+        rearStroke: rearStrokeAt(state, fraction),
       }
+    }
   }
 }
 

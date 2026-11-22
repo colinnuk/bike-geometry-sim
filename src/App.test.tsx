@@ -457,7 +457,9 @@ describe('Rear travel', () => {
   })
 
   it('compressing the rear lowers BB height, slackens HA and changes the wheelbase', async () => {
+    const user = userEvent.setup()
     await renderApp()
+    await user.click(screen.getByRole('checkbox', { name: 'Link travel' }))
     const bbHeight = mmValue('BB height')
     const wheelbase = mmValue('Wheelbase')
     expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
@@ -487,6 +489,163 @@ describe('Rear travel', () => {
     await user.selectOptions(picker('Model'), 'Trail')
     await waitForInput('Reach', 470)
     expect(readout(/^Shock stroke/)).toHaveTextContent('Shock stroke 0 / 55 mm')
+  })
+})
+
+function sliderValue(name: string) {
+  return Number((screen.getByRole('slider', { name }) as HTMLInputElement).value)
+}
+
+/** Rear wheel travel as a fraction of the total, from the canvas readout. */
+function rearWheelFraction() {
+  const text = readout(/^Rear wheel travel/)?.textContent ?? ''
+  const [, travel, total] = /^Rear wheel travel (\d+) mm \/ (\d+) mm$/.exec(text) ?? []
+  return Number(travel) / Number(total)
+}
+
+describe('Link travel', () => {
+  it('is on by default, and moving the rear sets the front to the same % of wheel travel', async () => {
+    await renderApp()
+    expect(screen.getByRole('checkbox', { name: 'Link travel' })).toBeChecked()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '55' },
+    })
+    expect(sliderValue('Front travel')).toBe(150)
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '20' },
+    })
+    // Front % of fork travel matches rear % of total wheel travel (not of stroke).
+    expect(inputValue('Front travel') / 150).toBeCloseTo(rearWheelFraction(), 1)
+  })
+
+  it('moving the front sets the rear to the same % of its total wheel travel', async () => {
+    await renderApp()
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '75' },
+    })
+
+    expect(rearWheelFraction()).toBeCloseTo(0.5, 2)
+    expect(sliderValue('Rear travel')).toBeGreaterThan(0)
+  })
+
+  it('with the link off, the sliders move independently', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Link travel' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '30' },
+    })
+    fireEvent.change(screen.getByRole('slider', { name: 'Front travel' }), {
+      target: { value: '10' },
+    })
+
+    expect(sliderValue('Rear travel')).toBe(30)
+    expect(sliderValue('Front travel')).toBe(10)
+  })
+
+  it('is rider state: it stays off across a bike switch', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Link travel' }))
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+
+    expect(screen.getByRole('checkbox', { name: 'Link travel' })).not.toBeChecked()
+  })
+})
+
+describe('Play', () => {
+  /** Fakes animation frames only, after loading, so the library fetches still resolve. */
+  async function renderPlaying() {
+    const user = userEvent.setup()
+    await renderApp()
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    return user
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function advance(ms: number) {
+    act(() => vi.advanceTimersByTime(ms))
+  }
+
+  it('sweeps both ends from top-out to full travel and back over 3 s', async () => {
+    await renderPlaying()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
+
+    advance(750)
+    expect(sliderValue('Front travel')).toBeCloseTo(75, -1)
+    expect(rearWheelFraction()).toBeCloseTo(0.5, 1)
+
+    // Frames land every ~16 ms, so allow a frame's worth of travel.
+    advance(750)
+    expect(sliderValue('Front travel')).toBeGreaterThan(147)
+    expect(sliderValue('Rear travel')).toBeGreaterThan(54)
+
+    advance(1500)
+    expect(sliderValue('Front travel')).toBeLessThan(5)
+    expect(sliderValue('Rear travel')).toBeLessThan(2)
+
+    // It loops.
+    advance(750)
+    expect(sliderValue('Front travel')).toBeGreaterThan(50)
+  })
+
+  it('Pause holds the position', async () => {
+    await renderPlaying()
+    advance(600)
+    const front = sliderValue('Front travel')
+    expect(front).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    advance(600)
+
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(sliderValue('Front travel')).toBe(front)
+  })
+
+  it('touching a slider stops playback', async () => {
+    await renderPlaying()
+    advance(600)
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '10' },
+    })
+    const front = sliderValue('Front travel')
+    advance(600)
+
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(sliderValue('Rear travel')).toBe(10)
+    expect(sliderValue('Front travel')).toBe(front)
+  })
+
+  it('animates the fork alone on a hardtail, and is hidden on a rigid bike', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(screen.queryByRole('checkbox', { name: 'Link travel' })).not.toBeInTheDocument()
+
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+    advance(1500)
+    expect(sliderValue('Front travel')).toBeGreaterThan(127)
+    vi.useRealTimers()
+
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
+    expect(screen.queryByRole('button', { name: /play|pause/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Link travel' })).not.toBeInTheDocument()
   })
 })
 
@@ -604,6 +763,24 @@ describe('Drawing', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
       target: { value: '55' },
     })
+
+    expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
+    expect(drawnTyreRadius()).toBe(initial)
+  })
+
+  it('keeps the scale while playing through the travel', async () => {
+    await renderApp()
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+    const draws = ctx.strokedArcs().length
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+      for (let i = 0; i < 6; i++) act(() => vi.advanceTimersByTime(250))
+    } finally {
+      vi.useRealTimers()
+    }
 
     expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
     expect(drawnTyreRadius()).toBe(initial)

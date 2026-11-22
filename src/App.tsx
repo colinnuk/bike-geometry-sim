@@ -6,7 +6,9 @@ import {
   rearTravel,
   travelEnvelope,
   useAppState,
+  type AppAction,
 } from './app/appState'
+import { usePlayback } from './app/usePlayback'
 import BikeCanvas from './components/BikeCanvas'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
@@ -25,6 +27,7 @@ export default function App() {
     workingCopy,
     frontTravel,
     rearStroke,
+    linkTravel,
     loadError,
   } = state
   const modified = isModified(state)
@@ -34,6 +37,14 @@ export default function App() {
   )
   const travel = forkTravel(state)
   const rear = rearTravel(workingCopy)
+  const [playing, setPlaying] = usePlayback(
+    useCallback((value: number) => dispatch({ type: 'setTravelFraction', value }), [dispatch]),
+  )
+  // Touching a slider or loading another bike takes over from the animation.
+  const stopThen = (action: AppAction) => {
+    setPlaying(false)
+    dispatch(action)
+  }
   // Each slider move solves only this pose; the sweep lives in the working copy.
   const pose = useMemo(
     () => (workingCopy ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }) : null),
@@ -66,8 +77,11 @@ export default function App() {
             selection={selection}
             bike={bike}
             configurationId={configurationId}
-            onSelect={select}
-            onSelectConfiguration={(id) => dispatch({ type: 'selectConfiguration', id })}
+            onSelect={(request) => {
+              setPlaying(false)
+              select(request)
+            }}
+            onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}
           />
         )}
         {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
@@ -93,10 +107,14 @@ export default function App() {
             <TravelControls
               forkTravel={travel}
               frontTravel={frontTravel}
-              onFrontTravel={(value) => dispatch({ type: 'setFrontTravel', value })}
+              onFrontTravel={(value) => stopThen({ type: 'setFrontTravel', value })}
               shockStroke={rear?.stroke ?? null}
               rearStroke={rearStroke}
-              onRearStroke={(value) => dispatch({ type: 'setRearStroke', value })}
+              onRearStroke={(value) => stopThen({ type: 'setRearStroke', value })}
+              linkTravel={linkTravel}
+              onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
+              playing={playing}
+              onPlaying={setPlaying}
             />
             {pose && <DerivedPanel derived={pose.derived} />}
             <GeometryControls
