@@ -45,6 +45,16 @@ export interface WorkingCopyState {
 export type WorkingCopyAction =
   | { type: 'setField'; field: NumericField; value: number }
   | { type: 'setRim'; wheel: 'front' | 'rear'; rim: Rim }
+  | { type: 'setChainring'; teeth: number }
+  /** In any order; kept as unique teeth in range, ascending. Ignored when none are valid. */
+  | { type: 'setCogs'; cogs: number[] }
+
+/** Editable tooth counts. */
+export const CHAINRING_RANGE = { min: 20, max: 60 } as const
+export const COG_RANGE = { min: 9, max: 60 } as const
+
+const teethIn = (range: { min: number; max: number }, teeth: number) =>
+  Math.min(range.max, Math.max(range.min, Math.round(teeth)))
 
 function withGeometry(state: WorkingCopyState, geometry: Geometry): WorkingCopyState {
   const result = solve(geometry)
@@ -56,6 +66,20 @@ function withGeometry(state: WorkingCopyState, geometry: Geometry): WorkingCopyS
         error: null,
       }
     : { ...state, geometry, error: result.error }
+}
+
+/** Replaces the drivetrain. It doesn't move the linkage, so the sweeps are kept. */
+function withDrivetrain(
+  state: WorkingCopyState,
+  drivetrain: Suspension['drivetrain'],
+): WorkingCopyState {
+  const { suspension, linkage } = state
+  if (!suspension) return state
+  return {
+    ...state,
+    suspension: { ...suspension, drivetrain },
+    linkage: linkage && { ...linkage, drivetrain },
+  }
 }
 
 /**
@@ -145,6 +169,22 @@ export function workingCopyReducer(
         ...geometry,
         wheels: { ...geometry.wheels, [action.wheel]: wheel },
       })
+    }
+    case 'setChainring': {
+      const drivetrain = state.suspension?.drivetrain
+      if (!drivetrain || !Number.isFinite(action.teeth)) return state
+      return withDrivetrain(state, {
+        ...drivetrain,
+        chainring: teethIn(CHAINRING_RANGE, action.teeth),
+      })
+    }
+    case 'setCogs': {
+      const drivetrain = state.suspension?.drivetrain
+      const cogs = [
+        ...new Set(action.cogs.filter(Number.isFinite).map((cog) => teethIn(COG_RANGE, cog))),
+      ].sort((a, b) => a - b)
+      if (!drivetrain || cogs.length === 0) return state
+      return withDrivetrain(state, { ...drivetrain, cogs })
     }
   }
 }

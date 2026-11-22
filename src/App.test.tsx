@@ -962,6 +962,140 @@ describe('Chip overlays', () => {
   })
 })
 
+describe('Drivetrain', () => {
+  function drivetrainPanel() {
+    return screen.queryByRole('region', { name: 'Drivetrain' })
+  }
+
+  function plotted() {
+    return within(screen.getByRole('group', { name: 'Plotted cogs' }))
+      .getAllByRole('checkbox')
+      .filter((box) => (box as HTMLInputElement).checked)
+      .map((box) => box.getAttribute('aria-label') ?? box.parentElement?.textContent)
+  }
+
+  function legendItems(chart: string) {
+    return within(screen.getByRole('list', { name: `${chart} legend` }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  }
+
+  function cogsField() {
+    return screen.getByRole('textbox', { name: 'Cogs' }) as HTMLInputElement
+  }
+
+  it('shows the chainring and cogs, plotting the smallest, middle and largest cogs', async () => {
+    await renderApp()
+
+    expect(drivetrainPanel()).toBeInTheDocument()
+    expect(inputValue('Chainring')).toBe(32)
+    expect(cogsField().value).toBe('10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52')
+    expect(plotted()).toEqual(['10T', '24T', '52T'])
+  })
+
+  it('shows chain growth and pedal kickback charts with one curve per plotted cog', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    for (const [name, y] of [
+      ['Chain growth', 'Chain growth (mm)'],
+      ['Pedal kickback', 'Pedal kickback (°)'],
+    ] as const) {
+      const figure = screen.getByRole('figure', { name })
+      expect(within(figure).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
+      expect(within(figure).getByText(y)).toBeInTheDocument()
+      expect(figure.querySelectorAll('[data-series]')).toHaveLength(3)
+      expect(legendItems(name)).toEqual(['10T', '24T', '52T'])
+    }
+
+    await user.click(screen.getByRole('checkbox', { name: '12T' }))
+    expect(legendItems('Chain growth')).toEqual(['10T', '12T', '24T', '52T'])
+    await user.click(screen.getByRole('checkbox', { name: '52T' }))
+    expect(legendItems('Pedal kickback')).toEqual(['10T', '12T', '24T'])
+  })
+
+  it('with exactly one plotted cog, the per-cog charts overlay the chip combinations', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.click(screen.getByRole('checkbox', { name: '10T' }))
+    await user.click(screen.getByRole('checkbox', { name: '52T' }))
+
+    expect(legendItems('Chain growth')).toEqual(['Shock mount: High (active)', 'Shock mount: Low'])
+    // The last plotted cog can't be unticked.
+    expect(screen.getByRole('checkbox', { name: '24T' })).toBeDisabled()
+  })
+
+  it('changing the chainring changes the curves, marks the bike Modified, and Reset restores it', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    const kickback = screen.getByRole('figure', { name: 'Pedal kickback' }).innerHTML
+    const growth = screen.getByRole('figure', { name: 'Chain growth' }).innerHTML
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Chainring' }), {
+      target: { value: '36' },
+    })
+
+    expect(inputValue('Chainring')).toBe(36)
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'Pedal kickback' }).innerHTML).not.toBe(kickback)
+    expect(screen.getByRole('figure', { name: 'Chain growth' }).innerHTML).not.toBe(growth)
+
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(inputValue('Chainring')).toBe(32)
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'Pedal kickback' }).innerHTML).toBe(kickback)
+  })
+
+  it('editing the cogs marks the bike Modified, and the plotted cogs follow', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.clear(cogsField())
+    await user.type(cogsField(), '50, 11 13{Enter}')
+
+    expect(cogsField().value).toBe('11, 13, 50')
+    expect(screen.getByText('Modified')).toBeInTheDocument()
+    expect(plotted()).toEqual(['11T', '13T', '50T'])
+    expect(legendItems('Chain growth')).toEqual(['11T', '13T', '50T'])
+
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(cogsField().value).toBe('10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52')
+    expect(plotted()).toEqual(['10T', '24T', '52T'])
+  })
+
+  it('ignores a cog list with nothing valid in it', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.clear(cogsField())
+    await user.type(cogsField(), 'abc{Enter}')
+
+    expect(cogsField().value).toBe('10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52')
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+  })
+
+  it('plotted cogs are session state: not Modified, kept by Reset, back to default on load', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.click(screen.getByRole('checkbox', { name: '12T' }))
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('slider', { name: 'Chainring' }), {
+      target: { value: '34' },
+    })
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(plotted()).toEqual(['10T', '12T', '24T', '52T'])
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(drivetrainPanel()).not.toBeInTheDocument()
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    expect(plotted()).toEqual(['10T', '24T', '52T'])
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({

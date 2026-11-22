@@ -8,7 +8,8 @@ export interface FieldConfig {
   min: number
   max: number
   step: number
-  unit: 'mm' | '°' | '%'
+  /** 'T' is teeth. */
+  unit: 'mm' | '°' | '%' | 'T'
 }
 
 export const FIELDS: Record<NumericField, FieldConfig> = {

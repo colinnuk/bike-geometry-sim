@@ -14,6 +14,7 @@ const COLOURS = {
   link: '#0891b2',
   shock: '#ea580c',
   axlePath: '#64748b',
+  chain: '#334155',
   pivot: '#0f172a',
   pivotCentre: '#ffffff',
 }
@@ -37,6 +38,11 @@ export interface LinkageDrawing {
   axlePath: Point[]
   /** The other chip combinations' axle paths, drawn ghosted. */
   ghostAxlePaths: Point[][]
+  /**
+   * The chain's tension run, from the bottom of the chainring over the
+   * sprockets to the bottom of the cog; drawn closed back to the chainring.
+   */
+  chain: Point[]
 }
 
 export function draw(
@@ -128,6 +134,12 @@ function drawLinkage(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, vie
   ctx.beginPath()
   ctx.lineWidth = 1.5
   polyline(linkage.axlePath, false)
+  ctx.stroke()
+
+  ctx.beginPath()
+  ctx.strokeStyle = COLOURS.chain
+  ctx.lineWidth = Math.max(1, 6 * scale)
+  polyline(linkage.chain, true)
   ctx.stroke()
 
   ctx.beginPath()

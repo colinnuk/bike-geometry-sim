@@ -6,6 +6,7 @@ import type { Suspension } from '../library/bikeSchema'
 import { CHIP_PIVOT_COLOUR, draw, type LinkageDrawing } from './draw'
 import { bikeBounds, fitViewport, toScreen } from './viewport'
 import { recordingContext } from '../test/recordingContext'
+import { sprocketRadius } from '../suspension/kinematics'
 
 function trailPoints(): BikePoints {
   const result = solve(GENERIC_TRAIL)
@@ -113,6 +114,14 @@ describe('draw: suspension bike', () => {
           { x: points.rearAxle.x - 6, y: points.rearAxle.y + 125 },
         ],
       ],
+      chain: [
+        { x: points.bb.x, y: points.bb.y - 65 },
+        { x: points.bb.x + 65, y: points.bb.y },
+        { x: points.bb.x, y: points.bb.y + 65 },
+        { x: points.rearAxle.x, y: points.rearAxle.y + 20 },
+        { x: points.rearAxle.x - 20, y: points.rearAxle.y },
+        { x: points.rearAxle.x, y: points.rearAxle.y - 20 },
+      ],
     }
     const viewport = fitViewport(
       bikeBounds(points),
@@ -215,6 +224,14 @@ describe('draw: suspension bike', () => {
     ).toBe(false)
   })
 
+  it('strokes the chain round the sprockets, closing it back to the chainring', () => {
+    const { linkage, ctx, s } = setupLinkage()
+    const chain = linkage.chain.map(s)
+
+    chain.slice(1).forEach((p, i) => expect(ctx.hasStrokedSegment(chain[i]!, p)).toBe(true))
+    expect(ctx.hasStrokedSegment(chain.at(-1)!, chain[0]!)).toBe(true)
+  })
+
   it('does not draw the fixed chainstay and seatstay', () => {
     const { points: p, ctx, s } = setupLinkage()
 
@@ -290,5 +307,35 @@ describe('draw: chip overlays on the live pose', () => {
     const linkage = linkageFor({ ...GENERIC_TRAIL_SUSPENSION, chips: undefined })
     expect(linkage.ghostAxlePaths).toEqual([])
     expect(linkage.chipPivots).toEqual([])
+  })
+})
+
+describe('draw: the chain on the live pose', () => {
+  const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+
+  it('runs from the bottom of the chainring to the bottom of the chosen cog, in the stance', () => {
+    const workingCopy = initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION)
+    const pose = livePose(workingCopy, { front: 0, rear: 30 }, 52)
+    if (!pose?.linkage) throw new Error('no linkage')
+    const { chain } = pose.linkage
+    const { bb, rearAxle } = pose.points
+    const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+    expect(distance(chain[0]!, bb)).toBeCloseTo(sprocketRadius(32), 6)
+    expect(distance(chain.at(-1)!, rearAxle)).toBeCloseTo(sprocketRadius(52), 6)
+    expect(chain.some((p) => p.y > bb.y + sprocketRadius(32) - 1)).toBe(true)
+  })
+
+  it('defaults to the middle cog', () => {
+    const pose = livePose(initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION), {
+      front: 0,
+      rear: 0,
+    })
+    const { chain } = pose!.linkage!
+    const { rearAxle } = pose!.points
+    expect(Math.hypot(chain.at(-1)!.x - rearAxle.x, chain.at(-1)!.y - rearAxle.y)).toBeCloseTo(
+      sprocketRadius(24),
+      6,
+    )
   })
 })

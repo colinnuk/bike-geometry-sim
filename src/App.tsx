@@ -3,6 +3,7 @@ import {
   forkTravel,
   isModified,
   livePose,
+  plottedCogs,
   rearTravel,
   sagPoint,
   travelEnvelope,
@@ -14,6 +15,7 @@ import BikeCanvas from './components/BikeCanvas'
 import ChartPanel from './components/ChartPanel'
 import ChipControls from './components/ChipControls'
 import DerivedPanel from './components/DerivedPanel'
+import DrivetrainPanel from './components/DrivetrainPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
 import SagPanel from './components/SagPanel'
@@ -51,10 +53,20 @@ export default function App() {
     setPlaying(false)
     dispatch(action)
   }
+  const drivetrain = workingCopy?.suspension?.drivetrain
+  const cogs = useMemo(
+    () => plottedCogs(drivetrain?.cogs ?? [], state.plottedCogs),
+    [drivetrain, state.plottedCogs],
+  )
+  // The canvas draws the chain on the middle plotted cog.
+  const chainCog = cogs[Math.floor((cogs.length - 1) / 2)]
   // Each slider move solves only this pose; the sweep lives in the working copy.
   const pose = useMemo(
-    () => (workingCopy ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }) : null),
-    [workingCopy, frontTravel, rearStroke],
+    () =>
+      workingCopy
+        ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }, chainCog)
+        : null,
+    [workingCopy, frontTravel, rearStroke, chainCog],
   )
   const overlays = useMemo(() => (workingCopy ? chipOverlays(workingCopy) : []), [workingCopy])
   // Fits every reachable pose, so moving a travel slider never refits.
@@ -137,6 +149,15 @@ export default function App() {
               onFrontSag={(value) => dispatch({ type: 'setFrontSag', value })}
               onGoToSag={() => stopThen({ type: 'goToSag' })}
             />
+            {drivetrain && (
+              <DrivetrainPanel
+                drivetrain={drivetrain}
+                onChainring={(teeth) => edit({ type: 'setChainring', teeth })}
+                onCogs={(cogs) => edit({ type: 'setCogs', cogs })}
+                plotted={cogs}
+                onPlotted={(cogs) => dispatch({ type: 'setPlottedCogs', cogs })}
+              />
+            )}
             {pose && <DerivedPanel derived={pose.derived} />}
             <GeometryControls
               geometry={workingCopy.geometry}
@@ -175,9 +196,11 @@ export default function App() {
             </BikeCanvas>
           )}
         </section>
-        {workingCopy?.sweep && (
+        {workingCopy?.sweep && workingCopy.linkage && (
           <ChartPanel
             sweep={workingCopy.sweep}
+            linkage={workingCopy.linkage}
+            cogs={cogs}
             overlays={overlays}
             rearStroke={rearStroke}
             rearWheelTravel={pose?.rearWheelTravel ?? null}

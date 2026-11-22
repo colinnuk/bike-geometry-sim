@@ -1,6 +1,13 @@
 import { useMemo } from 'react'
 import type { ChipOverlay } from '../editing/workingCopy'
-import { CHIP_CAP, type Sweep, type SuspensionSample } from '../suspension/kinematics'
+import type { Suspension } from '../library/bikeSchema'
+import {
+  CHIP_CAP,
+  chainGrowth,
+  type ChainSample,
+  type Sweep,
+  type SuspensionSample,
+} from '../suspension/kinematics'
 import Chart, { type ChartPoint, type ChartSeries } from './Chart'
 
 interface Props {
@@ -12,8 +19,12 @@ interface Props {
   overlays: readonly ChipOverlay[] | null
   /** Current shock stroke (mm from top-out). */
   rearStroke: number
-  /** Current rear wheel travel (mm); null hides the leverage chart's marker. */
+  /** Current rear wheel travel (mm); null hides the wheel-travel charts' markers. */
   rearWheelTravel: number | null
+  /** The active linkage, for its drivetrain and idler. */
+  linkage: Suspension
+  /** The cogs (teeth) the per-cog charts plot, ascending. */
+  cogs: readonly number[]
 }
 
 const mm = (value: number) => `${Math.round(value)} mm`
@@ -22,43 +33,110 @@ const CAPPED_NOTE =
   `Showing the current chip combination only: this bike has more than ${CHIP_CAP} ` +
   'chip combinations to overlay.'
 
+/** Tells the per-cog curves apart; cycles when more cogs are plotted. */
+const COG_COLOURS = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04']
+
 /** One series per chip combination (faint, the active one bold), or just the active sweep. */
 function seriesOf(
   id: string,
   label: string,
   sweep: Sweep,
   overlays: readonly ChipOverlay[] | null,
-  point: (sample: SuspensionSample) => ChartPoint,
+  points: (sweep: Sweep) => ChartPoint[],
 ): ChartSeries[] {
   if (!overlays || overlays.length < 2) {
-    return [{ id, label, points: sweep.samples.map(point) }]
+    return [{ id, label, points: points(sweep) }]
   }
   return overlays.map((overlay, i) => ({
     id: `${id}-${i}`,
     label: overlay.active ? `${overlay.label} (active)` : overlay.label,
-    points: overlay.sweep.samples.map(point),
+    points: points(overlay.sweep),
     emphasis: overlay.active ? 'bold' : 'faint',
   }))
 }
 
+const samplePoints =
+  (point: (sample: SuspensionSample) => ChartPoint) =>
+  (sweep: Sweep): ChartPoint[] =>
+    sweep.samples.map(point)
+
+/**
+ * A per-cog chart's series: the chip overlay when exactly one cog is plotted,
+ * otherwise one curve per cog for the active combination.
+ */
+function cogSeriesOf(
+  id: string,
+  sweep: Sweep,
+  overlays: readonly ChipOverlay[] | null,
+  cogs: readonly number[],
+  growth: (sweep: Sweep, cog: number) => ChainSample[],
+  y: (sample: ChainSample) => number,
+): ChartSeries[] {
+  const points = (swept: Sweep, cog: number) =>
+    growth(swept, cog).map((g) => ({ x: g.wheelTravel, y: y(g) }))
+  if (cogs.length === 1) {
+    const [cog] = cogs as [number]
+    return seriesOf(id, `${cog}T`, sweep, overlays, (swept) => points(swept, cog))
+  }
+  return cogs.map((cog, i) => ({
+    id: `${id}-${cog}`,
+    label: `${cog}T`,
+    points: points(sweep, cog),
+    colour: COG_COLOURS[i % COG_COLOURS.length],
+  }))
+}
+
 /** The full-suspension charts below the canvas, each with a current-travel marker. */
-export default function ChartPanel({ sweep, overlays, rearStroke, rearWheelTravel }: Props) {
+export default function ChartPanel({
+  sweep,
+  overlays,
+  rearStroke,
+  rearWheelTravel,
+  linkage,
+  cogs,
+}: Props) {
   // Only rebuilt when the linkage or the chips change, not on every slider move.
   const [leverage, travel] = useMemo(
     (): [ChartSeries[], ChartSeries[]] => [
-      seriesOf('leverage', 'Leverage ratio', sweep, overlays, (s) => ({
-        x: s.wheelTravel,
-        y: s.leverageRatio,
-      })),
-      seriesOf('travel', 'Rear wheel travel', sweep, overlays, (s) => ({
-        x: s.stroke,
-        y: s.wheelTravel,
-      })),
+      seriesOf(
+        'leverage',
+        'Leverage ratio',
+        sweep,
+        overlays,
+        samplePoints((s) => ({ x: s.wheelTravel, y: s.leverageRatio })),
+      ),
+      seriesOf(
+        'travel',
+        'Rear wheel travel',
+        sweep,
+        overlays,
+        samplePoints((s) => ({ x: s.stroke, y: s.wheelTravel })),
+      ),
     ],
     [sweep, overlays],
   )
-  const legend = leverage.length > 1
+  const [growth, kickback] = useMemo((): [ChartSeries[], ChartSeries[]] => {
+    // Both charts read the same chain run, so each (sweep, cog) is computed once.
+    const cache = new Map<Sweep, Map<number, ChainSample[]>>()
+    const growthOf = (swept: Sweep, cog: number) => {
+      const byCog = cache.get(swept) ?? new Map<number, ChainSample[]>()
+      cache.set(swept, byCog)
+      if (!byCog.has(cog)) byCog.set(cog, chainGrowth(linkage, swept, cog))
+      return byCog.get(cog)!
+    }
+    return [
+      cogSeriesOf('growth', sweep, overlays, cogs, growthOf, (g) => g.growth),
+      cogSeriesOf('kickback', sweep, overlays, cogs, growthOf, (g) => g.kickback),
+    ]
+  }, [sweep, overlays, linkage, cogs])
   const note = overlays === null ? CAPPED_NOTE : undefined
+  const travelMarker =
+    rearWheelTravel === null
+      ? undefined
+      : {
+          x: rearWheelTravel,
+          label: `Current travel: rear wheel travel ${mm(rearWheelTravel)}`,
+        }
 
   return (
     <section
@@ -70,25 +148,36 @@ export default function ChartPanel({ sweep, overlays, rearStroke, rearWheelTrave
         xLabel="Rear wheel travel (mm)"
         yLabel="Leverage ratio (wheel / shock)"
         series={leverage}
-        legend={legend}
+        legend={leverage.length > 1}
         note={note}
-        marker={
-          rearWheelTravel === null
-            ? undefined
-            : {
-                x: rearWheelTravel,
-                label: `Current travel: rear wheel travel ${mm(rearWheelTravel)}`,
-              }
-        }
+        marker={travelMarker}
       />
       <Chart
         title="Rear wheel travel vs shock stroke"
         xLabel="Shock stroke (mm)"
         yLabel="Rear wheel travel (mm)"
         series={travel}
-        legend={legend}
+        legend={travel.length > 1}
         note={note}
         marker={{ x: rearStroke, label: `Current travel: shock stroke ${mm(rearStroke)}` }}
+      />
+      <Chart
+        title="Chain growth"
+        xLabel="Rear wheel travel (mm)"
+        yLabel="Chain growth (mm)"
+        series={growth}
+        legend={growth.length > 1}
+        note={note}
+        marker={travelMarker}
+      />
+      <Chart
+        title="Pedal kickback"
+        xLabel="Rear wheel travel (mm)"
+        yLabel="Pedal kickback (°)"
+        series={kickback}
+        legend={kickback.length > 1}
+        note={note}
+        marker={travelMarker}
       />
     </section>
   )

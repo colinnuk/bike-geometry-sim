@@ -24,6 +24,7 @@ import {
   type SelectionRequest,
 } from '../library/selection'
 import {
+  chainPath,
   chipMovedPoints,
   poseAtStroke,
   type ChipSelection,
@@ -45,6 +46,11 @@ export interface AppState {
   frontTravel: number
   /** Per-bike session state, like `frontTravel`: rear shock stroke in mm (0 = top-out). */
   rearStroke: number
+  /**
+   * Per-bike session state, like `frontTravel`: the cogs (teeth) the per-cog
+   * charts plot; null for the default. Read it through `plottedCogs`.
+   */
+  plottedCogs: number[] | null
   /**
    * Rider state, kept across bike switches: moving either travel slider sets
    * the other end to the same % of its wheel travel.
@@ -68,6 +74,8 @@ export type AppAction =
   | { type: 'setChip'; chip: string; position: string }
   | { type: 'setFrontTravel'; value: number }
   | { type: 'setRearStroke'; value: number }
+  /** Per-bike session state, kept by Reset: the cogs (teeth) the per-cog charts plot. */
+  | { type: 'setPlottedCogs'; cogs: number[] }
   | { type: 'setLinkTravel'; value: boolean }
   | { type: 'setRearSag'; value: number }
   | { type: 'setFrontSag'; value: number }
@@ -84,6 +92,7 @@ export const initialAppState: AppState = {
   workingCopy: null,
   frontTravel: 0,
   rearStroke: 0,
+  plottedCogs: null,
   linkTravel: true,
   rearSag: 30,
   frontSag: 20,
@@ -138,6 +147,7 @@ function withConfiguration(
   id: string,
   travel: Travel = { front: 0, rear: 0 },
   chips: ChipSelection = {},
+  cogs: number[] | null = null,
 ): AppState {
   const config = state.bike?.configurations.find((c) => c.id === id)
   if (!config) return state
@@ -147,7 +157,25 @@ function withConfiguration(
     workingCopy: initWorkingCopy(geometryOf(config), config.suspension ?? null, chips),
     frontTravel: clampTravel(travel.front, config.fork.travel),
     rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
+    plottedCogs: cogs,
   }
+}
+
+const middleCog = (cogs: readonly number[]) => cogs[Math.floor(cogs.length / 2)]!
+
+/** The smallest, middle and largest cogs. */
+export function defaultPlottedCogs(cogs: readonly number[]): number[] {
+  return [...new Set([cogs[0]!, middleCog(cogs), cogs.at(-1)!])]
+}
+
+/**
+ * The cogs the per-cog charts plot, ascending: the `chosen` ones (the state's
+ * `plottedCogs`) the cassette still has, or the default when it has none of them.
+ */
+export function plottedCogs(cogs: readonly number[], chosen: readonly number[] | null): number[] {
+  if (cogs.length === 0) return []
+  const kept = cogs.filter((cog) => chosen?.includes(cog))
+  return kept.length > 0 ? kept : defaultPlottedCogs(cogs)
 }
 
 export interface Pose {
@@ -165,8 +193,11 @@ export interface Travel {
   rear: number
 }
 
-/** Solves the linkage at the rear stroke, then the stance with that rear-axle position. */
-function poseAt(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
+/**
+ * Solves the linkage at the rear stroke, then the stance with that rear-axle
+ * position. The chain is drawn on `cog` (teeth), by default the cassette's middle cog.
+ */
+function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Pose | null {
   // The linkage with the active chips applied, so the pose matches the sweep.
   const { geometry, linkage: suspension, sweep } = workingCopy
   if (!suspension || !sweep) {
@@ -202,20 +233,26 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
       ghostAxlePaths: (chipOverlays(workingCopy) ?? [])
         .filter((overlay) => !overlay.active)
         .map((overlay) => axlePath(overlay.sweep)),
+      chain: chainPath(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs)).map(
+        result.toStance,
+      ),
     },
     rearWheelTravel: pose.wheelTravel,
   }
 }
 
-/** The bike at the current travel; the last valid solve while the geometry is invalid. */
-export function livePose(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
+/**
+ * The bike at the current travel, with the chain on `cog`; the last valid
+ * solve while the geometry is invalid.
+ */
+export function livePose(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Pose | null {
   const fallback = workingCopy.lastValid && {
     ...workingCopy.lastValid,
     linkage: null,
     rearWheelTravel: null,
   }
   if (workingCopy.error) return fallback
-  return poseAt(workingCopy, travel) ?? fallback
+  return poseAt(workingCopy, travel, cog) ?? fallback
 }
 
 /** The rear shock's stroke and total wheel travel (mm), or null without a working linkage. */
@@ -364,6 +401,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             state.configurationId,
             { front: state.frontTravel, rear: state.rearStroke },
             state.workingCopy?.chips,
+            state.plottedCogs,
           )
         : state
     case 'setChip':
@@ -380,6 +418,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return withFrontTravel(state, action.value)
     case 'setRearStroke':
       return withRearStroke(state, action.value)
+    case 'setPlottedCogs':
+      return { ...state, plottedCogs: action.cogs }
     case 'setLinkTravel':
       return { ...state, linkTravel: action.value }
     case 'setRearSag':

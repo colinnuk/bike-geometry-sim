@@ -453,7 +453,10 @@ describe('chainGrowth', () => {
     const sweep = okSweep(suspension)
     const growth = chainGrowth(suspension, sweep, 10)
     growth.forEach((g, i) => {
-      expect(g.growth).toBeCloseTo((sprocketRadius(32) - sprocketRadius(10)) * rotation(sweep, i), 6)
+      expect(g.growth).toBeCloseTo(
+        (sprocketRadius(32) - sprocketRadius(10)) * rotation(sweep, i),
+        6,
+      )
     })
   })
 

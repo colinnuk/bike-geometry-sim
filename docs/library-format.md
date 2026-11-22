@@ -118,6 +118,7 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`shock`:** `bodyEye` and `shaftEye` (points, each on a body), `eyeToEye` and `stroke` (mm).
 - **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
 - **`caliperBody`:** the body the rear brake caliper is mounted on.
+- **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
 - **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
 - **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
 
@@ -127,6 +128,7 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **Rear axle:** at top-out the rear-axle point must sit at x = −√(chainstayLength² − bbDrop²), y = bbDrop, so the linkage and the quoted geometry agree.
 - **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
 - **Leverage ratio:** d(wheel travel)/d(stroke).
+- **Chain growth:** the change from top-out in the length of the chain's tension run. Sprockets use pitch radii, 12.7 / (2 sin(π/N)); the chainring is centred on the BB and the cog on the rear axle. The chain runs over the top of the chainring and the cog, and round an idler on the side away from the straight chainring-to-cog line (over it when its centre is above that line, under it when below). The run is measured from the bottom of the chainring to the bottom of the cog, both fixed to the front frame. **Pedal kickback** (°) = chain growth × 360 / (chainring teeth × 12.7).
 
 ### Kinematic rules
 

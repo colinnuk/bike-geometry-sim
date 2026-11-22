@@ -641,7 +641,10 @@ function tangent(a: Sprocket, b: Sprocket): { heading: number; length: number } 
   const m = Math.hypot(dx, dy)
   const k = b.sense * b.radius - a.sense * a.radius
   const ratio = m > 0 ? Math.min(1, Math.max(-1, -k / m)) : 0
-  return { heading: Math.atan2(dy, dx) + Math.asin(ratio), length: Math.sqrt(Math.max(0, m * m - k * k)) }
+  return {
+    heading: Math.atan2(dy, dx) + Math.asin(ratio),
+    length: Math.sqrt(Math.max(0, m * m - k * k)),
+  }
 }
 
 /** How far (rad) the chain wraps `s` turning from heading `from` to `to`. */

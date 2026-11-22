@@ -13,6 +13,8 @@ export interface ChartSeries {
   points: readonly ChartPoint[]
   /** Bold for the active curve, faint for overlays. Defaults to bold. */
   emphasis?: 'bold' | 'faint'
+  /** Stroke colour, to tell series apart (e.g. one per cog). Defaults to blue. */
+  colour?: string
 }
 
 export interface ChartMarker {
@@ -164,7 +166,7 @@ export default function Chart({
               key={s.id}
               data-series={s.id}
               fill="none"
-              stroke={SERIES_COLOUR}
+              stroke={s.colour ?? SERIES_COLOUR}
               strokeOpacity={faint ? 0.35 : 1}
               strokeLinejoin="round"
             >
@@ -202,7 +204,7 @@ export default function Chart({
                 aria-hidden
                 className="inline-block h-0.5 w-4"
                 style={{
-                  backgroundColor: SERIES_COLOUR,
+                  backgroundColor: s.colour ?? SERIES_COLOUR,
                   opacity: s.emphasis === 'faint' ? 0.35 : 1,
                 }}
               />
