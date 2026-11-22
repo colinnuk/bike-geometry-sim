@@ -3,6 +3,7 @@ import {
   type BikePoints,
   type Derived,
   type Geometry,
+  type Point,
   type Rim,
   type SolveError,
 } from '../geometry/solve'
@@ -77,6 +78,8 @@ export type WorkingCopyAction =
   | { type: 'setCogs'; cogs: number[] }
   /** Moves a suspension point, in reference coordinates (top-out, default chips). */
   | { type: 'setPoint'; point: string; axis: 'x' | 'y'; value: number }
+  /** Both axes at once, as one re-sweep: a canvas drag. */
+  | { type: 'movePoint'; point: string; to: Point }
   | { type: 'setShock'; field: ShockField; value: number }
   /** The shock's or the fork's spring; spacers are kept whole and within the maximum. */
   | { type: 'setSpring'; end: 'shock' | 'fork'; spring: SpringSpec }
@@ -292,16 +295,22 @@ export function workingCopyReducer(
       if (!drivetrain || cogs.length === 0) return state
       return withDrivetrain(state, { ...drivetrain, cogs })
     }
-    case 'setPoint': {
+    case 'setPoint':
+    case 'movePoint': {
       const { suspension } = state
       const point = suspension?.points[action.point]
-      if (!point || !Number.isFinite(action.value)) return state
-      const value = Math.min(POINT_LIMIT, Math.max(-POINT_LIMIT, action.value))
+      if (!point) return state
+      const to = action.type === 'setPoint' ? { ...point, [action.axis]: action.value } : action.to
+      if (!Number.isFinite(to.x) || !Number.isFinite(to.y)) return state
+      const limit = (value: number) => Math.min(POINT_LIMIT, Math.max(-POINT_LIMIT, value))
       return withSuspension(
         state,
         {
           ...suspension,
-          points: { ...suspension.points, [action.point]: { ...point, [action.axis]: value } },
+          points: {
+            ...suspension.points,
+            [action.point]: { ...point, x: limit(to.x), y: limit(to.y) },
+          },
         },
         { kind: 'point', point: action.point },
       )

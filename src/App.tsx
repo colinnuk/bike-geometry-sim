@@ -122,14 +122,13 @@ export default function App() {
     [draggable, stance, suspension],
   )
   // The pointer, in the ground stance, back to reference coordinates at the fields' 0.1 mm.
+  // Both axes go in one edit, so each move re-sweeps once and never passes through an x-only pose.
   const dragPivot = (point: string, at: Point) => {
     const current = suspension?.points[point]
     if (!stance || !current) return
     const reference = stance.fromStance(at)
-    for (const axis of ['x', 'y'] as const) {
-      const value = Math.round(reference[axis] * 10) / 10
-      if (value !== current[axis]) edit({ type: 'setPoint', point, axis, value })
-    }
+    const to = { x: Math.round(reference.x * 10) / 10, y: Math.round(reference.y * 10) / 10 }
+    if (to.x !== current.x || to.y !== current.y) edit({ type: 'movePoint', point, to })
   }
 
   return (
