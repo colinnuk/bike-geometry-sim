@@ -649,6 +649,62 @@ describe('Play', () => {
   })
 })
 
+describe('Charts', () => {
+  function chart(name: string) {
+    return screen.queryByRole('figure', { name })
+  }
+
+  /** The marker line's x position, in the chart's SVG units. */
+  function markerX(name: string) {
+    const marker = within(chart(name)!).getByRole('img', { name: /current travel/i })
+    return Number(marker.querySelector('line')?.getAttribute('x1'))
+  }
+
+  it('the trail bike shows leverage ratio and wheel-travel-vs-stroke charts with axis titles', async () => {
+    await renderApp()
+
+    const leverage = chart('Leverage ratio')!
+    expect(within(leverage).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
+    expect(within(leverage).getByText('Leverage ratio (wheel / shock)')).toBeInTheDocument()
+    const travel = chart('Rear wheel travel vs shock stroke')!
+    expect(within(travel).getByText('Shock stroke (mm)')).toBeInTheDocument()
+    expect(within(travel).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
+  })
+
+  it('each chart’s current-travel marker follows the rear slider', async () => {
+    await renderApp()
+    const leverage = markerX('Leverage ratio')
+    const travel = markerX('Rear wheel travel vs shock stroke')
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '30' },
+    })
+
+    expect(markerX('Leverage ratio')).toBeGreaterThan(leverage)
+    expect(markerX('Rear wheel travel vs shock stroke')).toBeGreaterThan(travel)
+    expect(
+      within(chart('Rear wheel travel vs shock stroke')!).getByRole('img', {
+        name: 'Current travel: shock stroke 30 mm',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('hardtails and rigid bikes show no chart panel', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    expect(screen.getByRole('region', { name: 'Suspension charts' })).toBeInTheDocument()
+
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(screen.queryByRole('region', { name: 'Suspension charts' })).not.toBeInTheDocument()
+
+    await user.selectOptions(picker('Model'), 'XC')
+    await waitForInput('Reach', 450)
+    expect(screen.queryByRole('region', { name: 'Suspension charts' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument()
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({

@@ -10,6 +10,7 @@ import {
 } from './app/appState'
 import { usePlayback } from './app/usePlayback'
 import BikeCanvas from './components/BikeCanvas'
+import ChartPanel from './components/ChartPanel'
 import DerivedPanel from './components/DerivedPanel'
 import GeometryControls from './components/GeometryControls'
 import LibraryPicker from './components/LibraryPicker'
@@ -125,8 +126,8 @@ export default function App() {
           </>
         )}
       </aside>
-      <main className="flex min-h-[50vh] flex-1 md:min-h-0">
-        <section aria-label="Bike drawing" className="flex flex-1 p-4">
+      <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0 md:overflow-y-auto">
+        <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4">
           {/* Refit per size file only: configurations keep the scale so they can be compared. */}
           {pose && (
             <BikeCanvas
@@ -154,6 +155,13 @@ export default function App() {
             </BikeCanvas>
           )}
         </section>
+        {workingCopy?.sweep && (
+          <ChartPanel
+            sweep={workingCopy.sweep}
+            rearStroke={rearStroke}
+            rearWheelTravel={pose?.rearWheelTravel ?? null}
+          />
+        )}
       </main>
     </div>
   )
