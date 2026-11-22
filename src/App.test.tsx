@@ -63,6 +63,16 @@ describe('Derived panel', () => {
     expect(derivedValue('Head angle')).not.toHaveTextContent(/effective/i)
     expect(derivedValue('Seat angle')).not.toHaveTextContent(/effective/i)
   })
+
+  it('shows reach, stack and chainstay, hiding effective values when barely pitched', async () => {
+    await renderApp()
+
+    expect(derivedValue('Reach')).toHaveTextContent('470 mm')
+    expect(derivedValue('Stack')).toHaveTextContent('625 mm')
+    expect(derivedValue('Reach')).not.toHaveTextContent(/effective/i)
+    expect(derivedValue('Stack')).not.toHaveTextContent(/effective/i)
+    expect(derivedValue('Chainstay')).toHaveTextContent('435 mm')
+  })
 })
 
 function mmValue(label: string) {

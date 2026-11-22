@@ -84,6 +84,30 @@ export interface Derived {
   seatAngle: number
   effectiveHeadAngle: number
   effectiveSeatAngle: number
+  /** BB to head-tube top, horizontal, in the ground stance. */
+  reach: number
+  /** BB to head-tube top, vertical, in the ground stance. */
+  stack: number
+  /** The frame's own reach, before any pitch. */
+  nominalReach: number
+  /** The frame's own stack, before any pitch. */
+  nominalStack: number
+  /** BB to rear axle. */
+  chainstayLength: number
+}
+
+/** Optional suspension state; with none, `solve` uses the frame's static geometry. */
+export interface StanceState {
+  /** Rear-axle position in the nominal frame, replacing chainstay and BB drop. */
+  rearAxle?: Point
+  /** Fork compression (mm), shortening axle-to-crown along the steering axis. */
+  forkCompression?: number
+}
+
+/** Nominal frame → ground stance: rotate by `pitch` (radians, front up), then translate. */
+export interface StanceTransform {
+  pitch: number
+  translation: Point
 }
 
 export interface SolveError {
@@ -92,7 +116,15 @@ export interface SolveError {
 }
 
 export type SolveResult =
-  { ok: true; points: BikePoints; derived: Derived } | { ok: false; error: SolveError }
+  | {
+      ok: true
+      points: BikePoints
+      derived: Derived
+      stance: StanceTransform
+      /** Maps any nominal-frame point into the ground stance. */
+      toStance: (p: Point) => Point
+    }
+  | { ok: false; error: SolveError }
 
 const RAD = Math.PI / 180
 
@@ -123,15 +155,15 @@ function inputs(geometry: Geometry): [InputField, number][] {
   ]
 }
 
-export function solve(geometry: Geometry): SolveResult {
+export function solve(geometry: Geometry, state: StanceState = {}): SolveResult {
   try {
-    return solveUnchecked(geometry)
+    return solveUnchecked(geometry, state)
   } catch {
     return fail('headAngle', 'Geometry could not be solved.')
   }
 }
 
-function solveUnchecked(geometry: Geometry): SolveResult {
+function solveUnchecked(geometry: Geometry, state: StanceState): SolveResult {
   for (const [field, value] of inputs(geometry)) {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       return fail(field, 'Must be a finite number.')
@@ -139,11 +171,16 @@ function solveUnchecked(geometry: Geometry): SolveResult {
   }
   if (!(geometry.wheels.front.rim in RIM_BSD)) return fail('frontRim', 'Unknown rim size.')
   if (!(geometry.wheels.rear.rim in RIM_BSD)) return fail('rearRim', 'Unknown rim size.')
+  const compression = state.forkCompression ?? 0
+  if (!Number.isFinite(compression)) return fail('axleToCrown', 'Must be a finite number.')
+  if (state.rearAxle && ![state.rearAxle.x, state.rearAxle.y].every(Number.isFinite)) {
+    return fail('chainstayLength', 'Rear axle position must be finite.')
+  }
 
   const { frame, fork, wheels } = geometry
   const cs = frame.chainstayLength
   const drop = frame.bbDrop
-  if (cs <= Math.abs(drop)) {
+  if (!state.rearAxle && cs <= Math.abs(drop)) {
     return fail('chainstayLength', 'Chainstay must be longer than the BB drop.')
   }
 
@@ -158,11 +195,11 @@ function solveUnchecked(geometry: Geometry): SolveResult {
 
   // Nominal frame coordinates.
   const bb: Point = { x: 0, y: 0 }
-  const rearAxle: Point = { x: -Math.sqrt(cs * cs - drop * drop), y: drop }
+  const rearAxle: Point = state.rearAxle ?? { x: -Math.sqrt(cs * cs - drop * drop), y: drop }
   const headTubeTop: Point = { x: frame.reach, y: frame.stack }
   const headTubeBottom = along(headTubeTop, steer, frame.headTubeLength)
   const crown = along(headTubeBottom, steer, fork.lowerHeadsetStack ?? 0)
-  const frontAxle = along(along(crown, steer, fork.axleToCrown), forward, fork.offset)
+  const frontAxle = along(along(crown, steer, fork.axleToCrown - compression), forward, fork.offset)
   const seatTubeTop: Point = {
     x: -frame.seatTubeLength * Math.cos(sa),
     y: frame.seatTubeLength * Math.sin(sa),
@@ -185,12 +222,14 @@ function solveUnchecked(geometry: Geometry): SolveResult {
   const pitch = Math.asin(rise / axleDistance) - Math.atan2(vy, vx)
   const cos = Math.cos(pitch)
   const sin = Math.sin(pitch)
+  const rotate = (p: Point): Point => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos })
+  // The BB (the nominal origin) lands at x = 0 and the rear axle at y = R_rear.
+  const translation: Point = { x: 0, y: rearRadius - rotate(rearAxle).y }
   const toStance = (p: Point): Point => {
-    const dx = p.x - rearAxle.x
-    const dy = p.y - rearAxle.y
-    return { x: dx * cos - dy * sin, y: dx * sin + dy * cos + rearRadius }
+    const r = rotate(p)
+    return { x: r.x + translation.x, y: r.y + translation.y }
   }
-  const raw = {
+  const points: BikePoints = {
     bb: toStance(bb),
     rearAxle: toStance(rearAxle),
     frontAxle: toStance(frontAxle),
@@ -198,16 +237,6 @@ function solveUnchecked(geometry: Geometry): SolveResult {
     headTubeBottom: toStance(headTubeBottom),
     crown: toStance(crown),
     seatTubeTop: toStance(seatTubeTop),
-  }
-  const shift = (p: Point): Point => ({ x: p.x - raw.bb.x, y: p.y })
-  const points: BikePoints = {
-    bb: shift(raw.bb),
-    rearAxle: shift(raw.rearAxle),
-    frontAxle: shift(raw.frontAxle),
-    headTubeTop: shift(raw.headTubeTop),
-    headTubeBottom: shift(raw.headTubeBottom),
-    crown: shift(raw.crown),
-    seatTubeTop: shift(raw.seatTubeTop),
     frontRadius,
     rearRadius,
     frontContact: { x: 0, y: 0 },
@@ -235,6 +264,11 @@ function solveUnchecked(geometry: Geometry): SolveResult {
     seatAngle: frame.seatAngle,
     effectiveHeadAngle,
     effectiveSeatAngle,
+    reach: points.headTubeTop.x - points.bb.x,
+    stack: points.headTubeTop.y - points.bb.y,
+    nominalReach: frame.reach,
+    nominalStack: frame.stack,
+    chainstayLength: Math.hypot(rearAxle.x - bb.x, rearAxle.y - bb.y),
   }
 
   if (!Number.isFinite(derived.effectiveTopTube)) {
@@ -250,5 +284,5 @@ function solveUnchecked(geometry: Geometry): SolveResult {
     return fail('headAngle', 'Geometry gives no finite solution.')
   }
 
-  return { ok: true, points, derived }
+  return { ok: true, points, derived, stance: { pitch, translation }, toStance }
 }
