@@ -84,10 +84,15 @@ export interface LinkageDrawing {
   /** The other chip combinations' axle paths, drawn ghosted. */
   ghostAxlePaths: Point[][]
   /**
-   * The chain's tension run, round the chainring, any idler and the cog in
-   * order; drawn closed back from the cog to the chainring.
+   * The main chain's tension run, round the chainring (or a jackshaft's output
+   * sprocket), any idler and the cog in order; drawn closed back from the cog.
    */
   chain: ChainWrap[]
+  /**
+   * A jackshaft's primary chain, from the chainring to its input sprocket;
+   * drawn closed the same way. Empty without a jackshaft.
+   */
+  primaryChain: ChainWrap[]
 }
 
 /** The drawn body length (mm) of a shock: it stops short of the shaft eye at full stroke. */
@@ -339,13 +344,14 @@ function drawRearEnd(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, vie
   polyline(linkage.axlePath)
   ctx.stroke()
 
-  // The chain: each arc joins the last with its tangent segment; closing the
-  // path returns from the cog to the chainring.
-  if (linkage.chain.length > 0) {
+  // Each chain: each arc joins the last with its tangent segment; closing the
+  // path returns from the last sprocket to the first.
+  for (const run of [linkage.primaryChain, linkage.chain]) {
+    if (run.length === 0) continue
     ctx.beginPath()
     ctx.strokeStyle = COLOURS.chain
     ctx.lineWidth = Math.max(1, WIDTHS.chain * scale)
-    for (const { centre, radius, from, sweep } of linkage.chain) {
+    for (const { centre, radius, from, sweep } of run) {
       const c = s(centre)
       const start = Math.atan2(from.y - centre.y, from.x - centre.x)
       // Screen y points down, so angles flip and counter-clockwise stays counter-clockwise.

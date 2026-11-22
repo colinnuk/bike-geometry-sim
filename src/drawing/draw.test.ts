@@ -1,4 +1,5 @@
 import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from '../test/genericTrail'
+import { JACKSHAFT_GEOMETRY, jackshaftSuspension } from '../test/jackshaft'
 import { livePose } from '../app/appState'
 import { initWorkingCopy } from '../editing/workingCopy'
 import { solve, type BikePoints, type Point } from '../geometry/solve'
@@ -286,6 +287,7 @@ describe('draw: suspension bike', () => {
           sweep: Math.PI,
         },
       ],
+      primaryChain: [],
     }
     const viewport = fitViewport(
       bikeBounds(points),
@@ -432,6 +434,47 @@ describe('draw: suspension bike', () => {
     )
   })
 
+  it('strokes a jackshaft’s primary chain as well as the main chain, each closed on itself', () => {
+    const { points: p, linkage } = setupLinkage()
+    // A 40 mm input sprocket 150 mm above and 40 mm behind the BB; the main
+    // chain now leaves a 30 mm output sprocket on the same shaft.
+    const shaft = { x: p.bb.x - 40, y: p.bb.y + 150 }
+    const primaryChain = [
+      { centre: p.bb, radius: 65, from: { x: p.bb.x, y: p.bb.y - 65 }, sweep: Math.PI },
+      { centre: shaft, radius: 40, from: { x: shaft.x, y: shaft.y + 40 }, sweep: Math.PI },
+    ]
+    const chain = [
+      { centre: shaft, radius: 30, from: { x: shaft.x, y: shaft.y - 30 }, sweep: Math.PI },
+      linkage.chain[1]!,
+    ]
+    const viewport = fitViewport(bikeBounds(p), { width: 1000, height: 600, dpr: 1 }, FIT)
+    const s = (q: Point) => toScreen(viewport, q)
+    const ctx = recordingContext()
+    draw(ctx.context, p, viewport, { ...linkage, chain, primaryChain })
+
+    for (const wrap of [...primaryChain, ...chain]) {
+      const centre = s(wrap.centre)
+      expect(
+        ctx
+          .strokedArcs()
+          .some(
+            (a) =>
+              Math.abs(a.x - centre.x) < 1e-6 &&
+              Math.abs(a.y - centre.y) < 1e-6 &&
+              Math.abs(a.radius - wrap.radius * viewport.scale) < 1e-6,
+          ),
+      ).toBe(true)
+    }
+    // The primary returns from the bottom of the input sprocket to the bottom of the ring…
+    expect(
+      ctx.hasStrokedSegment(s({ x: shaft.x, y: shaft.y - 40 }), s({ x: p.bb.x, y: p.bb.y - 65 })),
+    ).toBe(true)
+    // …and the main chain from the bottom of the cog to the bottom of the output sprocket.
+    expect(
+      ctx.hasStrokedSegment(s({ x: p.rearAxle.x, y: p.rearAxle.y - 20 }), s(chain[0]!.from)),
+    ).toBe(true)
+  })
+
   it('does not draw the fixed chainstay and seatstay', () => {
     const { points: p, ctx, s } = setupLinkage()
 
@@ -533,6 +576,40 @@ describe('draw: the chain on the live pose', () => {
     expect(wrapEnd(cog!).y).toBeLessThan(rearAxle.y)
   })
 
+  it('with a jackshaft, runs the main chain from the output sprocket and the primary from the chainring', () => {
+    const suspension = jackshaftSuspension('frame')
+    const pose = livePose(
+      initWorkingCopy(JACKSHAFT_GEOMETRY, suspension),
+      {
+        front: 0,
+        rear: 40,
+      },
+      15,
+    )
+    if (!pose?.linkage || !pose.stance) throw new Error('no linkage')
+    const { chain, primaryChain } = pose.linkage
+    const { bb, rearAxle } = pose.points
+    // The jackshaft is on the frame: the stance maps it as it maps the BB.
+    const jackshaft = pose.stance.toStance(suspension.points.jackshaft!)
+
+    expect(primaryChain.map((w) => w.radius)).toEqual([sprocketRadius(30), sprocketRadius(20)])
+    expect(primaryChain[0]!.centre.x).toBeCloseTo(bb.x, 6)
+    expect(primaryChain[0]!.centre.y).toBeCloseTo(bb.y, 6)
+    expect(primaryChain[1]!.centre.x).toBeCloseTo(jackshaft.x, 6)
+    expect(primaryChain[1]!.centre.y).toBeCloseTo(jackshaft.y, 6)
+    expect(chain.map((w) => w.radius)).toEqual([sprocketRadius(16), sprocketRadius(15)])
+    expect(chain[0]!.centre.x).toBeCloseTo(jackshaft.x, 6)
+    expect(chain[1]!.centre).toEqual(rearAxle)
+  })
+
+  it('without a jackshaft, has no primary chain', () => {
+    const pose = livePose(initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION), {
+      front: 0,
+      rear: 0,
+    })
+    expect(pose!.linkage!.primaryChain).toEqual([])
+  })
+
   it('defaults to the middle cog', () => {
     const pose = livePose(initWorkingCopy(geometry, GENERIC_TRAIL_SUSPENSION), {
       front: 0,
@@ -587,6 +664,7 @@ describe('draw: shock parts', () => {
       axlePath: [],
       ghostAxlePaths: [],
       chain: [],
+      primaryChain: [],
     }
     const ctx = recordingContext()
     draw(ctx.context, points, viewport, linkage)
@@ -688,6 +766,7 @@ describe('draw: silhouettes', () => {
       axlePath: [points.rearAxle, { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 }],
       ghostAxlePaths: [],
       chain: [],
+      primaryChain: [],
     }
     const ctx = recordingContext()
     draw(ctx.context, points, viewport, linkage)

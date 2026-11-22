@@ -6,6 +6,7 @@ import App from './App'
 import { buildLibrary } from './library/buildLibrary'
 import type { BikeFile } from './library/bikeSchema'
 import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
+import { JACKSHAFT_BIKE } from './test/jackshaft'
 import { recordingContext } from './test/recordingContext'
 import type { Point } from './geometry/solve'
 
@@ -1219,6 +1220,26 @@ describe('Chip overlays', () => {
       expect(within(figure).getByText(/current chip combination only/i)).toBeInTheDocument()
       expect(figure.querySelectorAll('[data-series]')).toHaveLength(1)
       expect(within(figure).queryByRole('list')).not.toBeInTheDocument()
+    }
+  })
+
+  it('a jackshaft bike charts chain growth, kickback and anti-squat over its whole travel', async () => {
+    // The test-only jackshaft fixture, served in place of the trail bike.
+    stubLibrary({ ...LIBRARY, 'generic/trail/M.json': JACKSHAFT_BIKE })
+    await renderApp()
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
+
+    for (const name of ['Chain growth', 'Pedal kickback', 'Anti-squat']) {
+      const figure = screen.getByRole('figure', { name })
+      const paths = [...figure.querySelectorAll('[data-series] path')].map(
+        (path) => path.getAttribute('d') ?? '',
+      )
+      expect(paths.length).toBeGreaterThan(0)
+      for (const d of paths) {
+        expect(d).not.toMatch(/NaN|Infinity/)
+        // One unbroken run across the travel: plenty of points, no gaps.
+        expect(d.match(/L/g)?.length ?? 0).toBeGreaterThan(50)
+      }
     }
   })
 

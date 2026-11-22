@@ -4,6 +4,7 @@ import {
   antiSquat,
   chainGrowth,
   chainPath,
+  chainRuns,
   chainWraps,
   chipCombinationLabel,
   chipCombinationCount,
@@ -664,5 +665,158 @@ describe('chainWraps', () => {
     const path = chainPath(suspension, pose, 10)
     expect(path[0]!.x).toBeCloseTo(wraps[0]!.from.x, 9)
     expect(path.at(-1)!.y).toBeCloseTo(end(wraps.at(-1)!).y, 9)
+  })
+})
+
+describe('jackshaft', () => {
+  /** The swingarm's rotation from top-out (rad, counter-clockwise positive). */
+  const rotation = (sweep: Sweep, i: number) =>
+    sweep.samples[i]!.poses.swingarm!.angle - sweep.samples[0]!.poses.swingarm!.angle
+
+  /** A body's suspension with `point` added to it (and to `points`). */
+  const withPoint = (s: Suspension, body: string, point: string, at: { x: number; y: number }) => ({
+    ...s,
+    points: { ...s.points, [point]: at },
+    bodies: s.bodies.map((b) => (b.id === body ? { ...b, points: [...b.points, point] } : b)),
+  })
+
+  /** The high pivot with a frame jackshaft behind and above the BB. */
+  const frameJackshaft = (inputTeeth = 18, outputTeeth = 14): Suspension => ({
+    ...withPoint(highPivot(), 'frame', 'jack', { x: -30, y: 150 }),
+    jackshaft: { point: 'jack', body: 'frame', inputTeeth, outputTeeth },
+  })
+
+  it('a frame jackshaft concentric with the main pivot grows the main chain by (r_out − r_cog)·Δφ, about 0 for equal teeth', () => {
+    const suspension: Suspension = {
+      ...highPivot(),
+      jackshaft: { point: 'pivot', body: 'frame', inputTeeth: 18, outputTeeth: 16 },
+    }
+    const sweep = okSweep(suspension)
+    for (const g of chainGrowth(suspension, sweep, 16)) {
+      expect(g.growth).toBeCloseTo(0, 6)
+      expect(g.primaryGrowth).toBeCloseTo(0, 9)
+      expect(g.kickback).toBeCloseTo(0, 6)
+    }
+    chainGrowth(suspension, sweep, 10).forEach((g, i) => {
+      expect(g.growth).toBeCloseTo(
+        (sprocketRadius(16) - sprocketRadius(10)) * rotation(sweep, i),
+        6,
+      )
+    })
+  })
+
+  it('kickback scales with inputTeeth / chainring and inversely with outputTeeth', () => {
+    // 18T in, 12T out, 32T ring: 360 × g × 18 / (12 × 12.7 × 32).
+    const suspension = frameJackshaft(18, 12)
+    const growth = chainGrowth(suspension, okSweep(suspension), 10)
+    expect(growth.at(-1)!.growth).toBeGreaterThan(5)
+    for (const g of growth) {
+      expect(g.primaryGrowth).toBeCloseTo(0, 9)
+      expect(g.kickback).toBeCloseTo((g.growth * 360 * 18) / (12 * 12.7 * 32), 9)
+    }
+    // Doubling the input sprocket doubles kickback; the main chain doesn't change.
+    const doubled = chainGrowth(frameJackshaft(36, 12), okSweep(suspension), 10)
+    doubled.forEach((g, i) => {
+      expect(g.growth).toBeCloseTo(growth[i]!.growth, 9)
+      expect(g.kickback).toBeCloseTo(2 * growth[i]!.kickback, 9)
+    })
+  })
+
+  it('a link-mounted jackshaft grows the primary chain, and both runs add to kickback', () => {
+    // Single pivot at the BB, shaft on the swingarm: the primary run is a ring and
+    // a sprocket on an arm about the ring's centre, growing (r_ring − r_in)·Δφ;
+    // the main run is rigid on the arm, growing (r_out − r_cog)·Δφ.
+    const suspension: Suspension = {
+      ...withPoint(singlePivot(), 'swingarm', 'jack', { x: -120, y: 60 }),
+      jackshaft: { point: 'jack', body: 'swingarm', inputTeeth: 20, outputTeeth: 14 },
+    }
+    const sweep = okSweep(suspension)
+    const growth = chainGrowth(suspension, sweep, 10)
+    expect(Math.abs(growth.at(-1)!.primaryGrowth)).toBeGreaterThan(1)
+    growth.forEach((g, i) => {
+      const phi = rotation(sweep, i)
+      const main = (sprocketRadius(14) - sprocketRadius(10)) * phi
+      const primary = (sprocketRadius(32) - sprocketRadius(20)) * phi
+      expect(g.growth).toBeCloseTo(main, 6)
+      expect(g.primaryGrowth).toBeCloseTo(primary, 6)
+      expect(g.kickback).toBeCloseTo(
+        360 * ((main / (14 * 12.7)) * (20 / 32) + primary / (32 * 12.7)),
+        6,
+      )
+    })
+  })
+
+  it('works with an idler: concentric with the main pivot, growth is (r_idler − r_cog)·Δφ', () => {
+    const suspension: Suspension = {
+      ...frameJackshaft(),
+      idler: { point: 'pivot', body: 'frame', teeth: 16 },
+    }
+    const sweep = okSweep(suspension)
+    chainGrowth(suspension, sweep, 10).forEach((g, i) => {
+      expect(g.growth).toBeCloseTo(
+        (sprocketRadius(16) - sprocketRadius(10)) * rotation(sweep, i),
+        6,
+      )
+    })
+    const { main } = chainRuns(suspension, sweep.samples[0]!, 10)
+    expect(main.map((w) => w.centre)).toEqual([
+      { x: -30, y: 150 },
+      sweep.samples[0]!.points.pivot,
+      sweep.samples[0]!.rearAxle,
+    ])
+  })
+
+  it('takes the idler side from the jackshaft-to-cog line, not the chainring’s', () => {
+    // Below the jackshaft-to-cog line but above where the chainring-to-cog line would run.
+    const base = frameJackshaft()
+    const suspension: Suspension = {
+      ...withPoint(base, 'frame', 'idler', { x: -200, y: 95 }),
+      idler: { point: 'idler', body: 'frame', teeth: 14 },
+    }
+    const { main } = chainRuns(suspension, okSweep(suspension).samples[0]!, 10)
+    expect(main[1]!.sweep).toBeLessThan(0)
+  })
+
+  it('returns both runs: primary from the chainring to the input sprocket, main from the output sprocket to the cog', () => {
+    const suspension = frameJackshaft(18, 14)
+    const pose = okSweep(suspension).samples[0]!
+    const { primary, main } = chainRuns(suspension, pose, 10)
+    expect(primary.map((w) => [w.centre, w.radius])).toEqual([
+      [{ x: 0, y: 0 }, sprocketRadius(32)],
+      [{ x: -30, y: 150 }, sprocketRadius(18)],
+    ])
+    expect(main.map((w) => [w.centre, w.radius])).toEqual([
+      [{ x: -30, y: 150 }, sprocketRadius(14)],
+      [pose.rearAxle, sprocketRadius(10)],
+    ])
+    // Callers that only want the main run keep using chainWraps.
+    expect(chainWraps(suspension, pose, 10)).toEqual(main)
+  })
+
+  it('without a jackshaft, the primary run is empty and the main run is unchanged', () => {
+    const suspension = highPivot({ point: 'pivot', body: 'frame', teeth: 16 })
+    const pose = okSweep(suspension).samples[0]!
+    const runs = chainRuns(suspension, pose, 10)
+    expect(runs.primary).toEqual([])
+    expect(runs.main[0]!.centre).toEqual({ x: 0, y: 0 })
+    for (const g of chainGrowth(suspension, okSweep(suspension), 10)) {
+      expect(g.primaryGrowth).toBe(0)
+    }
+  })
+
+  it('anti-squat is defined across the travel, from the main chain leaving the cog', () => {
+    const suspension = frameJackshaft()
+    const samples = okSweep(suspension).samples
+    for (const s of samples) {
+      const value = antiSquat(suspension, s, 24, levelStance(s), 1000)
+      expect(value).not.toBeNull()
+      expect(Number.isFinite(value)).toBe(true)
+    }
+    // The tension line leaves the output sprocket, not the chainring.
+    const top = samples[0]!
+    expect(antiSquat(suspension, top, 24, levelStance(top), 1000)).not.toBeCloseTo(
+      antiSquat(highPivot(), top, 24, levelStance(top), 1000)!,
+      0,
+    )
   })
 })

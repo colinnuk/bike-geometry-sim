@@ -216,6 +216,17 @@ export const suspensionSchema = z
       })
       .optional()
       .describe('Chain idler on the tension run. Absent without one.'),
+    jackshaft: z
+      .strictObject({
+        point: z.string().min(1).describe('Shaft centre; must be on `body`.'),
+        body: z.string().min(1).describe('The frame or the link the shaft is mounted on.'),
+        inputTeeth: teeth.describe('Sprocket the primary chain from the chainring drives.'),
+        outputTeeth: teeth.describe('Sprocket that drives the main chain to the cog.'),
+      })
+      .optional()
+      .describe(
+        'Jackshaft: the chainring drives a primary chain to the input sprocket, and the output sprocket on the same shaft drives the main chain. Absent without one.',
+      ),
     drivetrain: z.strictObject({
       chainring: teeth,
       cogs: z.array(teeth).min(1).describe('Teeth, ascending.'),
@@ -272,12 +283,14 @@ export const suspensionSchema = z
 
     if (!ids.has(s.caliperBody)) issue(['caliperBody'], `Unknown body "${s.caliperBody}"`)
 
-    if (s.idler) {
-      const { point, body } = s.idler
+    for (const key of ['idler', 'jackshaft'] as const) {
+      const mount = s[key]
+      if (!mount) continue
+      const { point, body } = mount
       const knownBody = ids.has(body)
-      if (!knownBody) issue(['idler', 'body'], `Unknown body "${body}"`)
-      if (knownPoint(point, ['idler', 'point']) && knownBody && !bodiesOf(point).includes(body)) {
-        issue(['idler', 'point'], `Point "${point}" is not on body "${body}"`)
+      if (!knownBody) issue([key, 'body'], `Unknown body "${body}"`)
+      if (knownPoint(point, [key, 'point']) && knownBody && !bodiesOf(point).includes(body)) {
+        issue([key, 'point'], `Point "${point}" is not on body "${body}"`)
       }
     }
 

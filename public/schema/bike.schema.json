@@ -540,6 +540,41 @@
                 ],
                 "additionalProperties": false
               },
+              "jackshaft": {
+                "description": "Jackshaft: the chainring drives a primary chain to the input sprocket, and the output sprocket on the same shaft drives the main chain. Absent without one.",
+                "type": "object",
+                "properties": {
+                  "point": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Shaft centre; must be on `body`."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The frame or the link the shaft is mounted on."
+                  },
+                  "inputTeeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Sprocket the primary chain from the chainring drives."
+                  },
+                  "outputTeeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Sprocket that drives the main chain to the cog."
+                  }
+                },
+                "required": [
+                  "point",
+                  "body",
+                  "inputTeeth",
+                  "outputTeeth"
+                ],
+                "additionalProperties": false
+              },
               "drivetrain": {
                 "type": "object",
                 "properties": {

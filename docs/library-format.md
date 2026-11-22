@@ -120,7 +120,8 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
 - **`caliperBody`:** the body the rear brake caliper is mounted on.
 - **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
-- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
+- **`jackshaft`** (optional): `point` (the shaft centre), `body` (the frame or the link it's mounted on; `point` must be on that body), `inputTeeth` and `outputTeeth`. The cranks drive a short **primary chain** from the chainring to the input sprocket; the output sprocket on the same shaft drives the **main chain** to the cog. It can sit alongside an `idler`. Leave it out when the chainring drives the main chain directly.
+- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending). With a jackshaft, `chainring` is still the crank chainring.
 - **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
 - **`outlines`** (optional): body silhouettes for drawing. See [Outlines](#outlines).
 
@@ -131,20 +132,23 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
 - **Leverage ratio:** d(wheel travel)/d(stroke).
 - **Chain growth:** the change from top-out in the length of the chain's tension run. Sprockets use pitch radii, 12.7 / (2 sin(π/N)); the chainring is centred on the BB and the cog on the rear axle. The chain runs over the top of the chainring and the cog, and round an idler on the side away from the straight chainring-to-cog line (over it when its centre is above that line, under it when below). The run is measured from the bottom of the chainring to the bottom of the cog, both fixed to the front frame. **Pedal kickback** (°) = chain growth × 360 / (chainring teeth × 12.7).
+- **Jackshaft chains:** with a jackshaft, chain growth is measured on the **main chain**, with the output sprocket (centred on the posed jackshaft point) in place of the chainring; the idler-side rule uses the output-sprocket-to-cog line. The **primary chain** runs the same way from the bottom of the chainring, over both tops, to the bottom of the input sprocket. Its length is constant for a frame-mounted jackshaft and changes with the pose when the jackshaft is on a link. **Pedal kickback** at the cranks (°) = 360 × [g_main / (outputTeeth × 12.7) × inputTeeth / chainring + g_primary / (chainring × 12.7)], where g is each chain's growth in mm; without a jackshaft it reduces to the formula above.
 - **CoM height:** BB height at the sag point + 1.2 × stack, held constant over the travel. This is an approximation; the app lets riders override it.
-- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring; with a jackshaft, the main chain's segment, cog to idler or cog to output sprocket). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+  - **Limitation:** with a jackshaft on a moving body, the internal reaction forces the primary and main chains put on that body aren't modelled; anti-squat uses the main chain's force line alone.
 - **Anti-rise:** the same measure for the line from the rear contact patch through the `caliperBody`'s instant centre relative to the frame (along the direction perpendicular to its velocity when that body only translates).
 - Both are evaluated in the ground stance with the fork at its sag point. Parallel lines give no value (a gap in the chart).
 
 ### Kinematic rules
 
-The schema checks references: every point a body, the shock, the rear axle or a chip override names exists, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
+The schema checks references: every point a body, the shock, the rear axle, an idler, a jackshaft or a chip override names exists, an idler's or jackshaft's point is on its body, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
 
 - **Mobility:** without the shock the linkage has exactly one degree of freedom. The Grübler count, 3 × (moving bodies) − 2 × Σ(bodies sharing a point − 1), must be 1.
 - **Shock length:** at top-out (default chips) the shock eyes are `eyeToEye` apart, ±0.5 mm.
 - **Axle position:** at top-out (default chips) the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
 - **Assembly:** for **every** chip combination, the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
 - **Travel:** for every chip combination, wheel travel strictly increases with stroke.
+- **Chain runs:** for every chip combination, at every step of the stroke and on every cog, a tangent joins each pair of consecutive sprockets on the main chain (and a jackshaft's primary chain): no sprocket overlaps the next so far that the chain can't run between them.
 
 Messages name the configuration, the chip combination (e.g. `chips "Shock mount: Low"`), the culprit (a point, body or the shock) and the stroke where it failed.
 

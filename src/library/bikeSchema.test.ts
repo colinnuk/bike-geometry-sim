@@ -343,6 +343,61 @@ describe('parseBikeFile: suspension', () => {
     })
   })
 
+  describe('jackshaft', () => {
+    it('accepts a jackshaft on the frame or on a link, alongside an idler', () => {
+      for (const extra of [
+        { jackshaft: { point: 'main', body: 'frame', inputTeeth: 18, outputTeeth: 14 } },
+        { jackshaft: { point: 'horst', body: 'chainstay', inputTeeth: 18, outputTeeth: 14 } },
+        {
+          jackshaft: { point: 'rockerPivot', body: 'frame', inputTeeth: 18, outputTeeth: 14 },
+          idler: { point: 'main', body: 'frame', teeth: 16 },
+        },
+      ]) {
+        const file = trailFile() as Mutable
+        ;(file.configurations[0] as Record<string, unknown>).suspension = { ...horst(), ...extra }
+        const result = parseBikeFile(file)
+        expect(result.ok ? null : result.errors).toBeNull()
+        if (result.ok) {
+          expect(result.bike.configurations[0]?.suspension?.jackshaft).toEqual(extra.jackshaft)
+        }
+      }
+    })
+
+    it('rejects an unknown jackshaft point or body', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, {
+          jackshaft: { point: 'nope', body: 'frame', inputTeeth: 18, outputTeeth: 14 },
+        })
+      }, 'suspension.jackshaft.point: Unknown point "nope"')
+      expectInvalidSuspension((s) => {
+        Object.assign(s, {
+          jackshaft: { point: 'main', body: 'swingarm', inputTeeth: 18, outputTeeth: 14 },
+        })
+      }, 'suspension.jackshaft.body: Unknown body "swingarm"')
+    })
+
+    it('rejects a jackshaft point that is not on its body', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, {
+          jackshaft: { point: 'horst', body: 'frame', inputTeeth: 18, outputTeeth: 14 },
+        })
+      }, 'suspension.jackshaft.point: Point "horst" is not on body "frame"')
+    })
+
+    it('rejects non-integer sprocket teeth', () => {
+      expectInvalidSuspension((s) => {
+        Object.assign(s, {
+          jackshaft: { point: 'main', body: 'frame', inputTeeth: 18.5, outputTeeth: 14 },
+        })
+      }, 'suspension.jackshaft.inputTeeth')
+      expectInvalidSuspension((s) => {
+        Object.assign(s, {
+          jackshaft: { point: 'main', body: 'frame', inputTeeth: 18, outputTeeth: 0 },
+        })
+      }, 'suspension.jackshaft.outputTeeth')
+    })
+  })
+
   describe('outlines', () => {
     const vertex = (a: string, b: string, u: number, v: number) => ({ a, b, u, v })
     const triangle = (a: string, b: string) => [

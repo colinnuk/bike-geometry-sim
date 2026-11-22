@@ -25,9 +25,10 @@ import {
   type SelectionRequest,
 } from '../library/selection'
 import {
-  chainWraps,
+  chainRuns,
   chipMovedPoints,
   poseAtStroke,
+  type ChainWrap,
   type ChipSelection,
   type GroundStance,
   type SuspensionSample,
@@ -342,6 +343,14 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
       .filter((outline) => (outline.body === FRAME_BODY) === frame)
       .map((outline) => resolveOutline(outline, posed, result.points))
   const plain = suspension.bodies.filter((b) => !outlined.has(b.id))
+  const chains = chainRuns(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs))
+  // Rotating into the stance keeps each wrap's radius and sweep.
+  const inStance = (wraps: ChainWrap[]) =>
+    wraps.map((wrap) => ({
+      ...wrap,
+      centre: result.toStance(wrap.centre),
+      from: result.toStance(wrap.from),
+    }))
   return {
     points: result.points,
     derived: result.derived,
@@ -364,14 +373,8 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
       ghostAxlePaths: (chipOverlays(workingCopy) ?? [])
         .filter((overlay) => !overlay.active)
         .map((overlay) => axlePath(overlay.sweep)),
-      // Rotating into the stance keeps each wrap's radius and sweep.
-      chain: chainWraps(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs)).map(
-        (wrap) => ({
-          ...wrap,
-          centre: result.toStance(wrap.centre),
-          from: result.toStance(wrap.from),
-        }),
-      ),
+      chain: inStance(chains.main),
+      primaryChain: inStance(chains.primary),
     },
     rearWheelTravel: pose.wheelTravel,
     stance: result,
