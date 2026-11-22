@@ -335,3 +335,22 @@ The schema checks that every constraint end, provenance key and topology body po
 
 1. **Calibration** maps pixels to mm with a least-squares similarity (scale, rotation, translation). The `bb`, `rearAxle`, `frontAxle`, `headTubeTop` and `headTubeBottom` clicks are matched to where the geometry puts them; known dimensions add scale terms between their two clicks. It needs at least two matched landmarks, and reports the RMS and each landmark's residual in mm.
 2. **The point fit** adjusts the clicked points (mapped to mm) to honour the constraints, minimising Σ(displacement ÷ uncertainty)² + Σ(constraint residual ÷ tolerance)². A click's uncertainty comes from its provenance (5 mm without one); typed points and zero-uncertainty points don't move. It reports each constraint's fitted distance and residual.
+
+A project with `photo: null` isn't calibrated: its pixels are mm with y flipped (`x_px = x_mm`, `y_px = −y_mm`).
+
+### Export and import
+
+`src/tracing/convert.ts` turns a project into a one-configuration bike file:
+
+1. Calibrate (skipped when nothing is clicked and there are no outlines).
+2. Fit the points. Every clicked and typed point becomes a suspension point, rounded to 0.001 mm.
+3. Anchor each pixel outline to its body: each vertex to its nearest anchor and the next nearest at least 1 mm from it (for `frame`, the frame landmarks count as anchors). `u` and `v` are rounded to 6 decimals.
+4. Copy the provenance.
+5. Check the traced rear axle (with the default chips) against `chainstayLength` and `bbDrop`. If it is more than ±0.5 mm from where they put it, both are re-derived from the axle (to 0.1 mm) with a warning; type the rear axle to keep published numbers instead.
+6. Validate with the bike file parser (failures are errors), then solve the geometry and run the library build's suspension checks (failures are warnings).
+
+Without a topology the export has no suspension block. Importing a bike file opens one configuration (the default unless another is chosen) as a project with every point typed, no photo, no clicks, the provenance kept and the outlines resolved back to (y-flipped) mm. Exporting it again reproduces the configuration, except that outlines are re-anchored to their nearest anchors.
+
+### Templates
+
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot, Horst 4-bar, short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.

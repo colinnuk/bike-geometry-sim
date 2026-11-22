@@ -1,0 +1,341 @@
+/**
+ * Tracing projects to bike files and back. Pure; no DOM.
+ *
+ * Export calibrates the photo, fits the points, anchors the pixel outlines to
+ * their bodies, derives the rear-axle frame numbers and validates the result.
+ * Import opens a bike file as a project of typed points with no photo.
+ *
+ * A project without a photo uses the identity calibration: its pixels are mm
+ * with y flipped, so outlines and clicks still have somewhere to live.
+ */
+
+import { anchorOutline, outlineAnchors, resolveOutline, type Landmarks } from '../drawing/outline'
+import { solve, type Geometry, type Point } from '../geometry/solve'
+import {
+  FRAME_BODY,
+  parseBikeFile,
+  SCHEMA_URL,
+  SCHEMA_VERSION,
+  type BikeConfiguration,
+  type BikeFile,
+  type Suspension,
+} from '../library/bikeSchema'
+import {
+  checkSuspension,
+  defaultChips,
+  REFERENCE_TOLERANCE,
+  withChips,
+} from '../suspension/kinematics'
+import {
+  calibrateProject,
+  fitProject,
+  toMm,
+  toPx,
+  type CalibrationFit,
+  type ConstraintResidual,
+  type Similarity,
+} from './fit'
+import type { TopologyTemplate } from './templates'
+import {
+  parseTraceProject,
+  TRACE_SCHEMA_URL,
+  TRACE_VERSION,
+  type Topology,
+  type TraceProject,
+} from './traceSchema'
+
+/** Pixels are mm, y down: the calibration of a project without a photo. */
+export const IDENTITY: Similarity = { scale: 1, rotation: 0, translation: { x: 0, y: 0 } }
+
+/** Drivetrain given to a project opened from a bike without a linkage. */
+const DEFAULT_DRIVETRAIN = { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
+
+export type TransformResult =
+  | { ok: true; transform: Similarity; calibration: CalibrationFit | null }
+  | { ok: false; error: string }
+
+/** How the project's pixels map to mm: its calibration, or the identity without a photo. */
+export function projectTransform(project: TraceProject): TransformResult {
+  if (!project.photo) return { ok: true, transform: IDENTITY, calibration: null }
+  const result = calibrateProject(project)
+  return result.ok
+    ? { ok: true, transform: result.fit.transform, calibration: result.fit }
+    : { ok: false, error: result.error }
+}
+
+/** The frame landmarks outlines anchor to, in the nominal frame (BB at the origin). */
+export function nominalLandmarks(geometry: Geometry): Landmarks | null {
+  const solved = solve(geometry)
+  if (!solved.ok) return null
+  const { points, fromStance } = solved
+  return {
+    bb: { x: 0, y: 0 },
+    headTubeTop: fromStance(points.headTubeTop),
+    headTubeBottom: fromStance(points.headTubeBottom),
+    seatTubeTop: fromStance(points.seatTubeTop),
+  }
+}
+
+export type ExportResult =
+  | {
+      ok: true
+      bike: BikeFile
+      /** Frame numbers changed to match the traced axle, and library rules the linkage breaks. */
+      warnings: string[]
+      /** Null without a photo. */
+      calibration: CalibrationFit | null
+      constraints: ConstraintResidual[]
+    }
+  | { ok: false; errors: string[]; warnings: string[] }
+
+/** Rounds away float noise, so an export re-imported and exported again is identical. */
+const round = (value: number, places: number) => {
+  const f = 10 ** places
+  return Math.round(value * f) / f + 0
+}
+const roundPoint = (p: Point): Point => ({ x: round(p.x, 3), y: round(p.y, 3) })
+
+/** Exports a project as a one-configuration bike file. */
+export function exportBike(project: TraceProject): ExportResult {
+  const parsed = parseTraceProject(project)
+  if (!parsed.ok) return { ok: false, errors: parsed.errors, warnings: [] }
+  const warnings: string[] = []
+  const fail = (errors: string[]): ExportResult => ({ ok: false, errors, warnings })
+
+  // 1. Calibrate, only when there are pixels to map.
+  const hasPixels = Object.keys(project.points).length > 0 || project.outlines.length > 0
+  const mapped = hasPixels
+    ? projectTransform(project)
+    : ({ ok: true, transform: IDENTITY, calibration: null } as const)
+  if (!mapped.ok) return fail([`Calibration: ${mapped.error}`])
+  const { transform, calibration } = mapped
+
+  // 2. Fit the points.
+  const fitted = fitProject(project, transform)
+  if (!fitted.ok) return fail([`Point fit: ${fitted.error}`])
+  const points = Object.fromEntries(
+    Object.entries(fitted.fit.points).map(([name, p]) => [name, roundPoint(p)]),
+  )
+
+  const { frame, fork, wheels, published, drivetrain } = project.geometry
+  let configuration: BikeConfiguration = {
+    id: project.configuration.id,
+    label: project.configuration.label,
+    frame: { ...frame },
+    fork,
+    wheels,
+    ...(published && { published }),
+  }
+
+  if (project.topology) {
+    const { topology } = project
+    let suspension: Suspension = {
+      points,
+      ...stripUndefined(topology),
+      drivetrain,
+    }
+
+    // 3. Outlines, anchored to their bodies (and the frame's landmarks).
+    if (project.outlines.length > 0) {
+      const landmarks = nominalLandmarks(project.geometry)
+      if (!landmarks) return fail(['Outlines: the geometry could not be solved'])
+      const outlines = []
+      for (const outline of project.outlines) {
+        const anchors: Record<string, Point> = {}
+        for (const name of outlineAnchors(suspension, outline.body)) {
+          const at =
+            points[name] ??
+            (outline.body === FRAME_BODY ? landmarks[name as keyof Landmarks] : undefined)
+          if (at) anchors[name] = at
+        }
+        const rings = [outline.path, ...(outline.holes ?? [])].map((ring) =>
+          ring.map((p) => toMm(transform, p)),
+        )
+        try {
+          const anchored = anchorOutline(outline.body, rings, anchors)
+          const tidy = (ring: typeof anchored.path) =>
+            ring.map((v) => ({ ...v, u: round(v.u, 6), v: round(v.v, 6) }))
+          outlines.push({
+            ...anchored,
+            path: tidy(anchored.path),
+            ...(anchored.holes && { holes: anchored.holes.map(tidy) }),
+          })
+        } catch (e) {
+          return fail([`Outline on "${outline.body}": ${(e as Error).message}`])
+        }
+      }
+      suspension = { ...suspension, outlines }
+    }
+
+    // 4. Provenance.
+    if (Object.keys(project.provenance).length > 0) {
+      suspension = { ...suspension, provenance: project.provenance }
+    }
+
+    // 5. The frame's chainstay and BB drop must put the rear axle where it was traced.
+    const axle = withChips(suspension, defaultChips(suspension)).points[topology.rearAxle]
+    if (axle) {
+      const expected = {
+        x: -Math.sqrt(frame.chainstayLength ** 2 - frame.bbDrop ** 2),
+        y: frame.bbDrop,
+      }
+      const off = Math.hypot(axle.x - expected.x, axle.y - expected.y)
+      if (!(off <= REFERENCE_TOLERANCE)) {
+        const derived = {
+          chainstayLength: round(Math.hypot(axle.x, axle.y), 1),
+          bbDrop: round(axle.y, 1),
+        }
+        const changes = (['chainstayLength', 'bbDrop'] as const)
+          .filter((key) => derived[key] !== frame[key])
+          .map((key) => `${key} ${frame[key]} → ${derived[key]}`)
+        warnings.push(
+          `Rear axle: traced ${Number.isFinite(off) ? `${off.toFixed(1)} mm` : 'away'} from where the ` +
+            `geometry puts it; ${changes.join(' and ')} derived from the traced axle. Type the ` +
+            `rear axle to keep the published numbers instead.`,
+        )
+        configuration = { ...configuration, frame: { ...frame, ...derived } }
+      }
+    }
+    configuration = { ...configuration, suspension }
+  }
+
+  // 6. Validate.
+  const bike = parseBikeFile({
+    $schema: SCHEMA_URL,
+    schemaVersion: SCHEMA_VERSION,
+    ...project.bike,
+    defaultConfiguration: configuration.id,
+    configurations: [configuration],
+  })
+  if (!bike.ok) return fail(bike.errors)
+
+  const solved = solve(configuration)
+  if (!solved.ok) {
+    warnings.push(`Geometry: ${solved.error.field}: ${solved.error.message}`)
+  } else if (configuration.suspension) {
+    for (const problem of checkSuspension(configuration.suspension, configuration.frame)) {
+      warnings.push(`Suspension: ${problem}`)
+    }
+  }
+  return { ok: true, bike: bike.bike, warnings, calibration, constraints: fitted.fit.constraints }
+}
+
+function stripUndefined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T
+}
+
+export type ImportBikeResult = { ok: true; project: TraceProject } | { ok: false; errors: string[] }
+
+/**
+ * Opens one configuration of a bike file (by default its default) as a
+ * project: every point typed, no photo, outlines resolved to mm.
+ */
+export function importBike(bike: BikeFile, configurationId?: string): ImportBikeResult {
+  const id = configurationId ?? bike.defaultConfiguration
+  const config = bike.configurations.find((c) => c.id === id)
+  if (!config) return { ok: false, errors: [`No configuration with id "${id}"`] }
+  const { frame, fork, wheels, published, suspension } = config
+
+  let topology: Topology | undefined
+  let outlines: TraceProject['outlines'] = []
+  if (suspension) {
+    const { bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips } = suspension
+    topology = stripUndefined({ bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips })
+    const anchored = suspension.outlines
+    if (anchored?.length) {
+      const landmarks = nominalLandmarks(config)
+      if (!landmarks) return { ok: false, errors: ['Outlines: the geometry could not be solved'] }
+      outlines = anchored.map((outline) => {
+        const [path = [], ...holes] = resolveOutline(outline, suspension.points, landmarks).map(
+          (ring) => ring.map((p) => toPx(IDENTITY, p)),
+        )
+        return holes.length > 0 ? { body: outline.body, path, holes } : { body: outline.body, path }
+      })
+    }
+  }
+
+  const project: TraceProject = {
+    $schema: TRACE_SCHEMA_URL,
+    traceVersion: TRACE_VERSION,
+    bike: {
+      brand: bike.brand,
+      model: bike.model,
+      year: bike.year,
+      size: bike.size,
+      category: bike.category,
+      source: bike.source,
+    },
+    configuration: { id: config.id, label: config.label },
+    photo: null,
+    calibration: { landmarks: {}, dimensions: {} },
+    points: {},
+    typed: { ...suspension?.points },
+    provenance: { ...suspension?.provenance },
+    constraints: [],
+    ...(topology && { topology }),
+    outlines,
+    geometry: {
+      frame,
+      fork,
+      wheels,
+      ...(published && { published }),
+      drivetrain: suspension?.drivetrain ?? DEFAULT_DRIVETRAIN,
+    },
+  }
+  const parsed = parseTraceProject(project)
+  return parsed.ok ? { ok: true, project: parsed.project } : { ok: false, errors: parsed.errors }
+}
+
+export type ImportFileResult =
+  { ok: true; kind: 'trace' | 'bike'; project: TraceProject } | { ok: false; errors: string[] }
+
+/** Opens an imported JSON value: a tracing project as is, or a bike file's default configuration. */
+export function importFile(json: unknown): ImportFileResult {
+  if (typeof json === 'object' && json !== null && 'traceVersion' in json) {
+    const parsed = parseTraceProject(json)
+    return parsed.ok ? { ok: true, kind: 'trace', project: parsed.project } : parsed
+  }
+  if (typeof json === 'object' && json !== null && 'schemaVersion' in json) {
+    const parsed = parseBikeFile(json)
+    if (!parsed.ok) return parsed
+    const opened = importBike(parsed.bike)
+    return opened.ok ? { ok: true, kind: 'bike', project: opened.project } : opened
+  }
+  return {
+    ok: false,
+    errors: ['Not a bike file (schemaVersion) or a tracing project (traceVersion)'],
+  }
+}
+
+export type ApplyTemplateResult = { ok: true; project: TraceProject } | { ok: false; error: string }
+
+/**
+ * Starts a project on a template: its topology, and its default positions
+ * for every point not already clicked or typed, placed through the project's
+ * calibration. The project's drivetrain is kept.
+ */
+export function applyTemplate(
+  project: TraceProject,
+  template: TopologyTemplate,
+): ApplyTemplateResult {
+  const missing = Object.entries(template.points).filter(
+    ([name]) => !Object.hasOwn(project.points, name) && !Object.hasOwn(project.typed, name),
+  )
+  let transform = IDENTITY
+  if (missing.length > 0) {
+    const mapped = projectTransform(project)
+    if (!mapped.ok) return { ok: false, error: `Calibrate the photo first: ${mapped.error}` }
+    transform = mapped.transform
+  }
+  return {
+    ok: true,
+    project: {
+      ...project,
+      topology: template.topology,
+      points: {
+        ...project.points,
+        ...Object.fromEntries(missing.map(([name, mm]) => [name, toPx(transform, mm)])),
+      },
+    },
+  }
+}
