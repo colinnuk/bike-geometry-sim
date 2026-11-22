@@ -1425,7 +1425,7 @@ describe('Centre of mass, anti-squat and anti-rise', () => {
       expect(within(chart).getByText(y)).toBeInTheDocument()
       expect(within(chart).getByRole('img', { name: /current travel/i })).toBeInTheDocument()
       expect(
-        within(chart).getByText(new RegExp(`CoM height ${com} mm \\(derived\\)`)),
+        within(chart).getByText(new RegExp(`CoM height ${com} mm \\(derived, approximate\\)`)),
       ).toBeVisible()
       expect(curves(name).length).toBeGreaterThan(0)
     }

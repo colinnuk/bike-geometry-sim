@@ -205,7 +205,7 @@ export default function ChartPanel({
   const note = overlays === null ? CAPPED_NOTE : undefined
   const comNote =
     pedalling &&
-    `CoM height ${mm(pedalling.com.height)} (${pedalling.com.overridden ? 'overridden' : 'derived'}), ` +
+    `CoM height ${mm(pedalling.com.height)} (${pedalling.com.overridden ? 'overridden' : 'derived, approximate'}), ` +
       'fork at sag.'
   const pedallingNote = [note, comNote].filter(Boolean).join(' ') || undefined
   const travelMarker =
