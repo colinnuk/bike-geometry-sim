@@ -66,10 +66,11 @@ export interface AppState {
   /** Per-bike session state, like `frontTravel`: rear shock stroke in mm (0 = top-out). */
   rearStroke: number
   /**
-   * Per-bike session state, like `frontTravel`: the cogs (teeth) the per-cog
-   * charts plot; null for the default. Read it through `plottedCogs`.
+   * Per-bike session state, like `frontTravel`: the cog (teeth) the chain is
+   * drawn on and the per-cog charts pick out; null for the default. Read it
+   * through `plottedCog`.
    */
-  plottedCogs: number[] | null
+  plottedCog: number | null
   /** Per-bike session state, like `frontTravel`: the CoM height (mm) override; null for derived. */
   comOverride: number | null
   /** Per-bike session state, like `frontTravel`: coil rate overrides (lb/in); null for recommended. */
@@ -103,8 +104,8 @@ export type AppAction =
   | { type: 'setChip'; chip: string; position: string }
   | { type: 'setFrontTravel'; value: number }
   | { type: 'setRearStroke'; value: number }
-  /** Per-bike session state, kept by Reset: the cogs (teeth) the per-cog charts plot. */
-  | { type: 'setPlottedCogs'; cogs: number[] }
+  /** Per-bike session state, kept by Reset: the cog (teeth) the chain is drawn on. */
+  | { type: 'setPlottedCog'; cog: number }
   /** Per-bike session state, kept by Reset: the CoM height override (mm); null for derived. */
   | { type: 'setComOverride'; value: number | null }
   | { type: 'setLinkTravel'; value: boolean }
@@ -147,7 +148,7 @@ export const initialAppState: AppState = {
   workingCopy: null,
   frontTravel: 0,
   rearStroke: 0,
-  plottedCogs: null,
+  plottedCog: null,
   comOverride: null,
   rateOverrides: NO_RATE_OVERRIDES,
   pressureOverrides: NO_PRESSURE_OVERRIDES,
@@ -247,7 +248,7 @@ function withConfiguration(
   id: string,
   travel: Travel = { front: 0, rear: 0 },
   chips: ChipSelection = {},
-  cogs: number[] | null = null,
+  cog: number | null = null,
   comOverride: number | null = null,
   rateOverrides: RateOverrides = NO_RATE_OVERRIDES,
   pressureOverrides: PressureOverrides = NO_PRESSURE_OVERRIDES,
@@ -260,7 +261,7 @@ function withConfiguration(
     workingCopy: initWorkingCopy(geometryOf(config), config.suspension ?? null, chips),
     frontTravel: clampTravel(travel.front, config.fork.travel),
     rearStroke: clampTravel(travel.rear, config.suspension?.shock.stroke),
-    plottedCogs: cogs,
+    plottedCog: cog,
     comOverride,
     rateOverrides,
     pressureOverrides,
@@ -269,19 +270,13 @@ function withConfiguration(
 
 const middleCog = (cogs: readonly number[]) => cogs[Math.floor(cogs.length / 2)]!
 
-/** The smallest, middle and largest cogs. */
-export function defaultPlottedCogs(cogs: readonly number[]): number[] {
-  return [...new Set([cogs[0]!, middleCog(cogs), cogs.at(-1)!])]
-}
-
 /**
- * The cogs the per-cog charts plot, ascending: the `chosen` ones (the state's
- * `plottedCogs`) the cassette still has, or the default when it has none of them.
+ * The cog the chain is drawn on: the `chosen` one (the state's `plottedCog`)
+ * while the cassette still has it, otherwise the middle cog; null with no cogs.
  */
-export function plottedCogs(cogs: readonly number[], chosen: readonly number[] | null): number[] {
-  if (cogs.length === 0) return []
-  const kept = cogs.filter((cog) => chosen?.includes(cog))
-  return kept.length > 0 ? kept : defaultPlottedCogs(cogs)
+export function plottedCog(cogs: readonly number[], chosen: number | null): number | null {
+  if (cogs.length === 0) return null
+  return chosen !== null && cogs.includes(chosen) ? chosen : middleCog(cogs)
 }
 
 export interface Pose {
@@ -791,7 +786,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
             state.configurationId,
             { front: state.frontTravel, rear: state.rearStroke },
             state.workingCopy?.chips,
-            state.plottedCogs,
+            state.plottedCog,
             state.comOverride,
             state.rateOverrides,
             state.pressureOverrides,
@@ -812,8 +807,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return withFrontTravel(state, action.value)
     case 'setRearStroke':
       return withRearStroke(state, action.value)
-    case 'setPlottedCogs':
-      return { ...state, plottedCogs: action.cogs }
+    case 'setPlottedCog':
+      return { ...state, plottedCog: action.cog }
     case 'setComOverride':
       return {
         ...state,

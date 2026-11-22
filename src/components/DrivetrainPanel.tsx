@@ -9,16 +9,16 @@ interface Props {
   onChainring: (teeth: number) => void
   /** Teeth as typed: any order, possibly out of range. */
   onCogs: (cogs: number[]) => void
-  /** The cogs the per-cog charts plot (teeth). */
-  plotted: readonly number[]
-  onPlotted: (cogs: number[]) => void
+  /** The cog the chain is drawn on and the per-cog charts pick out (teeth). */
+  plotted: number | null
+  onPlotted: (cog: number) => void
 }
 
 const CHAINRING: FieldConfig = { label: 'Chainring', ...CHAINRING_RANGE, step: 1, unit: 'T' }
 
 const formatCogs = (cogs: readonly number[]) => cogs.join(', ')
 
-/** Chainring and cassette (file-backed) and which cogs the charts plot (session state). */
+/** Chainring and cassette (file-backed) and the plotted cog (session state). */
 export default function DrivetrainPanel({
   drivetrain,
   onChainring,
@@ -40,13 +40,6 @@ export default function DrivetrainPanel({
     if (cogs.length > 0) onCogs(cogs)
     setDraft(null)
   }
-
-  const toggle = (cog: number) =>
-    onPlotted(
-      plotted.includes(cog)
-        ? plotted.filter((c) => c !== cog)
-        : [...plotted, cog].sort((a, b) => a - b),
-    )
 
   return (
     <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3">
@@ -72,23 +65,19 @@ export default function DrivetrainPanel({
         />
       </div>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-slate-700">Plotted cogs</legend>
+        <legend className="mb-1 text-sm text-slate-700">Plotted cog</legend>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-700 tabular-nums">
-          {drivetrain.cogs.map((cog) => {
-            const checked = plotted.includes(cog)
-            return (
-              <label key={cog} className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  // At least one cog stays plotted.
-                  disabled={checked && plotted.length === 1}
-                  onChange={() => toggle(cog)}
-                />
-                {cog}T
-              </label>
-            )
-          })}
+          {drivetrain.cogs.map((cog) => (
+            <label key={cog} className="flex items-center gap-1">
+              <input
+                type="radio"
+                name={`${id}-plotted-cog`}
+                checked={cog === plotted}
+                onChange={() => onPlotted(cog)}
+              />
+              {cog}T
+            </label>
+          ))}
         </div>
       </fieldset>
     </section>

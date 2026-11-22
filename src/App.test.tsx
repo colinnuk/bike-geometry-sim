@@ -1248,10 +1248,10 @@ describe('Drivetrain', () => {
   }
 
   function plotted() {
-    return within(screen.getByRole('group', { name: 'Plotted cogs' }))
-      .getAllByRole('checkbox')
-      .filter((box) => (box as HTMLInputElement).checked)
-      .map((box) => box.getAttribute('aria-label') ?? box.parentElement?.textContent)
+    return within(screen.getByRole('group', { name: 'Plotted cog' }))
+      .getAllByRole('radio')
+      .filter((radio) => (radio as HTMLInputElement).checked)
+      .map((radio) => radio.parentElement?.textContent)
   }
 
   function legendItems(chart: string) {
@@ -1260,20 +1260,33 @@ describe('Drivetrain', () => {
       .map((item) => item.textContent)
   }
 
+  /** Each curve's id and whether it's drawn bold, in drawing order. */
+  function curves(chart: string) {
+    return [...screen.getByRole('figure', { name: chart }).querySelectorAll('[data-series]')].map(
+      (g) => [g.getAttribute('data-series'), g.getAttribute('stroke-opacity') === '1'],
+    )
+  }
+
   function cogsField() {
     return screen.getByRole('textbox', { name: 'Cogs' }) as HTMLInputElement
   }
 
-  it('shows the chainring and cogs, plotting the smallest, middle and largest cogs', async () => {
+  const CASSETTE = [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52]
+
+  /** The per-cog legend for the trail cassette, marking the `plotted` cog. */
+  const cassetteLegend = (plotted: number) =>
+    CASSETTE.map((cog) => (cog === plotted ? `${cog}T (plotted)` : `${cog}T`))
+
+  it('shows the chainring and cogs, plotting the middle cog', async () => {
     await renderApp()
 
     expect(drivetrainPanel()).toBeInTheDocument()
     expect(inputValue('Chainring')).toBe(32)
     expect(cogsField().value).toBe('10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52')
-    expect(plotted()).toEqual(['10T', '24T', '52T'])
+    expect(plotted()).toEqual(['24T'])
   })
 
-  it('shows chain growth and pedal kickback charts with one curve per plotted cog', async () => {
+  it('shows chain growth and pedal kickback per cog, highlighting the plotted one', async () => {
     const user = userEvent.setup()
     await renderApp()
 
@@ -1284,26 +1297,17 @@ describe('Drivetrain', () => {
       const figure = screen.getByRole('figure', { name })
       expect(within(figure).getByText('Rear wheel travel (mm)')).toBeInTheDocument()
       expect(within(figure).getByText(y)).toBeInTheDocument()
-      expect(figure.querySelectorAll('[data-series]')).toHaveLength(3)
-      expect(legendItems(name)).toEqual(['10T', '24T', '52T'])
+      expect(legendItems(name)).toEqual(cassetteLegend(24))
+      // Only the plotted cog is bold, drawn last so it sits on top.
+      const drawn = curves(name)
+      expect(drawn).toHaveLength(CASSETTE.length)
+      expect(drawn.filter(([, bold]) => bold)).toEqual([[drawn.at(-1)![0], true]])
+      expect(drawn.at(-1)![0]).toMatch(/-24$/)
     }
 
-    await user.click(screen.getByRole('checkbox', { name: '12T' }))
-    expect(legendItems('Chain growth')).toEqual(['10T', '12T', '24T', '52T'])
-    await user.click(screen.getByRole('checkbox', { name: '52T' }))
-    expect(legendItems('Pedal kickback')).toEqual(['10T', '12T', '24T'])
-  })
-
-  it('with exactly one plotted cog, the per-cog charts overlay the chip combinations', async () => {
-    const user = userEvent.setup()
-    await renderApp()
-
-    await user.click(screen.getByRole('checkbox', { name: '10T' }))
-    await user.click(screen.getByRole('checkbox', { name: '52T' }))
-
-    expect(legendItems('Chain growth')).toEqual(['Shock mount: High (active)', 'Shock mount: Low'])
-    // The last plotted cog can't be unticked.
-    expect(screen.getByRole('checkbox', { name: '24T' })).toBeDisabled()
+    await user.click(screen.getByRole('radio', { name: '33T' }))
+    expect(legendItems('Chain growth')).toEqual(cassetteLegend(33))
+    expect(curves('Pedal kickback').at(-1)).toEqual(['kickback-33', true])
   })
 
   it('changing the chainring changes the curves, marks the bike Modified, and Reset restores it', async () => {
@@ -1327,7 +1331,7 @@ describe('Drivetrain', () => {
     expect(screen.getByRole('figure', { name: 'Pedal kickback' }).innerHTML).toBe(kickback)
   })
 
-  it('editing the cogs marks the bike Modified, and the plotted cogs follow', async () => {
+  it('editing the cogs marks the bike Modified, and the plotted cog follows', async () => {
     const user = userEvent.setup()
     await renderApp()
 
@@ -1336,12 +1340,12 @@ describe('Drivetrain', () => {
 
     expect(cogsField().value).toBe('11, 13, 50')
     expect(screen.getByText('Modified')).toBeInTheDocument()
-    expect(plotted()).toEqual(['11T', '13T', '50T'])
-    expect(legendItems('Chain growth')).toEqual(['11T', '13T', '50T'])
+    expect(plotted()).toEqual(['13T'])
+    expect(legendItems('Chain growth')).toEqual(['11T', '13T (plotted)', '50T'])
 
     await user.click(screen.getByRole('button', { name: /reset to selected/i }))
     expect(cogsField().value).toBe('10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52')
-    expect(plotted()).toEqual(['10T', '24T', '52T'])
+    expect(plotted()).toEqual(['24T'])
   })
 
   it('ignores a cog list with nothing valid in it', async () => {
@@ -1355,24 +1359,24 @@ describe('Drivetrain', () => {
     expect(screen.queryByText('Modified')).not.toBeInTheDocument()
   })
 
-  it('plotted cogs are session state: not Modified, kept by Reset, back to default on load', async () => {
+  it('the plotted cog is session state: not Modified, kept by Reset, back to default on load', async () => {
     const user = userEvent.setup()
     await renderApp()
 
-    await user.click(screen.getByRole('checkbox', { name: '12T' }))
+    await user.click(screen.getByRole('radio', { name: '12T' }))
     expect(screen.queryByText('Modified')).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('slider', { name: 'Chainring' }), {
       target: { value: '34' },
     })
     await user.click(screen.getByRole('button', { name: /reset to selected/i }))
-    expect(plotted()).toEqual(['10T', '12T', '24T', '52T'])
+    expect(plotted()).toEqual(['12T'])
 
     await user.selectOptions(picker('Model'), 'Hardtail')
     await waitForInput('Reach', 460)
     expect(drivetrainPanel()).not.toBeInTheDocument()
     await user.selectOptions(picker('Model'), 'Trail')
     await waitForInput('Reach', 470)
-    expect(plotted()).toEqual(['10T', '24T', '52T'])
+    expect(plotted()).toEqual(['24T'])
   })
 })
 
@@ -1412,7 +1416,7 @@ describe('Centre of mass, anti-squat and anti-rise', () => {
     expect(screen.getByRole('button', { name: 'Reset to derived' })).toBeDisabled()
   })
 
-  it('shows anti-squat per plotted cog and anti-rise, with markers and the CoM in use', async () => {
+  it('shows anti-squat per cog and anti-rise, with markers and the CoM in use', async () => {
     await renderApp()
     const com = inputValue('CoM height')
 
@@ -1433,7 +1437,20 @@ describe('Centre of mass, anti-squat and anti-rise', () => {
       within(screen.getByRole('list', { name: 'Anti-squat legend' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent),
-    ).toEqual(['10T', '24T', '52T'])
+    ).toEqual([
+      '10T',
+      '12T',
+      '14T',
+      '16T',
+      '18T',
+      '21T',
+      '24T (plotted)',
+      '28T',
+      '33T',
+      '39T',
+      '45T',
+      '52T',
+    ])
     // Anti-rise has one curve per chip combination.
     expect(figure('Anti-rise').querySelectorAll('[data-series]')).toHaveLength(2)
   })

@@ -5,7 +5,7 @@ import {
   isModified,
   livePose,
   pedalling,
-  plottedCogs,
+  plottedCog,
   rearTravel,
   sagPoint,
   springSetup,
@@ -31,6 +31,8 @@ import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
+
+const NO_COGS: readonly number[] = []
 
 export default function App() {
   const { state, dispatch, select } = useAppState()
@@ -64,12 +66,9 @@ export default function App() {
   }
   const suspension = workingCopy?.suspension ?? null
   const drivetrain = suspension?.drivetrain
-  const cogs = useMemo(
-    () => plottedCogs(drivetrain?.cogs ?? [], state.plottedCogs),
-    [drivetrain, state.plottedCogs],
-  )
-  // The canvas draws the chain on the middle plotted cog.
-  const chainCog = cogs[Math.floor((cogs.length - 1) / 2)]
+  const cogs = drivetrain?.cogs ?? NO_COGS
+  // The canvas draws the chain on the plotted cog; the charts pick it out.
+  const chainCog = plottedCog(cogs, state.plottedCog) ?? undefined
   // Each slider move solves only this pose; the sweep lives in the working copy.
   const pose = useMemo(
     () =>
@@ -225,8 +224,8 @@ export default function App() {
                 drivetrain={drivetrain}
                 onChainring={(teeth) => edit({ type: 'setChainring', teeth })}
                 onCogs={(cogs) => edit({ type: 'setCogs', cogs })}
-                plotted={cogs}
-                onPlotted={(cogs) => dispatch({ type: 'setPlottedCogs', cogs })}
+                plotted={chainCog ?? null}
+                onPlotted={(cog) => dispatch({ type: 'setPlottedCog', cog })}
               />
             )}
             {pedallingSetup && (
@@ -306,6 +305,7 @@ export default function App() {
                 sweep={workingCopy.sweep}
                 linkage={workingCopy.linkage}
                 cogs={cogs}
+                plottedCog={chainCog ?? null}
                 pedalling={pedallingSetup}
                 overlays={overlays}
                 rearStroke={rearStroke}

@@ -27,8 +27,10 @@ interface Props {
   rearWheelTravel: number | null
   /** The active linkage, for its drivetrain and idler. */
   linkage: Suspension
-  /** The cogs (teeth) the per-cog charts plot, ascending. */
+  /** The cassette (teeth), ascending: the per-cog charts draw one curve per cog. */
   cogs: readonly number[]
+  /** The cog (teeth) the chain is drawn on: bold on the per-cog charts, the rest faint. */
+  plottedCog: number | null
   /** The CoM height and the sag stance for anti-squat and anti-rise; null draws gaps. */
   pedalling: Pedalling | null
   /** The shock's spring, for the rear wheel force chart; null hides it. */
@@ -43,7 +45,7 @@ const CAPPED_NOTE =
   `Showing the current chip combination only: this bike has more than ${CHIP_CAP} ` +
   'chip combinations to overlay.'
 
-/** Tells the per-cog curves apart; cycles when more cogs are plotted. */
+/** Tells the per-cog curves apart; cycles on a long cassette. */
 const COG_COLOURS = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04']
 
 /** One series per chip combination (faint, the active one bold), or just the active sweep. */
@@ -71,25 +73,22 @@ const samplePoints =
     sweep.samples.map(point)
 
 /**
- * A per-cog chart's series: the chip overlay when exactly one cog is plotted,
- * otherwise one curve per cog for the active combination.
+ * A per-cog chart's series: one curve per cog for the active combination,
+ * the plotted cog bold and the rest faint.
  */
 function cogSeriesOf(
   id: string,
   sweep: Sweep,
-  overlays: readonly ChipOverlay[] | null,
   cogs: readonly number[],
+  plottedCog: number | null,
   points: (sweep: Sweep, cog: number) => ChartPoint[],
 ): ChartSeries[] {
-  if (cogs.length === 1) {
-    const [cog] = cogs as [number]
-    return seriesOf(id, `${cog}T`, sweep, overlays, (swept) => points(swept, cog))
-  }
   return cogs.map((cog, i) => ({
     id: `${id}-${cog}`,
-    label: `${cog}T`,
+    label: cog === plottedCog ? `${cog}T (plotted)` : `${cog}T`,
     points: points(sweep, cog),
     colour: COG_COLOURS[i % COG_COLOURS.length],
+    emphasis: cog === plottedCog || plottedCog === null ? 'bold' : 'faint',
   }))
 }
 
@@ -101,6 +100,7 @@ export default function ChartPanel({
   rearWheelTravel,
   linkage,
   cogs,
+  plottedCog,
   pedalling,
   spring,
   sag,
@@ -140,19 +140,19 @@ export default function ChartPanel({
       cogSeriesOf(
         'growth',
         sweep,
-        overlays,
         cogs,
+        plottedCog,
         points((g) => g.growth),
       ),
       cogSeriesOf(
         'kickback',
         sweep,
-        overlays,
         cogs,
+        plottedCog,
         points((g) => g.kickback),
       ),
     ]
-  }, [sweep, overlays, linkage, cogs])
+  }, [sweep, linkage, cogs, plottedCog])
   const [antiSquatSeries, antiRiseSeries] = useMemo((): [ChartSeries[], ChartSeries[]] => {
     // Each sample's stance (fork at sag) is solved once and shared by both charts.
     const stances = new Map<Sweep, (GroundStance | null)[]>()
@@ -171,7 +171,7 @@ export default function ChartPanel({
       value: (stance: GroundStance) => number | null,
     ) => (stance ? value(stance) : null)
     return [
-      cogSeriesOf('anti-squat', sweep, overlays, cogs, (swept, cog) =>
+      cogSeriesOf('anti-squat', sweep, cogs, plottedCog, (swept, cog) =>
         swept.samples.map((s, i) => ({
           x: s.wheelTravel,
           y: valueOf(stancesOf(swept)[i]!, (st) => antiSquat(linkage, s, cog, st, com)),
@@ -184,7 +184,7 @@ export default function ChartPanel({
         })),
       ),
     ]
-  }, [sweep, overlays, linkage, cogs, pedalling])
+  }, [sweep, overlays, linkage, cogs, plottedCog, pedalling])
   const springForce = spring?.force ?? null
   const force = useMemo(
     () =>
