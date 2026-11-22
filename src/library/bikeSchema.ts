@@ -8,7 +8,7 @@
  */
 import { z } from 'zod'
 import type { Geometry, Rim } from '../geometry/solve'
-import { airTravelLimit, type SpringSpec } from '../suspension/springs'
+import type { SpringSpec } from '../suspension/springs'
 
 export const SCHEMA_VERSION = 1
 export const SCHEMA_URL = '/schema/bike.schema.json'
@@ -76,7 +76,9 @@ export const springSchema = z
 
 /**
  * Flags an air chamber that the full `travel` (mm) would squeeze to nothing
- * with every spacer fitted.
+ * with every spacer fitted: `airTravelLimit` in springs.ts, repeated here
+ * because the schema scripts run this file in plain Node, which can't
+ * resolve its extensionless value imports.
  */
 function checkAirChamber(
   spring: SpringSpec | undefined,
@@ -85,7 +87,10 @@ function checkAirChamber(
   ctx: z.RefinementCtx,
 ) {
   if (spring?.type !== 'air' || travel === undefined) return
-  if (travel >= airTravelLimit(spring)) {
+  const area = Math.PI * (spring.pistonDiameter / 2) ** 2
+  const left =
+    area * (spring.positiveLength - travel) - spring.maxSpacers * spring.spacerVolume * 1000
+  if (left <= 0) {
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'positiveLength'],
