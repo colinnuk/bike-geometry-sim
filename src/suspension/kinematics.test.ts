@@ -1,7 +1,9 @@
 import type { Suspension } from '../library/bikeSchema'
 import {
   chipCombinationLabel,
+  chipCombinationCount,
   chipCombinations,
+  chipMovedPoints,
   defaultChips,
   poseAtStroke,
   resolveChips,
@@ -293,6 +295,16 @@ describe('chips', () => {
       mount: 'stock',
       axle: 'long',
     })
+  })
+
+  it('counts combinations as the product of position counts', () => {
+    expect(chipCombinationCount(chipped())).toBe(4)
+    expect(chipCombinationCount(singlePivot())).toBe(1)
+  })
+
+  it('lists the points any chip moves', () => {
+    expect(chipMovedPoints(chipped())).toEqual(['axle', 'frameEye'])
+    expect(chipMovedPoints(singlePivot())).toEqual([])
   })
 
   it('names a combination by its chip positions', () => {

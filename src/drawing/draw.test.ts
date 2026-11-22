@@ -1,6 +1,9 @@
-import { GENERIC_TRAIL } from '../test/genericTrail'
+import { GENERIC_TRAIL, GENERIC_TRAIL_SUSPENSION } from '../test/genericTrail'
+import { livePose } from '../app/appState'
+import { initWorkingCopy } from '../editing/workingCopy'
 import { solve, type BikePoints, type Point } from '../geometry/solve'
-import { draw, type LinkageDrawing } from './draw'
+import type { Suspension } from '../library/bikeSchema'
+import { CHIP_PIVOT_COLOUR, draw, type LinkageDrawing } from './draw'
 import { bikeBounds, fitViewport, toScreen } from './viewport'
 import { recordingContext } from '../test/recordingContext'
 
@@ -96,12 +99,19 @@ describe('draw: suspension bike', () => {
         [main, frameEye],
         [main, points.rearAxle, eye],
       ],
-      pivots: [main, eye, frameEye],
+      pivots: [main, eye],
+      chipPivots: [frameEye],
       shock: [frameEye, eye],
       axlePath: [
         points.rearAxle,
         { x: points.rearAxle.x + 5, y: points.rearAxle.y + 60 },
         { x: points.rearAxle.x + 8, y: points.rearAxle.y + 120 },
+      ],
+      ghostAxlePaths: [
+        [
+          { x: points.rearAxle.x - 10, y: points.rearAxle.y },
+          { x: points.rearAxle.x - 6, y: points.rearAxle.y + 125 },
+        ],
       ],
     }
     const viewport = fitViewport(
@@ -135,20 +145,74 @@ describe('draw: suspension bike', () => {
     expect(ctx.hasStrokedSegment(s(b!), s(c!))).toBe(true)
   })
 
-  it('draws a filled circle at each pivot', () => {
+  /** Index of the first arc centred on `at`, or -1. */
+  function arcAt(ctx: ReturnType<typeof recordingContext>, at: Point) {
+    return ctx.calls.findIndex(
+      (c) =>
+        c.name === 'arc' &&
+        Math.abs((c.args[0] as number) - at.x) < 1e-6 &&
+        Math.abs((c.args[1] as number) - at.y) < 1e-6,
+    )
+  }
+
+  /** The value `property` was last set to before call `index`. */
+  function styleAt(ctx: ReturnType<typeof recordingContext>, index: number, property: string) {
+    const sets = ctx.calls.slice(0, index).filter((c) => c.name === `set ${property}`)
+    return sets.at(-1)?.args[0]
+  }
+
+  it('draws a filled circle at each pivot, chip-moved ones included', () => {
     const { linkage, ctx, s } = setupLinkage()
 
-    for (const pivot of linkage.pivots) {
-      const at = s(pivot)
-      const circle = ctx.calls.findIndex(
-        (c) =>
-          c.name === 'arc' &&
-          Math.abs((c.args[0] as number) - at.x) < 1e-6 &&
-          Math.abs((c.args[1] as number) - at.y) < 1e-6,
-      )
+    for (const pivot of [...linkage.pivots, ...linkage.chipPivots]) {
+      const circle = arcAt(ctx, s(pivot))
       expect(circle).toBeGreaterThan(-1)
       expect(ctx.calls.slice(circle).some((c) => c.name === 'fill')).toBe(true)
     }
+  })
+
+  it('fills chip-moved pivots in the highlight colour', () => {
+    const { linkage, ctx, s } = setupLinkage()
+
+    const chip = arcAt(ctx, s(linkage.chipPivots[0]!))
+    expect(styleAt(ctx, chip, 'fillStyle')).toBe(CHIP_PIVOT_COLOUR)
+    const plain = arcAt(ctx, s(linkage.pivots[0]!))
+    expect(styleAt(ctx, plain, 'fillStyle')).not.toBe(CHIP_PIVOT_COLOUR)
+  })
+
+  it('strokes the other combinations’ axle paths ghosted: fainter and thinner', () => {
+    const { linkage, ctx, s } = setupLinkage()
+    const [a, b] = linkage.ghostAxlePaths[0]!
+
+    expect(ctx.hasStrokedSegment(s(a!), s(b!))).toBe(true)
+    const ghost = ctx.calls.findIndex((c) => c.name === 'moveTo' && c.args[0] === s(a!).x)
+    const active = ctx.calls.findIndex(
+      (c) => c.name === 'moveTo' && c.args[0] === s(linkage.axlePath[0]!).x,
+    )
+    expect(Number(styleAt(ctx, ghost, 'globalAlpha'))).toBeLessThan(1)
+    expect(Number(styleAt(ctx, ghost, 'lineWidth'))).toBeLessThan(
+      Number(styleAt(ctx, active, 'lineWidth')),
+    )
+    expect(styleAt(ctx, active, 'globalAlpha')).toBe(1)
+  })
+
+  it('draws no ghosts and no highlight when there are none', () => {
+    const points = trailPoints()
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      {
+        padding: 40,
+      },
+    )
+    const ctx = recordingContext()
+    const { linkage } = setupLinkage()
+    draw(ctx.context, points, viewport, { ...linkage, ghostAxlePaths: [], chipPivots: [] })
+
+    expect(ctx.calls.some((c) => c.name === 'set globalAlpha' && Number(c.args[0]) < 1)).toBe(false)
+    expect(
+      ctx.calls.some((c) => c.name === 'set fillStyle' && c.args[0] === CHIP_PIVOT_COLOUR),
+    ).toBe(false)
   })
 
   it('does not draw the fixed chainstay and seatstay', () => {
@@ -158,5 +222,73 @@ describe('draw: suspension bike', () => {
     expect(ctx.hasStrokedSegment(s(p.rearAxle), s(p.seatTubeTop))).toBe(false)
     // The front triangle stays.
     expect(ctx.hasStrokedSegment(s(p.bb), s(p.seatTubeTop))).toBe(true)
+  })
+})
+
+describe('draw: chip overlays on the live pose', () => {
+  const geometry = { ...GENERIC_TRAIL, fork: { ...GENERIC_TRAIL.fork, travel: 150 } }
+
+  function linkageFor(suspension: Suspension) {
+    const pose = livePose(initWorkingCopy(geometry, suspension), { front: 0, rear: 0 })
+    if (!pose?.linkage) throw new Error('no linkage')
+    return pose.linkage
+  }
+
+  /** The trail bike with four more two-position chips that move nothing: 32 combinations. */
+  function overCap(): Suspension {
+    const extra = ['a', 'b', 'c', 'd'].map((id) => ({
+      id,
+      label: id,
+      default: 'one',
+      positions: [
+        { id: 'one', label: 'One', points: {} },
+        { id: 'two', label: 'Two', points: {} },
+      ],
+    }))
+    return {
+      ...GENERIC_TRAIL_SUSPENSION,
+      chips: [...GENERIC_TRAIL_SUSPENSION.chips!, ...extra],
+    }
+  }
+
+  it('ghosts the other combination’s axle path, and draws it', () => {
+    const linkage = linkageFor(GENERIC_TRAIL_SUSPENSION)
+    expect(linkage.ghostAxlePaths).toHaveLength(1)
+    // The low mount re-assembles the linkage, so its top-out axle sits elsewhere.
+    const ghost = linkage.ghostAxlePaths[0]![0]!
+    const active = linkage.axlePath[0]!
+    expect(Math.hypot(ghost.x - active.x, ghost.y - active.y)).toBeGreaterThan(1)
+
+    const points = trailPoints()
+    const viewport = fitViewport(
+      bikeBounds(points),
+      { width: 1000, height: 600, dpr: 1 },
+      {
+        padding: 40,
+      },
+    )
+    const ctx = recordingContext()
+    draw(ctx.context, points, viewport, linkage)
+    const [a, b] = linkage.ghostAxlePaths[0]!
+    expect(ctx.hasStrokedSegment(toScreen(viewport, a!), toScreen(viewport, b!))).toBe(true)
+  })
+
+  it('ghosts nothing above the chip cap, but still highlights chip-moved pivots', () => {
+    const linkage = linkageFor(overCap())
+    expect(linkage.ghostAxlePaths).toEqual([])
+    expect(linkage.chipPivots).toHaveLength(1)
+  })
+
+  it('highlights only the pivots a chip moves: the trail bike’s shock frame eye', () => {
+    const linkage = linkageFor(GENERIC_TRAIL_SUSPENSION)
+    // The shock's body eye is the frame mount the chip moves.
+    expect(linkage.chipPivots).toEqual([linkage.shock[0]])
+    expect(linkage.pivots).not.toContainEqual(linkage.shock[0])
+  })
+
+  it('a linkage without chips ghosts and highlights nothing', () => {
+    const linkage = linkageFor({ ...GENERIC_TRAIL_SUSPENSION, chips: undefined })
+    expect(linkage.ghostAxlePaths).toEqual([])
+    expect(linkage.chipPivots).toEqual([])
   })
 })

@@ -108,7 +108,7 @@ describe('envelopeBounds: full suspension', () => {
   }
 
   it('contains the stance at top-out, full compression and each end on its own', () => {
-    const envelope = envelopeBounds(travelEnvelope(workingCopy))!
+    const envelope = envelopeBounds(travelEnvelope(workingCopy).poses)!
 
     for (const [front, rear] of [
       [0, 0],
@@ -121,12 +121,38 @@ describe('envelopeBounds: full suspension', () => {
     }
   })
 
+  it('contains every chip combination’s axle path at each envelope pose', () => {
+    const { poses, traces } = travelEnvelope(workingCopy)
+    const envelope = envelopeBounds(poses, traces)!
+
+    for (const [front, rear] of [
+      [0, 0],
+      [150, stroke],
+    ] as const) {
+      const linkage = livePose(workingCopy, { front, rear })!.linkage!
+      expect(linkage.ghostAxlePaths).toHaveLength(1)
+      for (const p of [...linkage.axlePath, ...linkage.ghostAxlePaths.flat()]) {
+        expect(p.x).toBeGreaterThanOrEqual(envelope.minX)
+        expect(p.x).toBeLessThanOrEqual(envelope.maxX)
+        expect(p.y).toBeGreaterThanOrEqual(envelope.minY)
+        expect(p.y).toBeLessThanOrEqual(envelope.maxY)
+      }
+    }
+  })
+
+  it('grows to take in a trace beyond the bike', () => {
+    const points = poseAt(0, 0)
+    const far = { x: bikeBounds(points).minX - 100, y: 50 }
+
+    expect(envelopeBounds([points], [[far]])!.minX).toBe(far.x)
+  })
+
   it('keeps the scale while the rear moves through its travel', () => {
     const canvas = { width: 1000, height: 600, dpr: 1 }
     const opts = { padding: 40 }
     const first = updateViewport(
       null,
-      envelopeBounds(travelEnvelope(workingCopy))!,
+      envelopeBounds(travelEnvelope(workingCopy).poses)!,
       canvas,
       'trail',
       opts,
@@ -135,7 +161,7 @@ describe('envelopeBounds: full suspension', () => {
     // The envelope doesn't depend on the slider, so every position fits at the same scale.
     const after = updateViewport(
       first,
-      envelopeBounds(travelEnvelope(workingCopy))!,
+      envelopeBounds(travelEnvelope(workingCopy).poses)!,
       canvas,
       'trail',
       opts,

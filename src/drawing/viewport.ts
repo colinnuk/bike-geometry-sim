@@ -76,10 +76,16 @@ export function bikeBounds(points: BikePoints): Bounds {
   }
 }
 
-/** The union of several poses' bounds (e.g. top-out and fully compressed); null with none. */
-export function envelopeBounds(poses: BikePoints[]): Bounds | null {
-  const all = poses.map(bikeBounds)
-  if (all.length === 0) return null
+/**
+ * The union of several poses' bounds (e.g. top-out and fully compressed) and
+ * any traces drawn with them (e.g. axle paths); null with no poses.
+ */
+export function envelopeBounds(poses: BikePoints[], traces: Point[][] = []): Bounds | null {
+  if (poses.length === 0) return null
+  const all = [
+    ...poses.map(bikeBounds),
+    ...traces.flat().map((p) => ({ minX: p.x, maxX: p.x, minY: p.y, maxY: p.y })),
+  ]
   return {
     minX: Math.min(...all.map((b) => b.minX)),
     maxX: Math.max(...all.map((b) => b.maxX)),

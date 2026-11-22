@@ -18,15 +18,25 @@ const COLOURS = {
   pivotCentre: '#ffffff',
 }
 
+/** Fill for the pivots a flip chip moves. */
+export const CHIP_PIVOT_COLOUR = '#db2777'
+/** Opacity of the other chip combinations' axle paths. */
+const GHOST_ALPHA = 0.35
+
 /** A full-suspension rear end, in the ground-stance frame (mm, y up). */
 export interface LinkageDrawing {
   /** Each body's points in order; 3+ points close into a plate. */
   bodies: Point[][]
+  /** Pivots no chip moves. */
   pivots: Point[]
+  /** Pivots some chip moves, drawn in the highlight colour. */
+  chipPivots: Point[]
   /** Body eye, shaft eye. */
   shock: [Point, Point]
   /** The rear axle over the full stroke. */
   axlePath: Point[]
+  /** The other chip combinations' axle paths, drawn ghosted. */
+  ghostAxlePaths: Point[][]
 }
 
 export function draw(
@@ -105,9 +115,17 @@ function drawLinkage(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, vie
     if (closed) ctx.lineTo(first.x, first.y)
   }
 
-  // Axle path, under everything else.
-  ctx.beginPath()
+  // Axle paths, under everything else: the other chip combinations ghosted.
   ctx.strokeStyle = COLOURS.axlePath
+  if (linkage.ghostAxlePaths.length > 0) {
+    ctx.beginPath()
+    ctx.globalAlpha = GHOST_ALPHA
+    ctx.lineWidth = 1
+    for (const path of linkage.ghostAxlePaths) polyline(path, false)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+  }
+  ctx.beginPath()
   ctx.lineWidth = 1.5
   polyline(linkage.axlePath, false)
   ctx.stroke()
@@ -125,16 +143,18 @@ function drawLinkage(ctx: CanvasRenderingContext2D, linkage: LinkageDrawing, vie
   ctx.stroke()
 
   // Pivots: filled, so they never count as stroked tyre outlines.
-  for (const [colour, radius] of [
-    [COLOURS.pivot, Math.max(3, 9 * scale)],
-    [COLOURS.pivotCentre, Math.max(1.5, 4 * scale)],
-  ] as const) {
+  const circles = (pivots: Point[], colour: string, radius: number) => {
     ctx.fillStyle = colour
-    for (const pivot of linkage.pivots) {
+    for (const pivot of pivots) {
       const c = s(pivot)
       ctx.beginPath()
       ctx.arc(c.x, c.y, radius, 0, Math.PI * 2)
       ctx.fill()
     }
   }
+  const outer = Math.max(3, 9 * scale)
+  const centre = Math.max(1.5, 4 * scale)
+  circles(linkage.pivots, COLOURS.pivot, outer)
+  if (linkage.chipPivots.length > 0) circles(linkage.chipPivots, CHIP_PIVOT_COLOUR, outer)
+  circles([...linkage.pivots, ...linkage.chipPivots], COLOURS.pivotCentre, centre)
 }

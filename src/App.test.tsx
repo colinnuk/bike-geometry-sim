@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import type { BikeFile } from './library/bikeSchema'
 import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
 
@@ -869,6 +870,98 @@ describe('Flip chips', () => {
   })
 })
 
+describe('Chip overlays', () => {
+  function legendItems(chart: string) {
+    return within(screen.getByRole('list', { name: `${chart} legend` }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  }
+
+  it('every chart’s legend lists each chip combination, marking the active one', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    for (const chart of ['Leverage ratio', 'Rear wheel travel vs shock stroke']) {
+      expect(legendItems(chart)).toEqual(['Shock mount: High (active)', 'Shock mount: Low'])
+    }
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'Low')
+
+    expect(legendItems('Leverage ratio')).toEqual([
+      'Shock mount: High',
+      'Shock mount: Low (active)',
+    ])
+  })
+
+  it('draws the other combinations faint and the active one bold', async () => {
+    await renderApp()
+
+    const figure = screen.getByRole('figure', { name: 'Leverage ratio' })
+    const opacities = [...figure.querySelectorAll('[data-series]')].map((g) =>
+      g.getAttribute('stroke-opacity'),
+    )
+    expect(opacities.sort()).toEqual(['0.35', '1'])
+  })
+
+  it('above 16 combinations, shows only the current combination, with a note', async () => {
+    // Five two-position chips: 32 combinations.
+    const extra = ['a', 'b', 'c', 'd'].map((id) => ({
+      id,
+      label: `Chip ${id}`,
+      default: 'one',
+      positions: [
+        { id: 'one', label: 'One', points: {} },
+        { id: 'two', label: 'Two', points: {} },
+      ],
+    }))
+    const trail = LIBRARY['generic/trail/M.json'] as BikeFile
+    const [standard] = trail.configurations
+    stubLibrary({
+      ...LIBRARY,
+      'generic/trail/M.json': {
+        ...trail,
+        configurations: [
+          {
+            ...standard,
+            suspension: {
+              ...standard!.suspension!,
+              chips: [...standard!.suspension!.chips!, ...extra],
+            },
+          },
+        ],
+      },
+    })
+    await renderApp()
+
+    for (const name of ['Leverage ratio', 'Rear wheel travel vs shock stroke']) {
+      const figure = screen.getByRole('figure', { name })
+      expect(within(figure).getByText(/current chip combination only/i)).toBeInTheDocument()
+      expect(figure.querySelectorAll('[data-series]')).toHaveLength(1)
+      expect(within(figure).queryByRole('list')).not.toBeInTheDocument()
+    }
+  })
+
+  it('a bike without chips shows a single curve and no legend', async () => {
+    const trail = LIBRARY['generic/trail/M.json'] as BikeFile
+    const [standard] = trail.configurations
+    stubLibrary({
+      ...LIBRARY,
+      'generic/trail/M.json': {
+        ...trail,
+        configurations: [
+          { ...standard, suspension: { ...standard!.suspension!, chips: undefined } },
+        ],
+      },
+    })
+    await renderApp()
+
+    const figure = screen.getByRole('figure', { name: 'Leverage ratio' })
+    expect(figure.querySelectorAll('[data-series]')).toHaveLength(1)
+    expect(within(figure).queryByRole('list')).not.toBeInTheDocument()
+    expect(within(figure).queryByText(/current chip combination only/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('Load errors', () => {
   it('shows a validation error and keeps the last bike when a file is invalid', async () => {
     stubLibrary({
@@ -1003,6 +1096,20 @@ describe('Drawing', () => {
     }
 
     expect(ctx.strokedArcs().length).toBeGreaterThan(draws)
+    expect(drawnTyreRadius()).toBe(initial)
+  })
+
+  it('keeps the scale when a chip is flipped', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    act(() => resize(800, 500))
+    const initial = drawnTyreRadius()
+    const draws = ctx.strokedArcs().length
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'Low')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'High')
+
+    await vi.waitFor(() => expect(ctx.strokedArcs().length).toBeGreaterThan(draws))
     expect(drawnTyreRadius()).toBe(initial)
   })
 

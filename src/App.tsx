@@ -19,7 +19,7 @@ import LibraryPicker from './components/LibraryPicker'
 import SagPanel from './components/SagPanel'
 import TravelControls from './components/TravelControls'
 import { envelopeBounds } from './drawing/viewport'
-import type { WorkingCopyAction } from './editing/workingCopy'
+import { chipOverlays, type WorkingCopyAction } from './editing/workingCopy'
 
 export default function App() {
   const { state, dispatch, select } = useAppState()
@@ -56,11 +56,13 @@ export default function App() {
     () => (workingCopy ? livePose(workingCopy, { front: frontTravel, rear: rearStroke }) : null),
     [workingCopy, frontTravel, rearStroke],
   )
+  const overlays = useMemo(() => (workingCopy ? chipOverlays(workingCopy) : []), [workingCopy])
   // Fits every reachable pose, so moving a travel slider never refits.
-  const bounds = useMemo(
-    () => (workingCopy ? envelopeBounds(travelEnvelope(workingCopy)) : null),
-    [workingCopy],
-  )
+  const bounds = useMemo(() => {
+    if (!workingCopy) return null
+    const { poses, traces } = travelEnvelope(workingCopy)
+    return envelopeBounds(poses, traces)
+  }, [workingCopy])
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
@@ -176,6 +178,7 @@ export default function App() {
         {workingCopy?.sweep && (
           <ChartPanel
             sweep={workingCopy.sweep}
+            overlays={overlays}
             rearStroke={rearStroke}
             rearWheelTravel={pose?.rearWheelTravel ?? null}
           />

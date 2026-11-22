@@ -460,6 +460,24 @@ export function chipCombinations(suspension: Suspension): ChipSelection[] {
   )
 }
 
+/** The most chip combinations the app sweeps and overlays; above it, only the active one. */
+export const CHIP_CAP = 16
+
+/** How many chip combinations there are: the product of the position counts. */
+export function chipCombinationCount(suspension: Suspension): number {
+  return (suspension.chips ?? []).reduce((count, chip) => count * chip.positions.length, 1)
+}
+
+/** Every point some chip position overrides, in file order. */
+export function chipMovedPoints(suspension: Suspension): string[] {
+  const moved = new Set(
+    (suspension.chips ?? []).flatMap((chip) =>
+      chip.positions.flatMap((p) => Object.keys(p.points)),
+    ),
+  )
+  return Object.keys(suspension.points).filter((point) => moved.has(point))
+}
+
 function positionOf(chip: NonNullable<Suspension['chips']>[number], selection: ChipSelection) {
   const id = selection[chip.id]
   return (

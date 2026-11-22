@@ -5,13 +5,14 @@
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import {
+  chipOverlays,
   initWorkingCopy,
   withChipSelection,
   workingCopyReducer,
   type WorkingCopyAction,
   type WorkingCopyState,
 } from '../editing/workingCopy'
-import { solve, type BikePoints, type Derived, type Geometry } from '../geometry/solve'
+import { solve, type BikePoints, type Derived, type Geometry, type Point } from '../geometry/solve'
 import type { LinkageDrawing } from '../drawing/draw'
 import type { BikeConfiguration, BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
@@ -22,7 +23,13 @@ import {
   type Selection,
   type SelectionRequest,
 } from '../library/selection'
-import { poseAtStroke, type ChipSelection, type SuspensionSample } from '../suspension/kinematics'
+import {
+  chipMovedPoints,
+  poseAtStroke,
+  type ChipSelection,
+  type SuspensionSample,
+  type Sweep,
+} from '../suspension/kinematics'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -180,15 +187,21 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel): Pose | null {
       point === suspension.shock.bodyEye ||
       point === suspension.shock.shaftEye,
   )
+  const moved = new Set(chipMovedPoints(suspension))
+  // Paths are frame-relative, so they follow the frame's current stance.
+  const axlePath = (swept: Sweep) => swept.samples.map((sample) => result.toStance(sample.rearAxle))
   return {
     points: result.points,
     derived: result.derived,
     linkage: {
       bodies: suspension.bodies.map((b) => b.points.map(at)),
-      pivots: pivots.map(at),
+      pivots: pivots.filter((point) => !moved.has(point)).map(at),
+      chipPivots: pivots.filter((point) => moved.has(point)).map(at),
       shock: [at(suspension.shock.bodyEye), at(suspension.shock.shaftEye)],
-      // The path is frame-relative, so it follows the frame's current stance.
-      axlePath: sweep.samples.map((sample) => result.toStance(sample.rearAxle)),
+      axlePath: axlePath(sweep),
+      ghostAxlePaths: (chipOverlays(workingCopy) ?? [])
+        .filter((overlay) => !overlay.active)
+        .map((overlay) => axlePath(overlay.sweep)),
     },
     rearWheelTravel: pose.wheelTravel,
   }
@@ -216,16 +229,28 @@ export function rearTravel(
 
 /**
  * Every pose the travel controls can reach: top-out, both ends fully
- * compressed, and each end compressed on its own. The viewport fits all of
- * them, so moving a slider never refits.
+ * compressed, and each end compressed on its own, plus every swept chip
+ * combination's axle path at those poses. The viewport fits all of them, so
+ * moving a slider never refits.
  */
-export function travelEnvelope(workingCopy: WorkingCopyState): BikePoints[] {
-  if (workingCopy.error) return workingCopy.lastValid ? [workingCopy.lastValid.points] : []
+export function travelEnvelope(workingCopy: WorkingCopyState): {
+  poses: BikePoints[]
+  traces: Point[][]
+} {
+  if (workingCopy.error) {
+    return { poses: workingCopy.lastValid ? [workingCopy.lastValid.points] : [], traces: [] }
+  }
   const fronts = [0, workingCopy.geometry.fork.travel ?? 0]
   const rears = [0, rearTravel(workingCopy)?.stroke ?? 0]
-  return fronts.flatMap((front) =>
-    rears.flatMap((rear) => poseAt(workingCopy, { front, rear })?.points ?? []),
+  const poses = fronts.flatMap((front) =>
+    rears.flatMap((rear) => poseAt(workingCopy, { front, rear }) ?? []),
   )
+  return {
+    poses: poses.map((pose) => pose.points),
+    traces: poses.flatMap((pose) =>
+      pose.linkage ? [pose.linkage.axlePath, ...pose.linkage.ghostAxlePaths] : [],
+    ),
+  }
 }
 
 /** Linear interpolation through the sweep, from one sample field to another. */

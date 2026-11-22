@@ -30,6 +30,8 @@ interface Props {
   series: readonly ChartSeries[]
   marker?: ChartMarker
   legend?: boolean
+  /** A caveat shown under the chart, e.g. that the overlays are hidden. */
+  note?: string
 }
 
 const WIDTH = 360
@@ -78,10 +80,25 @@ function segments(points: readonly ChartPoint[]): { x: number; y: number }[][] {
   return runs.filter((run) => run.length >= 2)
 }
 
+function faintFirst(series: readonly ChartSeries[]): ChartSeries[] {
+  return [
+    ...series.filter((s) => s.emphasis === 'faint'),
+    ...series.filter((s) => s.emphasis !== 'faint'),
+  ]
+}
+
 const label = (v: number) => String(Number(v.toPrecision(4)))
 
 /** Hand-rolled SVG line chart: axis titles, gaps for nulls, a marker and a legend. */
-export default function Chart({ title, xLabel, yLabel, series, marker, legend = false }: Props) {
+export default function Chart({
+  title,
+  xLabel,
+  yLabel,
+  series,
+  marker,
+  legend = false,
+  note,
+}: Props) {
   const captionId = useId()
   const all = series.flatMap((s) => s.points)
   const [x0, x1] = extent(all.map((p) => p.x))
@@ -139,7 +156,8 @@ export default function Chart({ title, xLabel, yLabel, series, marker, legend = 
         >
           {yLabel}
         </text>
-        {series.map((s) => {
+        {/* Faint overlays first, so the bold curve sits on top. */}
+        {faintFirst(series).map((s) => {
           const faint = s.emphasis === 'faint'
           return (
             <g
@@ -193,6 +211,7 @@ export default function Chart({ title, xLabel, yLabel, series, marker, legend = 
           ))}
         </ul>
       )}
+      {note && <p className="text-xs text-slate-500">{note}</p>}
     </figure>
   )
 }

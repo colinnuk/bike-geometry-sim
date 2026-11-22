@@ -8,6 +8,10 @@ import {
 } from '../geometry/solve'
 import type { Suspension } from '../library/bikeSchema'
 import {
+  CHIP_CAP,
+  chipCombinationCount,
+  chipCombinationLabel,
+  chipCombinations,
   resolveChips,
   sweepSuspension,
   withChips,
@@ -65,12 +69,45 @@ export function withChipSelection(state: WorkingCopyState, chips: ChipSelection)
   const resolved = resolveChips(suspension, chips)
   const linkage = withChips(suspension, resolved)
   const key = JSON.stringify(resolved)
+  // At or below the cap every combination is swept, for the overlays.
+  const wanted =
+    chipCombinationCount(suspension) <= CHIP_CAP ? chipCombinations(suspension) : [resolved]
   let sweeps = state.sweeps
-  if (!sweeps.has(key)) {
-    const result = sweepSuspension(linkage)
-    sweeps = new Map(sweeps).set(key, result.ok ? result.sweep : null)
+  for (const combination of wanted) {
+    const id = JSON.stringify(combination)
+    if (sweeps.has(id)) continue
+    const result = sweepSuspension(withChips(suspension, combination))
+    sweeps = new Map(sweeps).set(id, result.ok ? result.sweep : null)
   }
   return { ...state, chips: resolved, linkage, sweep: sweeps.get(key)!, sweeps }
+}
+
+/** One chip combination's sweep, for the chart and canvas overlays. */
+export interface ChipOverlay {
+  /** Names the combination by its chip positions. */
+  label: string
+  sweep: Sweep
+  /** The combination the chips are set to. */
+  active: boolean
+}
+
+/**
+ * Every chip combination that assembles, in combination order, when the
+ * linkage has chips and at most `CHIP_CAP` combinations. Empty without chips;
+ * null above the cap, where only the active combination is swept.
+ */
+export function chipOverlays(state: WorkingCopyState): ChipOverlay[] | null {
+  const { suspension } = state
+  if (!suspension?.chips?.length) return []
+  if (chipCombinationCount(suspension) > CHIP_CAP) return null
+  const active = JSON.stringify(state.chips)
+  return chipCombinations(suspension).flatMap((combination) => {
+    const key = JSON.stringify(combination)
+    const sweep = state.sweeps.get(key)
+    return sweep
+      ? [{ label: chipCombinationLabel(suspension, combination), sweep, active: key === active }]
+      : []
+  })
 }
 
 export function initWorkingCopy(
