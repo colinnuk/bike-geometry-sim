@@ -436,7 +436,7 @@ describe('buildLibrary', () => {
   describe('full-suspension seeds are plausible at their default configuration', () => {
     // From the spec's seed table: rear travel ±5 mm, shock eye-to-eye × stroke, fork travel.
     const SEEDS = [
-      { model: 'xc', travel: 120, shock: [190, 45], fork: 120, springs: ['air', 'air'] },
+      { model: 'xc', travel: 110, shock: [210, 50], fork: 120, springs: ['air', 'air'] },
       { model: 'trail', travel: 140, shock: [210, 55], fork: 150, springs: ['air', 'air'] },
     ]
 

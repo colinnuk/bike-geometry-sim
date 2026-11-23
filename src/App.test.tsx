@@ -2149,8 +2149,8 @@ describe('Seed library', () => {
     return files
   }
 
-  it.each([{ model: 'XC', reach: 450, travel: 119, stroke: 45, fork: 120 }])(
-    'the $model seed loads with its chip, both sliders, air springs and charts',
+  it.each([{ model: 'XC', reach: 450, travel: 109, stroke: 50, fork: 120 }])(
+    'the $model seed loads with both sliders, air springs and charts',
     async ({ model, reach, travel, stroke, fork }) => {
       stubLibrary(seedLibrary())
       const user = userEvent.setup()
@@ -2167,14 +2167,6 @@ describe('Seed library', () => {
       expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
       expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('air')
       expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
-
-      // Each seed's chip flips between High and Low, and High sits higher.
-      const shockMount = screen.getByRole('combobox', { name: 'Shock mount' })
-      expect(optionLabels(shockMount).sort()).toEqual(['High', 'Low'])
-      await user.selectOptions(shockMount, 'High')
-      const high = mmValue('BB height')
-      await user.selectOptions(shockMount, 'Low')
-      expect(mmValue('BB height')).toBeLessThan(high - 3)
     },
   )
 

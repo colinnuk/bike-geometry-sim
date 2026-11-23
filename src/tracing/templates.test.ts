@@ -1,5 +1,8 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import type { BikeFile } from '../library/bikeSchema'
 import { checkSuspension, sweepSuspension } from '../suspension/kinematics'
 import { TEMPLATES, templateSuspension } from './templates'
 
@@ -22,8 +25,8 @@ describe('topology templates', () => {
       const result = sweepSuspension(suspension)
       if (!result.ok) throw new Error(result.error.message)
       const { samples } = result.sweep
-      // A plausible amount of rear wheel travel for a 29er.
-      expect(samples.at(-1)!.wheelTravel).toBeGreaterThan(110)
+      // A plausible amount of rear wheel travel for a 29er, from XC to downhill.
+      expect(samples.at(-1)!.wheelTravel).toBeGreaterThan(100)
       expect(samples.at(-1)!.wheelTravel).toBeLessThan(230)
       expect(checkSuspension(suspension, template.rearAxle)).toEqual([])
     },
@@ -33,6 +36,33 @@ describe('topology templates', () => {
     const byId = Object.fromEntries(TEMPLATES.map((t) => [t.id, t]))
     expect(byId['high-pivot-idler']!.topology.idler).toBeDefined()
     expect(byId['jackshaft']!.topology.jackshaft).toBeDefined()
-    expect(byId['single-pivot']!.topology.bodies).toHaveLength(2)
+  })
+
+  it('starts the single pivot from the generic XC: a flex stay with a rocker-guided shock', () => {
+    const single = TEMPLATES.find((t) => t.id === 'single-pivot')!
+    const xc = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, '../../public/bikes/generic/xc/M.json'), 'utf8'),
+    ) as BikeFile
+    const [config] = xc.configurations
+    const { bodies, shock, rearAxle, caliperBody, points, drivetrain } = config!.suspension!
+    expect(single.topology).toEqual({
+      bodies,
+      shock: {
+        bodyEye: shock.bodyEye,
+        shaftEye: shock.shaftEye,
+        eyeToEye: shock.eyeToEye,
+        stroke: shock.stroke,
+      },
+      rearAxle,
+      caliperBody,
+    })
+    expect(single.points).toEqual(points)
+    expect(single.drivetrain).toEqual(drivetrain)
+    expect(single.rearAxle).toEqual({
+      chainstayLength: config!.frame.chainstayLength,
+      bbDrop: config!.frame.bbDrop,
+    })
+    expect(single.description).toMatch(/flex/i)
+    expect(single.description).toMatch(/rocker/i)
   })
 })

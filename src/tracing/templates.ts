@@ -20,31 +20,39 @@ export interface TopologyTemplate {
   drivetrain: Suspension['drivetrain']
 }
 
+const XC_DRIVETRAIN = { chainring: 34, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51] }
 const TRAIL_DRIVETRAIN = { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
 const DH_DRIVETRAIN = { chainring: 34, cogs: [11, 12, 13, 15, 17, 19, 22] }
 
 export const TEMPLATES: readonly TopologyTemplate[] = [
   {
     id: 'single-pivot',
-    label: 'Single pivot',
-    description: 'One swingarm on a main pivot, driving the shock directly.',
+    label: 'Single pivot (flex stay)',
+    description:
+      'A main pivot and flex stays (a pivot near the dropout); the seatstay drives the shock, guided by a rocker link. The generic XC.',
     points: {
-      mainPivot: { x: -40, y: 75 },
-      rearAxle: { x: -439.289, y: 25 },
-      shockSwingarmEye: { x: -40, y: 260 },
-      shockFrameEye: { x: 186.506, y: 299.939 },
+      mainPivot: { x: -1.6, y: 82.1 },
+      shockFrameEye: { x: 184.1, y: 398.5 },
+      flexPivot: { x: -397.9, y: 72.9 },
+      rockerFrame: { x: -6.1, y: 239.1 },
+      rockerYoke: { x: -80.2, y: 256.8 },
+      yokeSeatstay: { x: -64.1, y: 247.9 },
+      shockYokeEye: { x: 4.5, y: 289.6 },
+      rearAxle: { x: -438, y: 42 },
     },
     topology: {
       bodies: [
-        { id: 'frame', points: ['mainPivot', 'shockFrameEye'] },
-        { id: 'swingarm', points: ['mainPivot', 'rearAxle', 'shockSwingarmEye'] },
+        { id: 'frame', points: ['mainPivot', 'rockerFrame', 'shockFrameEye'] },
+        { id: 'swingarm', points: ['mainPivot', 'rearAxle', 'flexPivot'] },
+        { id: 'seatstay', points: ['flexPivot', 'yokeSeatstay', 'rockerYoke', 'shockYokeEye'] },
+        { id: 'rocker', points: ['rockerFrame', 'rockerYoke'] },
       ],
-      shock: { bodyEye: 'shockFrameEye', shaftEye: 'shockSwingarmEye', eyeToEye: 230, stroke: 65 },
+      shock: { bodyEye: 'shockFrameEye', shaftEye: 'shockYokeEye', eyeToEye: 210, stroke: 50 },
       rearAxle: 'rearAxle',
       caliperBody: 'swingarm',
     },
-    rearAxle: { chainstayLength: 440, bbDrop: 25 },
-    drivetrain: TRAIL_DRIVETRAIN,
+    rearAxle: { chainstayLength: 440, bbDrop: 42 },
+    drivetrain: XC_DRIVETRAIN,
   },
   {
     id: 'horst-4-bar',

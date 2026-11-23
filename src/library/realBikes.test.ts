@@ -714,3 +714,65 @@ describe('Rocky Mountain Altitude L', () => {
     expect(exported.bike).toEqual(bike)
   })
 })
+
+describe('Generic XC M, from the Canyon Lux layout', () => {
+  const bike = bikeAt('public/bikes/generic/xc/M.json')
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+  const lux = bikeAt('public/bikes/canyon/lux-world-cup-2026/L.json')
+  const luxConfig = lux.configurations.find((c) => c.id === lux.defaultConfiguration)!
+  const luxSuspension = luxConfig.suspension!
+
+  it('is an unbranded 29 M XC bike with round geometry and a 120 mm air fork', () => {
+    expect([bike.brand, bike.model, bike.year, bike.size, bike.category]).toEqual([
+      'Generic',
+      'XC',
+      null,
+      'M',
+      'xc',
+    ])
+    expect(bike.configurations).toHaveLength(1)
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('29')
+    const { reach, stack, headAngle, seatAngle } = config.frame
+    for (const length of [reach, stack]) expect(length % 5).toBe(0)
+    for (const angle of [headAngle, seatAngle]) expect(angle % 0.5).toBe(0)
+    expect(config.fork).toMatchObject({ travel: 120, spring: { type: 'air' } })
+    expect(solve(config).ok).toBe(true)
+  })
+
+  it('says it is derived from the Lux', () => {
+    expect(bike.source.url).toBeNull()
+    expect(bike.source.notes).toMatch(/Canyon Lux/)
+  })
+
+  it('reuses the Lux bodies and air shock, so its travel and leverage curve match', () => {
+    expect(suspension.bodies).toEqual(luxSuspension.bodies)
+    expect(suspension.shock).toMatchObject({ eyeToEye: 210, stroke: 50, spring: { type: 'air' } })
+    const ours = sweepSuspension(suspension)
+    const theirs = sweepSuspension(luxSuspension)
+    if (!ours.ok) throw new Error(ours.error.message)
+    if (!theirs.ok) throw new Error(theirs.error.message)
+    const [a, b] = [ours.sweep.samples, theirs.sweep.samples]
+    expect(a).toHaveLength(b.length)
+    expect(Math.abs(a.at(-1)!.wheelTravel - b.at(-1)!.wheelTravel)).toBeLessThan(0.5)
+    a.forEach((sample, i) => {
+      expect(Math.abs(sample.leverageRatio - b[i]!.leverageRatio)).toBeLessThan(0.02)
+      expect(
+        Math.hypot(sample.rearAxle.x - b[i]!.rearAxle.x, sample.rearAxle.y - b[i]!.rearAxle.y),
+      ).toBeLessThan(1)
+    })
+  })
+
+  it('has no chips, and passes the library rules', () => {
+    expect(suspension.chips ?? []).toEqual([])
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
+  })
+})

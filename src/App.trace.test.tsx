@@ -288,10 +288,10 @@ describe('Trace mode', () => {
     await user.click(within(topology).getByRole('button', { name: 'Use template' }))
 
     expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
-    expect(within(topology).getByText('Mobility 1 (3 × 1 moving − 2 × 1 pivots)')).toBeVisible()
+    expect(within(topology).getByText('Mobility 1 (3 × 3 moving − 2 × 4 pivots)')).toBeVisible()
     // The template's points join the trace.
-    expect(pointField('mainPivot X')).toHaveValue(-40)
-    expect(pointField('mainPivot Y')).toHaveValue(75)
+    expect(pointField('mainPivot X')).toHaveValue(-1.6)
+    expect(pointField('mainPivot Y')).toHaveValue(82.1)
   })
 
   it('shows an assembly error when the linkage is broken', async () => {
@@ -332,9 +332,9 @@ describe('Trace mode', () => {
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
     const [configuration] = parsed.bike.configurations
-    expect(configuration?.suspension?.points.mainPivot).toEqual({ x: -40, y: 75 })
-    // The template's axle (440, 25) isn't the trail bike's (435, 30): derived and warned.
-    expect(configuration?.frame).toMatchObject({ chainstayLength: 440, bbDrop: 25 })
+    expect(configuration?.suspension?.points.mainPivot).toEqual({ x: -1.6, y: 82.1 })
+    // The template's axle (440, 42) isn't the trail bike's (435, 30): derived and warned.
+    expect(configuration?.frame).toMatchObject({ chainstayLength: 440, bbDrop: 42 })
     expect(within(file).getByRole('list', { name: 'Export warnings' })).toHaveTextContent(
       /chainstayLength 435 → 440/,
     )
@@ -352,7 +352,7 @@ describe('Trace mode', () => {
       await user.type(field, `${value}{Enter}`)
     }
     await set('Chainstay', '440')
-    await set('BB drop', '25')
+    await set('BB drop', '42')
     await set('Fork travel', '200')
     await set('Chainring', '34')
     const cogs = within(geometry).getByRole('textbox', { name: 'Cogs' })
@@ -372,7 +372,7 @@ describe('Trace mode', () => {
     const bike = JSON.parse(await downloads[0]!.blob.text())
     expect(bike).toMatchObject({ brand: 'Santa Cruz', size: 'XL' })
     const [configuration] = bike.configurations
-    expect(configuration.frame).toMatchObject({ chainstayLength: 440, bbDrop: 25 })
+    expect(configuration.frame).toMatchObject({ chainstayLength: 440, bbDrop: 42 })
     expect(configuration.fork.travel).toBe(200)
     expect(configuration.wheels.rear.rim).toBe('27.5')
     expect(configuration.suspension.drivetrain).toEqual({
@@ -421,7 +421,7 @@ describe('Trace mode', () => {
     )
     expect(await within(file).findByText(/Opened the tracing project/)).toBeInTheDocument()
     expect(pointField('mainPivot X')).toHaveValue(-45)
-    expect(pointField('mainPivot Y')).toHaveValue(75)
+    expect(pointField('mainPivot Y')).toHaveValue(82.1)
     expect(within(panel(/^points$/i)).queryByText('horstPivot')).not.toBeInTheDocument()
     expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
     expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()

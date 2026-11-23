@@ -361,4 +361,4 @@ Without a topology the export has no suspension block. Importing a bike file ope
 
 ### Templates
 
-`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot, Horst 4-bar, short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar, short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.

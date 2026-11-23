@@ -61,7 +61,7 @@ function linkageOf(project: TraceProject) {
 describe('the trace session linkage', () => {
   it('counts Grübler mobility from the bodies sharing each point', () => {
     expect(mobility(sixBar.topology)).toEqual({ dof: 1, moving: 5, pivots: 7 })
-    expect(mobility(byId['single-pivot']!.topology)).toEqual({ dof: 1, moving: 1, pivots: 1 })
+    expect(mobility(byId['single-pivot']!.topology)).toEqual({ dof: 1, moving: 3, pivots: 4 })
   })
 
   it('has no linkage until a topology is picked', () => {
