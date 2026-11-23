@@ -1,23 +1,41 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
+import { smoothMidpoint } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
 import { readPhoto } from '../../tracing/photo'
-import { pointNames, traceLinkage, traceReducer, traceResults } from '../../tracing/session'
+import {
+  MIN_RING,
+  pointNames,
+  traceLinkage,
+  traceReducer,
+  traceResults,
+} from '../../tracing/session'
 import { TEMPLATES } from '../../tracing/templates'
 import type { CalibrationLandmark, TraceProject } from '../../tracing/traceSchema'
 import Chart from '../Chart'
 import CalibrationPanel from './CalibrationPanel'
 import FilePanel from './FilePanel'
 import GeometryPanel from './GeometryPanel'
+import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
 import { FIELD } from './format'
 import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
-import TraceCanvas, { type Marker } from './TraceCanvas'
+import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
 
-type Armed = { kind: 'landmark'; name: CalibrationLandmark } | { kind: 'point'; name: string }
+type Armed =
+  | { kind: 'landmark'; name: CalibrationLandmark }
+  | { kind: 'point'; name: string }
+  /** Clicking out a new outline's path on `body`, or (with `outline`) a hole in that outline. */
+  | { kind: 'outline'; body: string; outline: number | null; ring: Point[] }
+
+/** An outline vertex: `ring` 0 is the path, 1 on its holes. */
+interface VertexRef {
+  ring: number
+  vertex: number
+}
 
 interface Props {
   /** The project to start from; read once. */
@@ -36,6 +54,8 @@ export default function TraceMode({ initial, library, onExit }: Props) {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
   const [templateError, setTemplateError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [selectedVertex, setSelectedVertex] = useState<VertexRef | null>(null)
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
   useEffect(() => () => image?.close(), [image])
@@ -73,6 +93,25 @@ export default function TraceMode({ initial, library, onExit }: Props) {
     [width, height, sha],
   )
 
+  const edited = editing !== null && project.outlines[editing] ? editing : null
+  const editedRings = useMemo(() => {
+    const outline = edited === null ? null : project.outlines[edited]
+    return outline ? [outline.path, ...(outline.holes ?? [])] : null
+  }, [project.outlines, edited])
+  const selected =
+    selectedVertex && editedRings?.[selectedVertex.ring]?.[selectedVertex.vertex]
+      ? selectedVertex
+      : null
+
+  const shapes = useMemo<Shape[]>(
+    () =>
+      project.outlines.map((o, i) => ({
+        rings: [o.path, ...(o.holes ?? [])],
+        selected: i === edited,
+      })),
+    [project.outlines, edited],
+  )
+
   const markers = useMemo(() => {
     const out: Marker[] = []
     for (const [name, at] of Object.entries(project.calibration.landmarks)) {
@@ -89,8 +128,33 @@ export default function TraceMode({ initial, library, onExit }: Props) {
         out.push({ id: `fitted:${name}`, at: toPx(transform, at), label: name, kind: 'fitted' })
       }
     }
+    editedRings?.forEach((ring, r) =>
+      ring.forEach((at, v) => {
+        out.push({
+          id: `mid:${r}:${v}`,
+          at: smoothMidpoint(ring, v),
+          label: '',
+          kind: 'midpoint',
+        })
+        out.push({
+          id: `vertex:${r}:${v}`,
+          at,
+          label: '',
+          kind: 'vertex',
+          selected: selected?.ring === r && selected.vertex === v,
+        })
+      }),
+    )
     return out
-  }, [project.calibration.landmarks, project.points, project.typed, fitted, transform])
+  }, [
+    project.calibration.landmarks,
+    project.points,
+    project.typed,
+    fitted,
+    transform,
+    editedRings,
+    selected,
+  ])
 
   // Each click joined to where the fit moved it.
   const links = useMemo(() => {
@@ -107,13 +171,35 @@ export default function TraceMode({ initial, library, onExit }: Props) {
 
   const place = (at: Point) => {
     if (!armed) return
+    if (armed.kind === 'outline') {
+      setArmed({ ...armed, ring: [...armed.ring, at] })
+      return
+    }
     if (armed.kind === 'landmark') dispatch({ type: 'placeLandmark', landmark: armed.name, at })
     else dispatch({ type: 'placePoint', point: armed.name, at })
     setArmed(null)
   }
+  /** Grabbing a midpoint inserts a vertex there, which is dragged instead. */
+  const grab = (id: string) => {
+    const [kind, r, v] = id.split(':')
+    if ((kind !== 'vertex' && kind !== 'mid') || edited === null || !editedRings) return id
+    const ring = Number(r)
+    let vertex = Number(v)
+    if (kind === 'mid') {
+      const at = smoothMidpoint(editedRings[ring]!, vertex)
+      vertex += 1
+      dispatch({ type: 'insertOutlineVertex', outline: edited, ring, index: vertex, at })
+    }
+    setSelectedVertex({ ring, vertex })
+    return `vertex:${ring}:${vertex}`
+  }
   const drag = (id: string, at: Point) => {
     const [kind, name] = id.split(/:(.*)/) as [string, string]
-    if (kind === 'landmark') {
+    if (kind === 'vertex') {
+      const [ring, vertex] = name.split(':').map(Number) as [number, number]
+      if (edited !== null)
+        dispatch({ type: 'moveOutlineVertex', outline: edited, ring, vertex, at })
+    } else if (kind === 'landmark') {
       dispatch({ type: 'placeLandmark', landmark: name as CalibrationLandmark, at })
     } else if (kind === 'point') {
       dispatch({ type: 'placePoint', point: name, at })
@@ -124,6 +210,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
   const replace = (next: TraceProject) => {
     if (next.photo?.sha256 !== project.photo?.sha256) setImage(null)
     setArmed(null)
+    setEditing(null)
     setTemplateError(null)
     dispatch({ type: 'replace', project: next })
   }
@@ -268,6 +355,53 @@ export default function TraceMode({ initial, library, onExit }: Props) {
           onTemplate={useTemplate}
           onChange={(topology) => dispatch({ type: 'setTopology', topology })}
         />
+        <OutlinesPanel
+          bodies={project.topology?.bodies.map((b) => b.id) ?? null}
+          outlines={project.outlines}
+          draft={
+            armed?.kind === 'outline'
+              ? { body: armed.body, outline: armed.outline, vertices: armed.ring.length }
+              : null
+          }
+          editing={edited}
+          canDeleteVertex={!!selected && (editedRings?.[selected.ring]?.length ?? 0) > MIN_RING}
+          onDraw={(body) => {
+            setEditing(null)
+            setArmed({ kind: 'outline', body, outline: null, ring: [] })
+          }}
+          onAddHole={(outline) => {
+            setEditing(null)
+            const body = project.outlines[outline]?.body
+            if (body) setArmed({ kind: 'outline', body, outline, ring: [] })
+          }}
+          onFinish={() => {
+            if (armed?.kind !== 'outline') return
+            if (armed.outline === null) {
+              dispatch({ type: 'addOutline', body: armed.body, path: armed.ring })
+            } else {
+              dispatch({ type: 'addHole', outline: armed.outline, ring: armed.ring })
+            }
+            setArmed(null)
+          }}
+          onCancel={() => setArmed(null)}
+          onEdit={(outline) => {
+            setEditing(outline)
+            setSelectedVertex(null)
+          }}
+          onRemove={(outline) => {
+            dispatch({ type: 'removeOutline', outline })
+            setEditing(null)
+          }}
+          onRemoveHole={(outline, hole) => {
+            dispatch({ type: 'removeHole', outline, hole })
+            setSelectedVertex(null)
+          }}
+          onDeleteVertex={() => {
+            if (edited === null || !selected) return
+            dispatch({ type: 'removeOutlineVertex', outline: edited, ...selected })
+            setSelectedVertex(null)
+          }}
+        />
         <GeometryPanel
           bike={project.bike}
           configuration={project.configuration}
@@ -301,8 +435,16 @@ export default function TraceMode({ initial, library, onExit }: Props) {
             photoSize={photoSize}
             markers={markers}
             links={links}
-            armed={armed?.name ?? null}
+            shapes={shapes}
+            draft={armed?.kind === 'outline' ? armed.ring : null}
+            armed={
+              armed?.kind === 'outline'
+                ? `${armed.outline === null ? `${armed.body} outline` : 'hole'} vertices`
+                : (armed?.name ?? null)
+            }
+            placeOnly={armed?.kind === 'outline'}
             onPlace={place}
+            onGrab={grab}
             onDrag={drag}
           />
         </div>

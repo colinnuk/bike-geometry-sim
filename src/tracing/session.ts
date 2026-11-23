@@ -92,6 +92,14 @@ export type TraceAction =
   | { type: 'setGeometry'; geometry: TraceProject['geometry'] }
   | { type: 'setBike'; bike: TraceProject['bike'] }
   | { type: 'setConfiguration'; configuration: TraceProject['configuration'] }
+  /** Outlines are in photo pixels; `ring` 0 is an outline's path, 1 on its holes. */
+  | { type: 'addOutline'; body: string; path: Point[] }
+  | { type: 'removeOutline'; outline: number }
+  | { type: 'addHole'; outline: number; ring: Point[] }
+  | { type: 'removeHole'; outline: number; hole: number }
+  | { type: 'moveOutlineVertex'; outline: number; ring: number; vertex: number; at: Point }
+  | { type: 'insertOutlineVertex'; outline: number; ring: number; index: number; at: Point }
+  | { type: 'removeOutlineVertex'; outline: number; ring: number; vertex: number }
 
 /** Provenance given to a point when it's first clicked. */
 const CLICKED: Provenance = { source: 'photo', uncertainty: DEFAULT_CLICK_UNCERTAINTY }
@@ -161,15 +169,79 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
       return { ...project, constraints: project.constraints.filter((_, i) => i !== action.index) }
     case 'replace':
       return action.project
-    case 'setTopology':
-      return { ...project, topology: action.topology }
+    case 'setTopology': {
+      // An outline can't outlive its body.
+      const bodies = new Set(action.topology.bodies.map((b) => b.id))
+      const outlines = project.outlines.filter((o) => bodies.has(o.body))
+      return { ...project, topology: action.topology, outlines }
+    }
     case 'setGeometry':
       return { ...project, geometry: action.geometry }
     case 'setBike':
       return { ...project, bike: action.bike }
     case 'setConfiguration':
       return { ...project, configuration: action.configuration }
+    case 'addOutline':
+      return {
+        ...project,
+        outlines: [...project.outlines, { body: action.body, path: action.path }],
+      }
+    case 'removeOutline':
+      return { ...project, outlines: project.outlines.filter((_, i) => i !== action.outline) }
+    case 'addHole':
+      return withOutline(project, action.outline, (o) => ({
+        ...o,
+        holes: [...(o.holes ?? []), action.ring],
+      }))
+    case 'removeHole':
+      return withOutline(project, action.outline, ({ holes = [], ...o }) => {
+        const kept = holes.filter((_, i) => i !== action.hole)
+        return kept.length > 0 ? { ...o, holes: kept } : o
+      })
+    case 'moveOutlineVertex':
+      return withRing(project, action.outline, action.ring, (ring) =>
+        ring.map((p, i) => (i === action.vertex ? action.at : p)),
+      )
+    case 'insertOutlineVertex':
+      return withRing(project, action.outline, action.ring, (ring) => [
+        ...ring.slice(0, action.index),
+        action.at,
+        ...ring.slice(action.index),
+      ])
+    case 'removeOutlineVertex':
+      return withRing(project, action.outline, action.ring, (ring) =>
+        ring.length > MIN_RING ? ring.filter((_, i) => i !== action.vertex) : ring,
+      )
   }
+}
+
+/** The fewest vertices an outline ring may have. */
+export const MIN_RING = 3
+
+type PxOutline = TraceProject['outlines'][number]
+
+function withOutline(
+  project: TraceProject,
+  index: number,
+  change: (outline: PxOutline) => PxOutline,
+): TraceProject {
+  if (!project.outlines[index]) return project
+  return { ...project, outlines: project.outlines.map((o, i) => (i === index ? change(o) : o)) }
+}
+
+/** Changes ring `ring` of an outline: 0 its path, 1 on its holes. */
+function withRing(
+  project: TraceProject,
+  outline: number,
+  ring: number,
+  change: (ring: Point[]) => Point[],
+): TraceProject {
+  return withOutline(project, outline, (o) => {
+    if (ring === 0) return { ...o, path: change(o.path) }
+    const holes = o.holes ?? []
+    if (!holes[ring - 1]) return o
+    return { ...o, holes: holes.map((h, i) => (i === ring - 1 ? change(h) : h)) }
+  })
 }
 
 function without<T extends object>(record: T, key: keyof T): T {

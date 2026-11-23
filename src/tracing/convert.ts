@@ -386,11 +386,13 @@ export function applyTemplate(
     if (!mapped.ok) return { ok: false, error: `Calibrate the photo first: ${mapped.error}` }
     transform = mapped.transform
   }
+  const bodies = new Set(template.topology.bodies.map((b) => b.id))
   return {
     ok: true,
     project: {
       ...project,
       topology: template.topology,
+      outlines: project.outlines.filter((o) => bodies.has(o.body)),
       points: {
         ...project.points,
         ...Object.fromEntries(missing.map(([name, mm]) => [name, toPx(transform, mm)])),

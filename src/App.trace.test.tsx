@@ -86,7 +86,7 @@ function pointField(name: string) {
   return within(panel(/^points$/i)).getByRole('spinbutton', { name })
 }
 
-async function useTemplate(user: User, id: string) {
+async function pickTemplate(user: User, id: string) {
   const topology = panel(/^topology$/i)
   await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [id])
   await user.click(within(topology).getByRole('button', { name: 'Use template' }))
@@ -113,6 +113,26 @@ function captureDownloads() {
     saved.push({ filename: this.download, blob: blobs.get(this.getAttribute('href') ?? '')! })
   })
   return saved
+}
+
+/** Lets a test give the photo canvas a size, which it needs before it draws. */
+function stubResize() {
+  let resize: (width: number, height: number) => void = () => {}
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: ResizeObserverCallback) {
+        resize = (width, height) =>
+          this.callback(
+            [{ contentRect: { width, height } } as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+          )
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  return (width: number, height: number) => resize(width, height)
 }
 
 describe('Trace mode', () => {
@@ -301,7 +321,7 @@ describe('Trace mode', () => {
   it('exports a bike file that the library accepts, with the exporter’s warnings', async () => {
     const downloads = captureDownloads()
     const user = await enterTraceMode()
-    await useTemplate(user, 'single-pivot')
+    await pickTemplate(user, 'single-pivot')
 
     const file = panel(/^export and import$/i)
     await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
@@ -323,7 +343,7 @@ describe('Trace mode', () => {
   it('exports the published geometry and bike details entered in the form', async () => {
     const downloads = captureDownloads()
     const user = await enterTraceMode()
-    await useTemplate(user, 'single-pivot')
+    await pickTemplate(user, 'single-pivot')
 
     const geometry = panel(/^geometry$/i)
     const set = async (name: string, value: string) => {
@@ -365,7 +385,7 @@ describe('Trace mode', () => {
   it('reports why a bike file cannot be exported', async () => {
     const downloads = captureDownloads()
     const user = await enterTraceMode()
-    await useTemplate(user, 'single-pivot')
+    await pickTemplate(user, 'single-pivot')
     const topology = panel(/^topology$/i)
     await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has mainPivot' }))
     await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has rearAxle' }))
@@ -381,7 +401,7 @@ describe('Trace mode', () => {
     const user = await enterTraceMode()
     await loadPhoto(user)
     await calibrateAtTwoMmPerPixel(user)
-    await useTemplate(user, 'single-pivot')
+    await pickTemplate(user, 'single-pivot')
     await user.clear(pointField('mainPivot X'))
     await user.type(pointField('mainPivot X'), '-45{Enter}')
 
@@ -391,7 +411,7 @@ describe('Trace mode', () => {
     const saved = await downloads[0]!.blob.text()
 
     // Move on: another template, and a point removed.
-    await useTemplate(user, 'horst-4-bar')
+    await pickTemplate(user, 'horst-4-bar')
     await user.click(within(panel(/^points$/i)).getByRole('button', { name: 'Remove mainPivot' }))
     expect(within(panel(/^points$/i)).queryByText('mainPivot')).not.toBeInTheDocument()
 
@@ -445,22 +465,136 @@ describe('Trace mode', () => {
     expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
   })
 
+  describe('outlines', () => {
+    /** Clicks out a ring of screen points while an outline or hole is being drawn. */
+    function clickRing(ring: readonly [number, number][]) {
+      for (const [x, y] of ring) clickPhoto(x, y)
+    }
+    function dragPhoto(from: [number, number], to: [number, number]) {
+      const canvas = photoCanvas()
+      fireEvent.pointerDown(canvas, { button: 0, clientX: from[0], clientY: from[1], pointerId: 1 })
+      fireEvent.pointerMove(canvas, { clientX: to[0], clientY: to[1], pointerId: 1 })
+      fireEvent.pointerUp(canvas, { clientX: to[0], clientY: to[1], pointerId: 1 })
+    }
+
+    const PATH: [number, number][] = [
+      [770, 600],
+      [990, 575],
+      [985, 550],
+      [775, 570],
+    ]
+    const HOLE: [number, number][] = [
+      [850, 585],
+      [900, 575],
+      [860, 570],
+    ]
+
+    /** A swingarm outline with a hole, on the single-pivot template at 2 mm/px. */
+    async function outlineSwingarm(user: User) {
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await pickTemplate(user, 'single-pivot')
+      const outlines = panel(/^outlines$/i)
+      await user.selectOptions(within(outlines).getByRole('combobox', { name: 'Outline body' }), [
+        'swingarm',
+      ])
+      await user.click(within(outlines).getByRole('button', { name: 'Draw outline' }))
+      clickRing(PATH)
+      await user.click(within(outlines).getByRole('button', { name: 'Finish' }))
+      await user.click(within(outlines).getByRole('button', { name: 'Add hole to outline 1' }))
+      clickRing(HOLE)
+      await user.click(within(outlines).getByRole('button', { name: 'Finish' }))
+      return outlines
+    }
+
+    it('adds an outline with a hole for a body, previewing its smoothed fill', async () => {
+      const resize = stubResize()
+      const user = await enterTraceMode()
+      const outlines = await outlineSwingarm(user)
+      ctx.calls.length = 0
+      act(() => resize(1000, 600))
+
+      expect(within(outlines).getByRole('listitem', { name: 'Outline 1' })).toHaveTextContent(
+        'swingarm: 4 vertices, 1 hole',
+      )
+      const fills = ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+      expect(fills.length).toBeGreaterThan(0)
+      expect(ctx.calls.some((c) => c.name === 'bezierCurveTo')).toBe(true)
+    })
+
+    it('drags, inserts and deletes vertices', async () => {
+      const downloads = captureDownloads()
+      const user = await enterTraceMode()
+      const outlines = await outlineSwingarm(user)
+      await user.click(within(outlines).getByRole('button', { name: 'Edit outline 1' }))
+
+      dragPhoto([770, 600], [760, 610])
+      // The handle midway along the curve from (760, 610) to (990, 575) inserts a vertex.
+      const mid = {
+        x: (-775 + 9 * 760 + 9 * 990 - 985) / 16,
+        y: (-570 + 9 * 610 + 9 * 575 - 550) / 16,
+      }
+      dragPhoto([mid.x, mid.y], [880, 620])
+      expect(within(outlines).getByRole('listitem', { name: 'Outline 1' })).toHaveTextContent(
+        '5 vertices',
+      )
+      // The last vertex dragged is selected; deleting it leaves the first edit.
+      await user.click(within(outlines).getByRole('button', { name: 'Delete vertex' }))
+      expect(within(outlines).getByRole('listitem', { name: 'Outline 1' })).toHaveTextContent(
+        '4 vertices',
+      )
+
+      await user.click(
+        within(panel(/^export and import$/i)).getByRole('button', {
+          name: 'Export tracing project',
+        }),
+      )
+      const project = JSON.parse(await downloads[0]!.blob.text())
+      expect(project.outlines[0].path).toEqual([
+        { x: 760, y: 610 },
+        { x: 990, y: 575 },
+        { x: 985, y: 550 },
+        { x: 775, y: 570 },
+      ])
+    })
+
+    it('exports the outline anchored to its body, and shows it again on re-import', async () => {
+      const downloads = captureDownloads()
+      const user = await enterTraceMode()
+      await outlineSwingarm(user)
+
+      const file = panel(/^export and import$/i)
+      await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+      const parsed = parseBikeFile(JSON.parse(await downloads[0]!.blob.text()))
+      if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+      const suspension = parsed.bike.configurations[0]!.suspension!
+      const swingarm = suspension.bodies.find((b) => b.id === 'swingarm')!.points
+      const [outline] = suspension.outlines!
+      expect(outline!.body).toBe('swingarm')
+      expect(outline!.path).toHaveLength(4)
+      expect(outline!.holes).toHaveLength(1)
+      for (const vertex of [...outline!.path, ...outline!.holes![0]!]) {
+        expect(swingarm).toContain(vertex.a)
+        expect(swingarm).toContain(vertex.b)
+      }
+
+      await pickTemplate(user, 'horst-4-bar')
+      const outlines = panel(/^outlines$/i)
+      expect(within(outlines).queryByRole('listitem')).not.toBeInTheDocument()
+
+      await user.upload(
+        within(file).getByLabelText('Import file'),
+        new File([await downloads[0]!.blob.text()], 'M.json', { type: 'application/json' }),
+      )
+      expect(await within(file).findByText(/Opened the bike file/)).toBeInTheDocument()
+      expect(within(outlines).getByRole('listitem', { name: 'Outline 1' })).toHaveTextContent(
+        'swingarm: 4 vertices, 1 hole',
+      )
+    })
+  })
+
   it('draws the photo, and each placed point where it was clicked', async () => {
-    let resize: (width: number, height: number) => void = () => {}
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(private callback: ResizeObserverCallback) {
-          resize = (width, height) =>
-            this.callback(
-              [{ contentRect: { width, height } } as ResizeObserverEntry],
-              this as unknown as ResizeObserver,
-            )
-        }
-        observe() {}
-        disconnect() {}
-      },
-    )
+    const resize = stubResize()
     const user = await enterTraceMode()
     await loadPhoto(user)
     act(() => resize(1000, 600))

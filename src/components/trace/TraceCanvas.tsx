@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { smoothRing } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import {
   fitPhoto,
@@ -15,8 +16,20 @@ export interface Marker {
   /** Photo pixels. */
   at: Point
   label: string
-  /** Landmark and clicked markers can be dragged; typed and fitted ones show where the fit put them. */
-  kind: 'landmark' | 'clicked' | 'typed' | 'fitted'
+  /**
+   * Landmark, clicked, vertex and midpoint markers can be dragged; typed and
+   * fitted ones show where the fit put them. Dragging a midpoint inserts a vertex.
+   */
+  kind: 'landmark' | 'clicked' | 'typed' | 'fitted' | 'vertex' | 'midpoint'
+  /** A vertex drawn as selected. */
+  selected?: boolean
+}
+
+/** An outline's smoothed fill: element 0 the path, the rest holes, in photo pixels. */
+export interface Shape {
+  rings: readonly (readonly Point[])[]
+  /** Being edited: drawn stronger. */
+  selected: boolean
 }
 
 interface Props {
@@ -26,9 +39,16 @@ interface Props {
   markers: readonly Marker[]
   /** Pairs of photo pixels to join, e.g. a click to where the fit moved it. */
   links?: readonly [Point, Point][]
+  shapes?: readonly Shape[]
+  /** An outline ring being clicked out, drawn as an open polyline. */
+  draft?: readonly Point[] | null
   /** When set, a click on the photo (away from a marker) places it here. */
   armed: string | null
+  /** Markers can't be grabbed, so every click places (as when clicking out an outline). */
+  placeOnly?: boolean
   onPlace: (at: Point) => void
+  /** A marker is grabbed; returns the id to drag from here on (by default the one grabbed). */
+  onGrab?: (id: string) => string
   onDrag: (id: string, at: Point) => void
 }
 
@@ -39,7 +59,17 @@ const COLOURS: Record<Marker['kind'], string> = {
   clicked: '#2563eb',
   typed: '#7c3aed',
   fitted: '#16a34a',
+  vertex: '#0f766e',
+  midpoint: '#0f766e',
 }
+const DRAGGABLE: ReadonlySet<Marker['kind']> = new Set([
+  'landmark',
+  'clicked',
+  'vertex',
+  'midpoint',
+])
+const SHAPE_FILL = { idle: 'rgba(51, 65, 85, 0.3)', selected: 'rgba(15, 118, 110, 0.35)' }
+const SHAPE_EDGE = { idle: '#334155', selected: '#0f766e' }
 
 type Gesture = { kind: 'drag'; id: string; grab: Point } | { kind: 'pan'; last: Point }
 
@@ -49,8 +79,12 @@ export default function TraceCanvas({
   photoSize,
   markers,
   links = [],
+  shapes = [],
+  draft = null,
   armed,
+  placeOnly = false,
   onPlace,
+  onGrab = (id) => id,
   onDrag,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -99,6 +133,36 @@ export default function TraceCanvas({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
 
+    ctx.lineWidth = 1
+    for (const shape of shapes) {
+      const style = shape.selected ? 'selected' : 'idle'
+      ctx.fillStyle = SHAPE_FILL[style]
+      ctx.strokeStyle = SHAPE_EDGE[style]
+      ctx.beginPath()
+      for (const ring of shape.rings)
+        smoothRing(
+          ctx,
+          ring.map((p) => toScreen(view, p)),
+        )
+      ctx.fill('evenodd')
+      ctx.stroke()
+    }
+    if (draft && draft.length > 0) {
+      ctx.strokeStyle = COLOURS.vertex
+      ctx.fillStyle = COLOURS.vertex
+      ctx.beginPath()
+      draft.forEach((p, i) => {
+        const { x, y } = toScreen(view, p)
+        if (i === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      })
+      ctx.stroke()
+      for (const p of draft) {
+        const { x, y } = toScreen(view, p)
+        ctx.fillRect(x - 3, y - 3, 6, 6)
+      }
+    }
+
     ctx.lineWidth = 1.5
     ctx.strokeStyle = COLOURS.fitted
     for (const [a, b] of links) {
@@ -126,13 +190,21 @@ export default function TraceCanvas({
       } else if (marker.kind === 'fitted') {
         ctx.arc(x, y, 3, 0, 2 * Math.PI)
         ctx.fill()
+      } else if (marker.kind === 'vertex') {
+        const r = marker.selected ? 5 : 4
+        ctx.rect(x - r, y - r, 2 * r, 2 * r)
+        if (marker.selected) ctx.fill()
+        else ctx.stroke()
+      } else if (marker.kind === 'midpoint') {
+        ctx.arc(x, y, 3, 0, 2 * Math.PI)
+        ctx.stroke()
       } else {
         ctx.arc(x, y, 6, 0, 2 * Math.PI)
         ctx.stroke()
       }
-      if (marker.kind !== 'fitted') ctx.fillText(marker.label, x + 9, y - 7)
+      if (marker.label && marker.kind !== 'fitted') ctx.fillText(marker.label, x + 9, y - 7)
     }
-  }, [image, markers, links, size, view])
+  }, [image, markers, links, shapes, draft, size, view])
 
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {
@@ -153,9 +225,10 @@ export default function TraceCanvas({
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
   const markerAt = (at: Point) => {
+    if (placeOnly) return null
     let best: { marker: Marker; distance: number } | null = null
     for (const marker of markers) {
-      if (marker.kind !== 'landmark' && marker.kind !== 'clicked') continue
+      if (!DRAGGABLE.has(marker.kind)) continue
       const p = toScreen(view, marker.at)
       const distance = Math.hypot(p.x - at.x, p.y - at.y)
       if (distance <= HIT_RADIUS && (!best || distance < best.distance)) best = { marker, distance }
@@ -182,7 +255,11 @@ export default function TraceCanvas({
             const marker = markerAt(at)
             if (marker) {
               const p = toScreen(view, marker.at)
-              setGesture({ kind: 'drag', id: marker.id, grab: { x: p.x - at.x, y: p.y - at.y } })
+              setGesture({
+                kind: 'drag',
+                id: onGrab(marker.id),
+                grab: { x: p.x - at.x, y: p.y - at.y },
+              })
               return
             }
             if (armed) {

@@ -259,7 +259,7 @@ function bars(ctx: CanvasRenderingContext2D, viewport: Viewport, colour: string,
  * Adds `ring` (screen points) to the current path as a closed Catmull-Rom
  * curve through every vertex, as one cubic bezier per edge.
  */
-function smoothRing(ctx: CanvasRenderingContext2D, ring: Point[]) {
+export function smoothRing(ctx: CanvasRenderingContext2D, ring: readonly Point[]) {
   const n = ring.length
   const at = (i: number) => ring[(i + n) % n]!
   ctx.moveTo(at(0).x, at(0).y)
@@ -275,6 +275,17 @@ function smoothRing(ctx: CanvasRenderingContext2D, ring: Point[]) {
     )
   }
   ctx.closePath()
+}
+
+/** Where `smoothRing`'s curve passes halfway between vertex `i` and the next. */
+export function smoothMidpoint(ring: readonly Point[], i: number): Point {
+  const n = ring.length
+  const at = (j: number) => ring[(j + n) % n]!
+  const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+  return {
+    x: (-p0.x + 9 * p1.x + 9 * p2.x - p3.x) / 16,
+    y: (-p0.y + 9 * p1.y + 9 * p2.y - p3.y) / 16,
+  }
 }
 
 /** The silhouettes, under everything else on the bike: the frame, then the moving bodies. */
