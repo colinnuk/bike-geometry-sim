@@ -1967,6 +1967,28 @@ describe('Drawing', () => {
     expect(screen.getByRole('combobox', { name: 'Rear centre' })).toBeInTheDocument()
   })
 
+  it('draws the Pivot Phoenix from the library as a silhouette with an air shock and its chips', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+
+    await user.selectOptions(picker('Brand'), 'Pivot')
+    await waitForInput('Reach', 515)
+    expect(picker('Size')).toHaveValue('S4')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+    expect(screen.getByRole('combobox', { name: 'Flip chip' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Suspension chip' })).toBeInTheDocument()
+  })
+
   it('keeps the scale while the fork moves through its travel', async () => {
     const user = userEvent.setup()
     await renderAppWithCanvas()

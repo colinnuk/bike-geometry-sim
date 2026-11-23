@@ -4,6 +4,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { solve } from '../geometry/solve'
 import {
+  chainGrowth,
+  chainRuns,
   checkSuspension,
   chipCombinations,
   sweepSuspension,
@@ -125,5 +127,121 @@ describe('Santa Cruz V10 XL', () => {
     expect(exported.warnings).toEqual([
       expect.stringMatching(`Outline on "swingarm": path vertices ${at} sit where`),
     ])
+  })
+})
+
+describe('Pivot Phoenix S4', () => {
+  const BIKE = 'public/bikes/pivot/phoenix-2026/S4.json'
+  const TRACE = 'tracing/pivot/phoenix-2026/S4.trace.json'
+  const bike = bikeAt(BIKE)
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+
+  it('is the MX S4 with the published Low-setting geometry', () => {
+    expect([bike.brand, bike.model, bike.size, bike.category]).toEqual([
+      'Pivot',
+      'Phoenix',
+      'S4',
+      'downhill',
+    ])
+    expect(bike.configurations).toHaveLength(1)
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('27.5')
+    expect(config.frame).toMatchObject({
+      reach: 515,
+      stack: 635,
+      headAngle: 62.5,
+      seatAngle: 77.3,
+      chainstayLength: 443,
+    })
+    const solved = solve(config)
+    if (!solved.ok) throw new Error(solved.error.message)
+    expect(Math.abs(solved.derived.wheelbase - 1333)).toBeLessThanOrEqual(5)
+    expect(Math.abs(solved.derived.bbHeight - 349)).toBeLessThanOrEqual(1)
+  })
+
+  it('cites its sources and lists what is estimated', () => {
+    expect(bike.source.url).toMatch(/^https:\/\/www\.pivotcycles\.com\//)
+    expect(bike.source.notes).toMatch(/ASSUMPTIONS AND ESTIMATES/)
+  })
+
+  it('runs a 225x75 air shock through about 210 mm with a progressive leverage ratio', () => {
+    expect(suspension.shock).toMatchObject({ eyeToEye: 225, stroke: 75, spring: { type: 'air' } })
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(205)
+    expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(215)
+    expect(samples[1]!.leverageRatio).toBeGreaterThan(samples.at(-2)!.leverageRatio + 0.5)
+    // A mid-high pivot: the axle moves rearward through the sag zone.
+    const atSag = samples.find((s) => s.wheelTravel >= 63)!
+    expect(atSag.rearAxle.x - samples[0]!.rearAxle.x).toBeLessThan(-10)
+  })
+
+  it('drives the main chain from a frame jackshaft, with little kickback', () => {
+    expect(suspension.jackshaft).toMatchObject({ body: 'frame', inputTeeth: 14, outputTeeth: 18 })
+    expect(suspension.drivetrain.chainring).toBe(27)
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    for (const cog of suspension.drivetrain.cogs) {
+      const runs = chainRuns(suspension, samples[0]!, cog)
+      expect(runs.primary).toHaveLength(2)
+      expect(runs.main).toHaveLength(2)
+    }
+    // A frame jackshaft: the primary chain doesn't grow.
+    const growth = chainGrowth(suspension, result.sweep, 16)
+    expect(Math.max(...growth.map((g) => Math.abs(g.primaryGrowth)))).toBeLessThan(1e-6)
+    const atSag = growth.find((g) => g.wheelTravel >= 63)!
+    expect(atSag.kickback).toBeLessThan(5)
+  })
+
+  it('models the flip chip and the suspension chip, and every combination passes the library rules', () => {
+    expect(suspension.chips?.map((c) => c.id)).toEqual(['geometry', 'progression'])
+    expect(chipCombinations(suspension)).toHaveLength(4)
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+    // High raises the BB 6 mm (349 to 355): the top-out axle drops from 4 to -2.
+    const high = sweepSuspension(withChips(suspension, { geometry: 'high' }))
+    if (!high.ok) throw new Error(high.error.message)
+    expect(high.sweep.samples[0]!.rearAxle.y).toBeCloseTo(-2, 1)
+    // Linear takes about 7 points off the progression.
+    const progression = (selection: Record<string, string>) => {
+      const result = sweepSuspension(withChips(suspension, selection))
+      if (!result.ok) throw new Error(result.error.message)
+      const { samples } = result.sweep
+      const [first, last] = [samples[1]!.leverageRatio, samples.at(-2)!.leverageRatio]
+      return ((first - last) / first) * 100
+    }
+    expect(progression({}) - progression({ progression: 'linear' })).toBeCloseTo(7, 0)
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
+  })
+
+  it('records the provenance of every point, marking the hidden links estimated', () => {
+    const provenance = suspension.provenance ?? {}
+    expect(Object.keys(provenance).sort()).toEqual(Object.keys(suspension.points).sort())
+    for (const point of ['upperLinkFrame', 'lowerLinkFrame', 'seatstayChainstay']) {
+      expect(provenance[point]!.source).toBe('estimated')
+    }
+  })
+
+  it('has a committed tracing project that calibrates and exports exactly this bike', () => {
+    const parsed = parseTraceProject(json(TRACE))
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const project = parsed.project
+    expect(project.photo?.filename).toBe('2.png')
+    const calibrated = calibrateProject(project)
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    expect(calibrated.fit.rms).toBeLessThan(5)
+
+    const exported = exportBike(project)
+    if (!exported.ok) throw new Error(exported.errors.join('\n'))
+    expect(exported.warnings).toEqual([])
+    expect(exported.bike).toEqual(bike)
   })
 })
