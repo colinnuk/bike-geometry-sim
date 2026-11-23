@@ -333,6 +333,77 @@ describe('buildLibrary', () => {
       expect(index.brands).toEqual([])
     })
 
+    describe('jackshaft', () => {
+      /** A jackshaft on the frame behind the BB, and an idler on the frame below the chain line. */
+      const withJackshaft = (s: ReturnType<typeof horst>) => {
+        Object.assign(s.points, { jack: { x: -40, y: 140 }, idler: { x: -200, y: 60 } })
+        s.bodies[0]!.points.push('jack', 'idler')
+        Object.assign(s, {
+          jackshaft: { point: 'jack', body: 'frame', inputTeeth: 18, outputTeeth: 14 },
+          idler: { point: 'idler', body: 'frame', teeth: 14 },
+        })
+      }
+
+      it('accepts a jackshaft alongside an idler', () => {
+        const { index, errors } = buildWith(withJackshaft)
+        expect(errors).toEqual([])
+        expect(index.brands).toHaveLength(1)
+      })
+
+      it('accepts a jackshaft on a link', () => {
+        const { errors } = buildWith((s) => {
+          Object.assign(s, {
+            jackshaft: { point: 'main', body: 'chainstay', inputTeeth: 18, outputTeeth: 14 },
+          })
+        })
+        expect(errors).toEqual([])
+      })
+
+      it('rejects a jackshaft point that is not on its body', () => {
+        const { errors } = buildWith((s) => {
+          Object.assign(s, {
+            jackshaft: { point: 'horst', body: 'frame', inputTeeth: 18, outputTeeth: 14 },
+          })
+        })
+        expect(errors).toEqual([
+          {
+            path: 'generic/trail/M.json',
+            message: expect.stringContaining(
+              'configurations.0.suspension.jackshaft.point: Point "horst" is not on body "frame"',
+            ),
+          },
+        ])
+      })
+
+      it('checks the main chain is computable for every chip combination', () => {
+        const { errors } = buildWith((s) => {
+          withJackshaft(s)
+          Object.assign(s, {
+            chips: [
+              {
+                id: 'idler',
+                label: 'Idler',
+                default: 'low',
+                positions: [
+                  { id: 'low', label: 'Low', points: {} },
+                  // Concentric with the jackshaft: no tangent run between them.
+                  { id: 'onShaft', label: 'On shaft', points: { idler: { x: -40, y: 140 } } },
+                ],
+              },
+            ],
+          })
+        })
+        expect(errors).toEqual([
+          {
+            path: 'generic/trail/M.json',
+            message: expect.stringMatching(
+              /^Configuration "standard": chips "Idler: On shaft": main chain has no tangent run .* at stroke 0 mm/,
+            ),
+          },
+        ])
+      })
+    })
+
     it('reports bad references from the schema with their path', () => {
       const { errors } = buildWith((s) => {
         s.caliperBody = 'swingarm'

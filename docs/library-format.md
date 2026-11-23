@@ -120,8 +120,11 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **`rearAxle`:** the rear-axle point. It must be on exactly one body, and not the frame.
 - **`caliperBody`:** the body the rear brake caliper is mounted on.
 - **`idler`** (optional): `point` (the idler centre), `body` (the frame or the link it's mounted on; `point` must be on that body) and `teeth`. Leave it out when there's no idler on the tension run.
-- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending).
+- **`jackshaft`** (optional): `point` (the shaft centre), `body` (the frame or the link it's mounted on; `point` must be on that body), `inputTeeth` and `outputTeeth`. The cranks drive a short **primary chain** from the chainring to the input sprocket; the output sprocket on the same shaft drives the **main chain** to the cog. It can sit alongside an `idler`. Leave it out when the chainring drives the main chain directly.
+- **`drivetrain`:** `chainring` and `cogs` (teeth; cogs as positive integers, ascending). With a jackshaft, `chainring` is still the crank chainring.
 - **`chips`** (optional): the bike's flip chips. See [Flip chips](#flip-chips).
+- **`outlines`** (optional): body silhouettes for drawing. See [Outlines](#outlines).
+- **`provenance`** (optional): per point, `{ "source", "uncertainty", "note" }`. `source` is `photo`, `measured`, `typed` (from a published figure) or `estimated`; `uncertainty` is roughly one standard deviation in mm (photo-traced pivots are typically 5–10); `note` is optional. Keys must be known points. The app doesn't use it yet; it records how far a later re-fit may move each point.
 
 ### Conventions
 
@@ -130,20 +133,23 @@ The linkage is a set of named **points**, grouped into rigid **bodies** joined b
 - **Wheel travel:** how far the rear axle rises (nominal-frame y) from top-out. **Stroke** is eye-to-eye minus the current shock length.
 - **Leverage ratio:** d(wheel travel)/d(stroke).
 - **Chain growth:** the change from top-out in the length of the chain's tension run. Sprockets use pitch radii, 12.7 / (2 sin(π/N)); the chainring is centred on the BB and the cog on the rear axle. The chain runs over the top of the chainring and the cog, and round an idler on the side away from the straight chainring-to-cog line (over it when its centre is above that line, under it when below). The run is measured from the bottom of the chainring to the bottom of the cog, both fixed to the front frame. **Pedal kickback** (°) = chain growth × 360 / (chainring teeth × 12.7).
+- **Jackshaft chains:** with a jackshaft, chain growth is measured on the **main chain**, with the output sprocket (centred on the posed jackshaft point) in place of the chainring; the idler-side rule uses the output-sprocket-to-cog line. The **primary chain** runs the same way from the bottom of the chainring, over both tops, to the bottom of the input sprocket. Its length is constant for a frame-mounted jackshaft and changes with the pose when the jackshaft is on a link. **Pedal kickback** at the cranks (°) = 360 × [g_main / (outputTeeth × 12.7) × inputTeeth / chainring + g_primary / (chainring × 12.7)], where g is each chain's growth in mm; without a jackshaft it reduces to the formula above.
 - **CoM height:** BB height at the sag point + 1.2 × stack, held constant over the travel. This is an approximation; the app lets riders override it.
-- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+- **Anti-squat** (chain-force-line method): the line through the rear axle perpendicular to its velocity meets the chain's tension segment leaving the cog (cog to idler, or cog to chainring; with a jackshaft, the main chain's segment, cog to idler or cog to output sprocket). A line from the rear contact patch through that point is measured at the front contact patch's x; anti-squat % is that height ÷ CoM height × 100.
+  - **Limitation:** with a jackshaft on a moving body, the internal reaction forces the primary and main chains put on that body aren't modelled; anti-squat uses the main chain's force line alone.
 - **Anti-rise:** the same measure for the line from the rear contact patch through the `caliperBody`'s instant centre relative to the frame (along the direction perpendicular to its velocity when that body only translates).
 - Both are evaluated in the ground stance with the fork at its sag point. Parallel lines give no value (a gap in the chart).
 
 ### Kinematic rules
 
-The schema checks references: every point a body, the shock, the rear axle or a chip override names exists, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
+The schema checks references: every point a body, the shock, the rear axle, an idler, a jackshaft or a chip override names exists, an idler's or jackshaft's point is on its body, body ids are unique, the shock eyes are on a body, `caliperBody` names a body, chip ids and each chip's position ids are unique, and each chip's `default` names one of its positions. The library build then checks, as **errors**:
 
 - **Mobility:** without the shock the linkage has exactly one degree of freedom. The Grübler count, 3 × (moving bodies) − 2 × Σ(bodies sharing a point − 1), must be 1.
 - **Shock length:** at top-out (default chips) the shock eyes are `eyeToEye` apart, ±0.5 mm.
 - **Axle position:** at top-out (default chips) the rear-axle point matches `chainstayLength` and `bbDrop`, ±0.5 mm.
 - **Assembly:** for **every** chip combination, the linkage assembles over the full stroke (solved in steps of at most 0.5 mm) without a branch flip: no body may turn more than 5° in one step.
 - **Travel:** for every chip combination, wheel travel strictly increases with stroke.
+- **Chain runs:** for every chip combination, at every step of the stroke and on every cog, a tangent joins each pair of consecutive sprockets on the main chain (and a jackshaft's primary chain): no sprocket overlaps the next so far that the chain can't run between them.
 
 Messages name the configuration, the chip combination (e.g. `chips "Shock mount: Low"`), the culprit (a point, body or the shock) and the stroke where it failed.
 
@@ -167,6 +173,50 @@ The generic trail seed has a high/low shock-mount chip. "Low" moves the frame sh
     "positions": [
       { "id": "high", "label": "High", "points": {} },
       { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } } }
+    ]
+  }
+]
+```
+
+### Outlines
+
+`outlines` gives bodies a silhouette, drawn instead of the default tubes and plates. Each entry is `{ "body", "path", "holes" }`:
+
+- **`body`:** the body the outline belongs to. It moves with that body.
+- **`path`:** the closed outline, at least 3 vertices, in order round the shape.
+- **`holes`** (optional): cut-outs, each a ring of at least 3 vertices. The outline is filled even-odd, so holes show through.
+
+A body can have more than one outline. The app smooths each ring with a closed Catmull-Rom curve through its vertices, so a few dozen vertices give a smooth shape. All bikes share one neutral theme: the frame darker, moving bodies a mid tone, both with a thin edge stroke. Pivots, the chip-pivot highlight, axle paths, the chain and the shock are drawn on top. A frame outline also replaces the front-triangle tubes.
+
+**Vertices are anchored**, not absolute. Each is `{ "a", "b", "u", "v" }`: two anchor names and coordinates in the frame where the vector from `a` to `b` is the unit x-axis and its perpendicular, turned 90° anticlockwise, the y-axis:
+
+```
+d = B − A
+P = A + u·d + v·(−d.y, d.x)
+```
+
+and, inverting it for an absolute point P, with w = P − A:
+
+```
+u = (w.x·d.x + w.y·d.y) / |d|²
+v = (w.y·d.x − w.x·d.y) / |d|²
+```
+
+The map is a similarity transform of the two anchors, so:
+
+- A link outline anchored to the link's own points follows the link's rigid motion exactly through the travel, and follows its pivots when they're edited or moved by a chip.
+- The `frame` body may also anchor to the geometry landmarks `bb`, `headTubeTop`, `headTubeBottom` and `seatTubeTop` (the solver's points for the configuration). A frame outline anchored to them stretches when reach, stack, head angle or seat tube change, and stays attached.
+
+The schema checks that `body` exists, each anchor is a point on that body (or, for `frame`, a landmark), `a` and `b` differ, and each ring has at least 3 vertices. Don't compute anchors by hand: the tracing tool exports them. Pick anchors near the vertex and well apart, so a small pivot edit doesn't swing distant vertices.
+
+```json
+"outlines": [
+  {
+    "body": "rocker",
+    "path": [
+      { "a": "rockerPivot", "b": "shockRockerEye", "u": -0.2, "v": 0.3 },
+      { "a": "rockerPivot", "b": "seatstayPivot", "u": 1.1, "v": 0.2 },
+      { "a": "seatstayPivot", "b": "shockRockerEye", "u": 0.5, "v": -0.4 }
     ]
   }
 ]
@@ -261,3 +311,54 @@ Each file has one or more `configurations`. Chips in a rear linkage are first-cl
 An optional per-configuration block of numbers the manufacturer quotes: `wheelbase`, `trail`, `bbHeight`, `effectiveTopTube`, `frontCentre`. Every field is optional. The app doesn't display them; the library build solves each configuration and **warns** when a published value differs from the solver by more than ±5 mm (lengths) or ±0.2° (angles). The tolerances live in `TOLERANCES` in `src/library/crossCheck.ts`. A warning usually means a typo, a different measuring convention (check BB drop and `lowerHeadsetStack`), or tyre-size approximation.
 
 All derived values are measured with the bike standing on flat ground on both tyres, except effective top tube, which is `reach + stack / tan(seatAngle)` in the nominal frame, as manufacturers quote it.
+
+## Tracing projects
+
+A tracing project (`tracing/<brand>/<model-year>/<size>.trace.json`) records how a bike file's points were traced from a side-on photo, so the trace can be reopened and re-fitted. Its JSON Schema is `public/schema/trace.schema.json`, emitted from `src/tracing/traceSchema.ts` alongside the bike schema. Photos are never committed; `photo` identifies one by `url`, `filename`, pixel `width` and `height`, and `sha256`.
+
+Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates are the bike file's (BB at the origin, y up).
+
+- **`bike`**, **`configuration`:** the bike file's identity fields, and the id and label of the traced configuration.
+- **`photo`:** as above, or `null` for a project opened from a bike file.
+- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `tyreTop` and `tyreBottom` (any subset); and `dimensions`, known lengths in mm: `wheelbase` (axle to axle), `chainstay` (rear axle to BB), `eyeToEye` (shock eyes) and `wheelDiameter` (tyre top to bottom). Optionally `geometry`: the photographed bike's `frame`, `fork` and `wheels`, when the photo shows another size or wheel setup than the one traced (see [Photos of another size](#photos-of-another-size)).
+- **`points`:** clicked point positions, in pixels.
+- **`typed`:** exact positions in mm. They win over clicks and stay fixed in the fit.
+- **`provenance`:** per point, as in the bike file.
+- **`constraints`:** `{ "a", "b", "length", "tolerance" }`, known distances in mm, such as a link length.
+- **`topology`** (optional until picked): the suspension block without `points`, `outlines`, `provenance` and `drivetrain`.
+- **`outlines`:** per body, a `path` and optional `holes`, in pixels.
+- **`geometry`:** the configuration's `frame`, `fork`, `wheels`, optional `published`, and the suspension `drivetrain`.
+
+The schema checks that every constraint end, provenance key and topology body point is clicked or typed, that constraints join two different points, and that outlines name topology bodies.
+
+### Fitting
+
+1. **Calibration** maps pixels to mm with a least-squares similarity (scale, rotation, translation). The `bb`, `rearAxle`, `frontAxle`, `headTubeTop` and `headTubeBottom` clicks are matched to where the geometry puts them; known dimensions add scale terms between their two clicks. It needs at least two matched landmarks, and reports the RMS and each landmark's residual in mm.
+2. **The point fit** adjusts the clicked points (mapped to mm) to honour the constraints, minimising Σ(displacement ÷ uncertainty)² + Σ(constraint residual ÷ tolerance)². A click's uncertainty comes from its provenance (5 mm without one); typed points and zero-uncertainty points don't move. It reports each constraint's fitted distance and residual.
+
+A project with `photo: null` isn't calibrated: its pixels are mm with y flipped (`x_px = x_mm`, `y_px = −y_mm`).
+
+### Photos of another size
+
+Press photos often show a different size, or a mullet where the traced size is full 29. Give the photographed bike's geometry as `calibration.geometry`, and:
+
+- **Calibration** matches the landmark clicks to where _that_ geometry puts them, so the photo is scaled and levelled correctly.
+- **Points** are assumed shared between sizes, which holds for most rear ends. Type any that differ, at least the rear axle at the traced size's chainstay and BB drop.
+- **Outlines** are anchored where the photographed bike's frame landmarks and rear axle sit, then resolved on the traced bike. A frame outline stretches onto the traced size's head tube and seat tube, and the rear axle's body follows the typed axle.
+
+### Export and import
+
+`src/tracing/convert.ts` turns a project into a one-configuration bike file:
+
+1. Calibrate (skipped when nothing is clicked and there are no outlines).
+2. Fit the points. Every clicked and typed point becomes a suspension point, rounded to 0.001 mm.
+3. Anchor each pixel outline to its body: each vertex to its nearest anchor and the next nearest at least 1 mm from it (for `frame`, the frame landmarks count as anchors). `u` and `v` are rounded to 6 decimals. With `calibration.geometry`, the vertices are anchored among the photographed bike's anchors, but the pair is the one nearest where the vertex lands on the traced bike, so a re-imported bike file re-anchors to the same pairs. A vertex where no pair settles (the nearest pair swaps as the photographed bike stretches onto the traced one) gets a warning; move it a little.
+4. Copy the provenance.
+5. Check the traced rear axle (with the default chips) against `chainstayLength` and `bbDrop`. If it is more than ±0.5 mm from where they put it, both are re-derived from the axle (to 0.1 mm) with a warning; type the rear axle to keep published numbers instead.
+6. Validate with the bike file parser (failures are errors), then solve the geometry and run the library build's suspension checks (failures are warnings).
+
+Without a topology the export has no suspension block. Importing a bike file opens one configuration (the default unless another is chosen) as a project with every point typed, no photo, no clicks, the provenance kept and the outlines resolved back to (y-flipped) mm. Exporting it again reproduces the configuration, except that outlines are re-anchored to their nearest anchors.
+
+### Templates
+
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot, Horst 4-bar, short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.

@@ -540,6 +540,41 @@
                 ],
                 "additionalProperties": false
               },
+              "jackshaft": {
+                "description": "Jackshaft: the chainring drives a primary chain to the input sprocket, and the output sprocket on the same shaft drives the main chain. Absent without one.",
+                "type": "object",
+                "properties": {
+                  "point": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Shaft centre; must be on `body`."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The frame or the link the shaft is mounted on."
+                  },
+                  "inputTeeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Sprocket the primary chain from the chainring drives."
+                  },
+                  "outputTeeth": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Sprocket that drives the main chain to the cog."
+                  }
+                },
+                "required": [
+                  "point",
+                  "body",
+                  "inputTeeth",
+                  "outputTeeth"
+                ],
+                "additionalProperties": false
+              },
               "drivetrain": {
                 "type": "object",
                 "properties": {
@@ -639,6 +674,128 @@
                     "positions"
                   ],
                   "additionalProperties": false
+                }
+              },
+              "outlines": {
+                "description": "Body silhouettes, each vertex anchored to two of its body's points (or, for \"frame\", frame landmarks).",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "body": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "path": {
+                      "minItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "a": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "b": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "u": {
+                            "type": "number"
+                          },
+                          "v": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "a",
+                          "b",
+                          "u",
+                          "v"
+                        ],
+                        "additionalProperties": false,
+                        "description": "a + u·(b − a) + v·perp(b − a), where perp turns a vector 90° anticlockwise: the vertex in the frame where a→b is the unit x-axis."
+                      },
+                      "description": "The closed outline."
+                    },
+                    "holes": {
+                      "description": "Cut-outs, drawn as holes (even-odd fill).",
+                      "type": "array",
+                      "items": {
+                        "minItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "b": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "u": {
+                              "type": "number"
+                            },
+                            "v": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "a",
+                            "b",
+                            "u",
+                            "v"
+                          ],
+                          "additionalProperties": false,
+                          "description": "a + u·(b − a) + v·perp(b − a), where perp turns a vector 90° anticlockwise: the vertex in the frame where a→b is the unit x-axis."
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "provenance": {
+                "description": "Per point: its source and uncertainty. Keys must be known points.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "photo",
+                        "measured",
+                        "typed",
+                        "estimated"
+                      ],
+                      "description": "Traced from a photo, measured on a bike, typed from a published figure, or estimated."
+                    },
+                    "uncertainty": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Roughly one standard deviation, in mm."
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "uncertainty"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Where a point came from and how far to trust it."
                 }
               }
             },

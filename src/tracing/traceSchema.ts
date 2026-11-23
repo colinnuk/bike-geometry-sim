@@ -1,0 +1,201 @@
+/**
+ * Tracing project format: everything needed to turn a side-on photo plus
+ * published numbers into a bike file, and to re-fit it later. Committed per
+ * real bike at `tracing/<brand>/<model-year>/<size>.trace.json`; the photo
+ * itself stays out of git and is identified by `photo`.
+ *
+ * Pixel coordinates are the photo's own: origin top-left, x right, y down.
+ * Millimetre coordinates are the bike file's: BB at the origin, x forward, y up.
+ *
+ * Only type imports from the app here (bar the schema module), so Node can run
+ * the schema scripts directly with type stripping.
+ */
+import { z } from 'zod'
+import {
+  categorySchema,
+  forkSchema,
+  frameSchema,
+  pointSchema,
+  provenanceSchema,
+  publishedSchema,
+  suspensionFields,
+  wheelSchema,
+} from '../library/bikeSchema.ts'
+
+export const TRACE_VERSION = 1
+export const TRACE_SCHEMA_URL = '/schema/trace.schema.json'
+
+/** Photo features clicked to scale and level the photo. */
+export const CALIBRATION_LANDMARKS = [
+  'rearAxle',
+  'frontAxle',
+  'bb',
+  'headTubeTop',
+  'headTubeBottom',
+  'shockBodyEye',
+  'shockShaftEye',
+  'tyreTop',
+  'tyreBottom',
+] as const
+export type CalibrationLandmark = (typeof CALIBRATION_LANDMARKS)[number]
+
+/** Known dimensions, each measured in the photo between two landmarks. */
+export const DIMENSION_ENDS = {
+  wheelbase: ['rearAxle', 'frontAxle'],
+  chainstay: ['rearAxle', 'bb'],
+  eyeToEye: ['shockBodyEye', 'shockShaftEye'],
+  wheelDiameter: ['tyreTop', 'tyreBottom'],
+} as const satisfies Record<string, readonly [CalibrationLandmark, CalibrationLandmark]>
+export type Dimension = keyof typeof DIMENSION_ENDS
+
+const px = pointSchema.describe('Photo pixels: origin top-left, y down.')
+const mm = pointSchema.describe('Bike mm: BB at the origin, x forward, y up.')
+const name = z.string().min(1)
+const length = z.number().positive()
+
+export const photoSchema = z.strictObject({
+  url: z.url().nullable().describe('Where the photo was published, if known.'),
+  filename: z.string().min(1),
+  width: z.int().positive().describe('Pixels.'),
+  height: z.int().positive().describe('Pixels.'),
+  sha256: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, 'A lowercase hex SHA-256')
+    .describe('Of the file as loaded, to find and verify the right image.'),
+})
+
+export const calibrationSchema = z.strictObject({
+  landmarks: z.partialRecord(z.enum(CALIBRATION_LANDMARKS), px),
+  dimensions: z
+    .strictObject({
+      wheelbase: length.optional(),
+      chainstay: length.optional(),
+      eyeToEye: length.optional(),
+      wheelDiameter: length.optional().describe('Outer tyre diameter, tyreTop to tyreBottom.'),
+    })
+    .describe('Published or measured lengths (mm) between landmark pairs.'),
+  geometry: z
+    .strictObject({
+      frame: frameSchema,
+      fork: forkSchema,
+      wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
+    })
+    .optional()
+    .describe(
+      'The photographed bike, when it is not the one traced (another size or wheel setup). ' +
+        'Landmarks are placed from it, and outlines anchored in it so they stretch to the traced bike.',
+    ),
+})
+
+export const constraintSchema = z
+  .strictObject({
+    a: name,
+    b: name,
+    length: length.describe('mm'),
+    tolerance: length.describe('mm; how far the fit may miss the length, roughly.'),
+  })
+  .describe('A known distance between two points, e.g. a link length.')
+
+const { bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips, drivetrain } =
+  suspensionFields
+
+export const topologySchema = z
+  .strictObject({ bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips })
+  .describe('The suspension block without its points, outlines, provenance or drivetrain.')
+
+export const outlineVertexSchema = px.extend({
+  anchors: z
+    .tuple([name, name])
+    .optional()
+    .describe(
+      'Anchors the vertex to this pair on export instead of its nearest. Give every vertex along an edge that must stretch as one line, such as a tube, the same pair.',
+    ),
+})
+
+const ring = z.array(outlineVertexSchema).min(3, 'An outline needs at least 3 vertices')
+
+export const pxOutlineSchema = z.strictObject({
+  body: name,
+  path: ring,
+  holes: z.array(ring).optional(),
+})
+
+export const traceGeometrySchema = z.strictObject({
+  frame: frameSchema,
+  fork: forkSchema,
+  wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
+  published: publishedSchema.optional(),
+  drivetrain,
+})
+
+export const traceProjectSchema = z
+  .strictObject({
+    $schema: z.string().optional(),
+    traceVersion: z.literal(TRACE_VERSION),
+    bike: z.strictObject({
+      brand: name,
+      model: name,
+      year: z.int().min(1900).max(2100).nullable(),
+      size: name,
+      category: categorySchema,
+      source: z.strictObject({ url: z.url().nullable(), notes: z.string().nullable() }),
+    }),
+    configuration: z.strictObject({ id: name, label: name }),
+    photo: photoSchema.nullable().describe('Null when the project came from a bike file.'),
+    calibration: calibrationSchema,
+    points: z.record(name, px).describe('Clicked point positions.'),
+    typed: z.record(name, mm).describe('Exact positions; these win over clicks and stay fixed.'),
+    provenance: z.record(name, provenanceSchema),
+    constraints: z.array(constraintSchema),
+    topology: topologySchema.optional().describe('Absent until a topology is picked.'),
+    outlines: z.array(pxOutlineSchema),
+    geometry: traceGeometrySchema,
+  })
+  .superRefine((p, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: 'custom', path, message })
+    const known = (point: string) => Object.hasOwn(p.points, point) || Object.hasOwn(p.typed, point)
+    const checkPoint = (point: string, path: (string | number)[]) => {
+      if (!known(point)) issue(path, `Point "${point}" is neither clicked nor typed`)
+    }
+
+    for (const point of Object.keys(p.provenance)) checkPoint(point, ['provenance', point])
+    p.constraints.forEach((c, i) => {
+      checkPoint(c.a, ['constraints', i, 'a'])
+      checkPoint(c.b, ['constraints', i, 'b'])
+      if (c.a === c.b) issue(['constraints', i], 'A constraint needs two different points')
+    })
+
+    const bodyIds = new Set(p.topology?.bodies.map((b) => b.id))
+    p.topology?.bodies.forEach((body, i) =>
+      body.points.forEach((point, j) => checkPoint(point, ['topology', 'bodies', i, 'points', j])),
+    )
+    p.outlines.forEach((outline, i) => {
+      if (!bodyIds.has(outline.body))
+        issue(['outlines', i, 'body'], `Unknown body "${outline.body}"`)
+    })
+  })
+  .meta({
+    title: 'Bike tracing project',
+    description: `A photo trace of one bike configuration. traceVersion ${TRACE_VERSION}; pixels y-down, mm y-up from the BB.`,
+  })
+
+export type TraceProject = z.infer<typeof traceProjectSchema>
+export type Topology = z.infer<typeof topologySchema>
+export type DistanceConstraint = z.infer<typeof constraintSchema>
+export type PhotoMeta = z.infer<typeof photoSchema>
+
+export type ParseTraceProjectResult =
+  { ok: true; project: TraceProject } | { ok: false; errors: string[] }
+
+/** Validates an unknown value (e.g. an imported file) as a tracing project. Never throws. */
+export function parseTraceProject(input: unknown): ParseTraceProjectResult {
+  const result = traceProjectSchema.safeParse(input)
+  if (result.success) return { ok: true, project: result.data }
+  return {
+    ok: false,
+    errors: result.error.issues.map(
+      (issue) => `${issue.path.length ? issue.path.join('.') : '(root)'}: ${issue.message}`,
+    ),
+  }
+}

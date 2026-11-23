@@ -114,6 +114,7 @@ function prepare(suspension: Suspension): Prepared {
     shock.shaftEye,
     rearAxle,
     ...(suspension.idler ? [suspension.idler.point] : []),
+    ...(suspension.jackshaft ? [suspension.jackshaft.point] : []),
   ]
   const unknown = referenced.find((p) => !Object.hasOwn(points, p))
   if (unknown !== undefined) return fail('reference', unknown, `Unknown point "${unknown}"`)
@@ -568,7 +569,8 @@ export function checkSuspension(
       suspension.chips?.length
         ? `chips "${chipCombinationLabel(suspension, combination)}": ${problem}`
         : problem
-    const result = sweepSuspension(withChips(suspension, combination))
+    const chained = withChips(suspension, combination)
+    const result = sweepSuspension(chained)
     if (!result.ok) {
       // Mobility and references don't depend on the chips: report them once.
       if (result.error.kind === 'mobility' || result.error.kind === 'reference') {
@@ -582,6 +584,15 @@ export function checkSuspension(
     const stall = samples.findIndex((s, i) => i > 0 && s.wheelTravel <= samples[i - 1]!.wheelTravel)
     if (stall !== -1) {
       problems.push(named(`wheel travel stops increasing at stroke ${fmt(samples[stall]!.stroke)}`))
+    }
+    chain: for (const sample of samples) {
+      for (const cog of suspension.drivetrain.cogs) {
+        const problem = chainRunProblem(chained, sample, cog)
+        if (problem) {
+          problems.push(named(`${problem} at stroke ${fmt(sample.stroke)}`))
+          break chain
+        }
+      }
     }
   }
   return problems
@@ -656,34 +667,42 @@ function wrap(s: Sprocket, from: number, to: number): number {
   return turn - full * Math.floor((turn + Math.PI / 2) / full)
 }
 
+/** The chainring, centred on the BB. */
+const chainringOf = (suspension: Suspension): Sprocket => ({
+  centre: { x: 0, y: 0 },
+  radius: sprocketRadius(suspension.drivetrain.chainring),
+  sense: 1,
+})
+
 /**
- * The tension run at a linkage pose: from a frame-fixed reference at the
- * bottom of the chainring, over the top of the ring, round any idler (on the
- * side away from the straight ring-to-cog line) and over the top of the cog
- * to a frame-fixed reference at its bottom. Both references are where the
- * chain heads forward (+x).
+ * The main chain's tension run at a linkage pose: from a frame-fixed reference
+ * at the bottom of the drive sprocket (the chainring, or a jackshaft's output
+ * sprocket), over its top, round any idler (on the side away from the
+ * straight drive-to-cog line) and over the top of the cog to a frame-fixed
+ * reference at its bottom. Both references are where the chain heads forward (+x).
  */
 function sprocketsOf(
   suspension: Suspension,
   pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
   cog: number,
 ): Sprocket[] {
-  const ring: Sprocket = {
-    centre: { x: 0, y: 0 },
-    radius: sprocketRadius(suspension.drivetrain.chainring),
-    sense: 1,
-  }
+  const { jackshaft } = suspension
+  const jackshaftCentre = jackshaft && pose.points[jackshaft.point]
+  const drive: Sprocket =
+    jackshaft && jackshaftCentre
+      ? { centre: jackshaftCentre, radius: sprocketRadius(jackshaft.outputTeeth), sense: 1 }
+      : chainringOf(suspension)
   const rear: Sprocket = { centre: pose.rearAxle, radius: sprocketRadius(cog), sense: 1 }
-  const sprockets = [ring, rear]
+  const sprockets = [drive, rear]
   const idlerCentre = suspension.idler && pose.points[suspension.idler.point]
   if (suspension.idler && idlerCentre) {
-    // The straight run leaves the ring's contact point along d; right(d) points
-    // above it, so the idler centre's offset along right(d) says which side it's on.
-    const { heading } = tangent(ring, rear)
+    // The straight run leaves the drive sprocket's contact point along d; right(d)
+    // points above it, so the idler centre's offset along right(d) says which side it's on.
+    const { heading } = tangent(drive, rear)
     const right = { x: Math.sin(heading), y: -Math.cos(heading) }
     const side =
-      right.x * (idlerCentre.x - ring.radius * right.x) +
-      right.y * (idlerCentre.y - ring.radius * right.y)
+      right.x * (idlerCentre.x - drive.centre.x - drive.radius * right.x) +
+      right.y * (idlerCentre.y - drive.centre.y - drive.radius * right.y)
     sprockets.splice(1, 0, {
       centre: idlerCentre,
       radius: sprocketRadius(suspension.idler.teeth),
@@ -691,6 +710,20 @@ function sprocketsOf(
     })
   }
   return sprockets
+}
+
+/**
+ * A jackshaft's primary chain at a pose: from the bottom of the chainring,
+ * over both tops, to the bottom of the input sprocket. Empty without one.
+ */
+function primarySprocketsOf(suspension: Suspension, pose: Pick<LinkagePose, 'points'>): Sprocket[] {
+  const { jackshaft } = suspension
+  const centre = jackshaft && pose.points[jackshaft.point]
+  if (!jackshaft || !centre) return []
+  return [
+    chainringOf(suspension),
+    { centre, radius: sprocketRadius(jackshaft.inputTeeth), sense: 1 },
+  ]
 }
 
 /** The chain's arc round one sprocket; tangent segments join consecutive wraps. */
@@ -703,12 +736,8 @@ export interface ChainWrap {
   sweep: number
 }
 
-function chainRun(
-  suspension: Suspension,
-  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
-  cog: number,
-): { length: number; wraps: ChainWrap[] } {
-  const sprockets = sprocketsOf(suspension, pose, cog)
+/** A run's length and wraps, from heading +x at its first sprocket to heading +x at its last. */
+function chainRun(sprockets: Sprocket[]): { length: number; wraps: ChainWrap[] } {
   const tangents = sprockets.slice(1).map((s, i) => tangent(sprockets[i]!, s))
   const headings = [0, ...tangents.map((t) => t.heading), 0]
   let length = tangents.reduce((sum, t) => sum + t.length, 0)
@@ -729,13 +758,62 @@ function chainRun(
   return { length, wraps }
 }
 
-/** The chain's tension run at a pose, as the arcs round each sprocket in order. */
+/**
+ * Why a chain run can't be computed at a pose, or null when it can: some pair
+ * of consecutive sprockets overlaps so that no tangent joins them.
+ */
+function chainRunProblem(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): string | null {
+  const main = suspension.jackshaft ? 'jackshaft' : 'chainring'
+  const runs: [string, Sprocket[], string[]][] = [
+    ['main chain', sprocketsOf(suspension, pose, cog), [main, 'idler', `${cog}T cog`]],
+    ['primary chain', primarySprocketsOf(suspension, pose), ['chainring', 'jackshaft']],
+  ]
+  for (const [run, sprockets, names] of runs) {
+    // The idler, when there is one, is the middle sprocket of the main run.
+    const named = sprockets.length === 2 ? [names[0]!, names.at(-1)!] : names
+    for (let i = 1; i < sprockets.length; i++) {
+      const [a, b] = [sprockets[i - 1]!, sprockets[i]!]
+      const m = Math.hypot(b.centre.x - a.centre.x, b.centre.y - a.centre.y)
+      const k = b.sense * b.radius - a.sense * a.radius
+      if (!(m - Math.abs(k) > TOLERANCE)) {
+        return `${run} has no tangent run from the ${named[i - 1]} to the ${named[i]}`
+      }
+    }
+  }
+  return null
+}
+
+/** Both chains' tension runs at a pose, each as the arcs round its sprockets in order. */
+export interface ChainRuns {
+  /** From the chainring (or a jackshaft's output sprocket), round any idler, to the cog. */
+  main: ChainWrap[]
+  /** From the chainring to a jackshaft's input sprocket; empty without a jackshaft. */
+  primary: ChainWrap[]
+}
+
+export function chainRuns(
+  suspension: Suspension,
+  pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
+  cog: number,
+): ChainRuns {
+  const primary = primarySprocketsOf(suspension, pose)
+  return {
+    main: chainRun(sprocketsOf(suspension, pose, cog)).wraps,
+    primary: primary.length > 0 ? chainRun(primary).wraps : [],
+  }
+}
+
+/** The main chain's tension run at a pose, as the arcs round each sprocket in order. */
 export function chainWraps(
   suspension: Suspension,
   pose: Pick<LinkagePose, 'points' | 'rearAxle'>,
   cog: number,
 ): ChainWrap[] {
-  return chainRun(suspension, pose, cog).wraps
+  return chainRun(sprocketsOf(suspension, pose, cog)).wraps
 }
 
 /** The chain's tension run at a pose, as a polyline (tangent segments and sampled arcs). */
@@ -757,24 +835,42 @@ export function chainPath(
 export interface ChainSample {
   stroke: number
   wheelTravel: number
-  /** Change in the tension run's length from top-out (mm). */
+  /** Change in the main chain's tension run length from top-out (mm). */
   growth: number
-  /** Pedal kickback (°). */
+  /** Change in a jackshaft's primary-chain tension run from top-out (mm); 0 without one. */
+  primaryGrowth: number
+  /** Pedal kickback at the cranks (°). */
   kickback: number
 }
 
-/** Chain growth and pedal kickback in `cog` over a sweep of `suspension`. */
+/**
+ * Chain growth and pedal kickback in `cog` over a sweep of `suspension`. With
+ * a jackshaft, main-chain growth turns the shaft by g / (outputTeeth × 12.7)
+ * of a turn, which the primary chain gears down by inputTeeth / chainring;
+ * primary-chain growth turns the cranks directly.
+ */
 export function chainGrowth(suspension: Suspension, sweep: Sweep, cog: number): ChainSample[] {
-  const lengths = sweep.samples.map((sample) => chainRun(suspension, sample, cog).length)
-  return sweep.samples.map((sample, i) => {
-    const growth = lengths[i]! - lengths[0]!
-    return {
-      stroke: sample.stroke,
-      wheelTravel: sample.wheelTravel,
-      growth,
-      kickback: pedalKickback(growth, suspension.drivetrain.chainring),
-    }
-  })
+  const { jackshaft, drivetrain } = suspension
+  const growthOf = (lengths: number[]) => lengths.map((length) => length - lengths[0]!)
+  const main = growthOf(
+    sweep.samples.map((sample) => chainRun(sprocketsOf(suspension, sample, cog)).length),
+  )
+  const primary = jackshaft
+    ? growthOf(
+        sweep.samples.map((sample) => chainRun(primarySprocketsOf(suspension, sample)).length),
+      )
+    : main.map(() => 0)
+  return sweep.samples.map((sample, i) => ({
+    stroke: sample.stroke,
+    wheelTravel: sample.wheelTravel,
+    growth: main[i]!,
+    primaryGrowth: primary[i]!,
+    kickback: jackshaft
+      ? (pedalKickback(main[i]!, jackshaft.outputTeeth) * jackshaft.inputTeeth) /
+          drivetrain.chainring +
+        pedalKickback(primary[i]!, drivetrain.chainring)
+      : pedalKickback(main[i]!, drivetrain.chainring),
+  }))
 }
 
 /**

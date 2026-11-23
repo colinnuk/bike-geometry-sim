@@ -1,0 +1,1008 @@
+{
+  "$schema": "/schema/trace.schema.json",
+  "traceVersion": 1,
+  "bike": {
+    "brand": "Pivot",
+    "model": "Phoenix",
+    "year": 2026,
+    "size": "S4",
+    "category": "downhill",
+    "source": {
+      "url": "https://www.pivotcycles.com/en/bikes/phoenix",
+      "notes": "Pivot Phoenix (DW6, 2025 launch, current 2026 builds), S4, MX only (29 front, 27.5 rear; Pivot offers no 29 rear), so this file has no separate mullet configuration. Geometry from the Low table of the geometry chart at https://www.pivotcycles.com/en/bikes/phoenix (rendered by JavaScript; read in a browser, Nov 2026). S4 Low: reach 515, stack 635, head angle 62.5, seat angle (eff.) 77.3, head tube 106, seat tube 410, top tube 658, chainstay 443, BB height 349, wheelbase 1333, standover 702. S4 High: reach 520, stack 631, head angle 62.93, seat angle 77.73, chainstay 440, BB height 355, wheelbase 1330. Bike Insights mirrors the Low table (https://bikeinsights.com/bike-geometries/68698ddf662361001abbb326-2025-low-pivot-cycles-phoenix-dh-carbon-s3). S4 is the size whose Low reach (515) is nearest the V10 XL's 499; S3 is 480. In High, S3 (485) would be nearer than S4 (520). 210 mm rear from a 225x75 shock, 200 mm fork, 27t Praxis chainring driving a dual-sprocket jackshaft (\"dual-idler, dual-chain\"; effective ring \"around 35-36T\"), Hi/Lo flip chip and a suspension (progression) chip at the lower shock mount (https://flowmountainbike.com/post-all/2025-pivot-phoenix/, https://enduro-mtb.com/en/pivot-phoenix-2025-test/). Stock shocks are air on every build (Fox Float X2, RockShox Vivid). Cassette: SRAM XX DH 10-24 (10,12,14,16,18,21,24) as on the Special Edition (https://www.sram.com/en/sram/models/cs-xs-797-a1). Points were traced from a press photo of what calibrates as an S3 (front triangle RMS 2.7 mm), sitting about 18 mm into its travel. The moving bodies were carried to top-out through the linkage; the S4 rear axle is typed from its chainstay and BB drop. See tracing/pivot/phoenix-2026/S4.trace.json. ASSUMPTIONS AND ESTIMATES (verify): (1) The two DW links sit behind the jackshaft and its guard. All four of their pivots are estimated (±20 mm), solved for the published 210 mm, a progressive leverage curve (about 3.5 to 2.5), Flow's axle path (about 17 mm rearward at sag, about 5 mm more, then forward late in the stroke; this file gives 14, 19 and back to 13), anti-squat near 120% to mid-travel then falling, and anti-rise above 100%. Pivot publishes curves only as images. (2) Topology: a 6-bar with the chainstay on the two DW links, a seatstay from near the dropout to a rocker on the seat tube, and the rocker driving the shock to the lower mount. The stays have no axle pivot (they flex under 1°); the flex is modelled as a virtual pivot where the stays meet, about 60 mm ahead of and above the axle. (3) Jackshaft on the frame: 14t input and 18t output are estimates (effective ring 27 x 18/14 = 34.7t); the output size is read from the photo. Which jackshaft sprocket faces out is not published. (4) Flip chip (High/Low) modelled as a 1.7 mm shift of the rocker shock eye along the shock that drops the top-out axle 6 mm (BB height 349 to 355); it gives chainstay 441 against the published 440. Which pivot the chip moves is not published (Enduro says the shock mount, Flow the rocker). (5) Suspension chip modelled as the lower shock eye swung forward on a 225 mm arc about the top-out upper eye, giving 7 points less progression (28% to 21%) per Enduro's \"7% less progression\". Whether that means points or percent of the progression is not stated. (6) BB drop: Pivot lists 8.5 mm in both settings, which doesn't fit BB height 349 (Low) and 355 (High) with any stock tyre. This file uses the rear BB drop 4 that BB height 349 gives with a 27.5x2.4 rear (rear radius 353). Tyres assumed 2.4 (Continental Kryptotal in the photo). (7) Fork: axle-to-crown 611 (including any lower headset stack) and offset 52 are derived so the bike sits level at BB height 349 with a wheelbase near 1333 (1335 here); Bike Insights lists offset 43, which doesn't fit the chart. Stock forks (Fox 40, RockShox BoXXer) are air; no chamber data, so the fork spring is left at the default. (8) Shock air chamber is the app's approximate default (36 mm piston, 175 mm positive, 20 mm negative); Fox and RockShox publish no chamber volumes. (9) Sources disagree: Enduro's table lists S1-S4 reach 435/465/490/515 and BB height 140 (a typo), while its text says 440-520; Blister gives chainstay 443 and stack 635 for Low, matching Pivot's Low table. Pivot's tables used."
+    }
+  },
+  "configuration": {
+    "id": "mx",
+    "label": "MX (29/27.5)"
+  },
+  "photo": {
+    "url": null,
+    "filename": "2.png",
+    "width": 1568,
+    "height": 983,
+    "sha256": "a2c592da3788e31e12093ac9abc2fb4fb0bba847b630daadfbdcded2844598d5"
+  },
+  "calibration": {
+    "landmarks": {
+      "bb": {
+        "x": 625,
+        "y": 634
+      },
+      "headTubeTop": {
+        "x": 992,
+        "y": 152
+      },
+      "headTubeBottom": {
+        "x": 1030,
+        "y": 222
+      },
+      "tyreTop": {
+        "x": 1268,
+        "y": 318.5
+      },
+      "tyreBottom": {
+        "x": 1268,
+        "y": 879
+      }
+    },
+    "dimensions": {
+      "wheelDiameter": 744
+    },
+    "geometry": {
+      "frame": {
+        "stack": 635,
+        "reach": 480,
+        "headAngle": 62.5,
+        "seatAngle": 77.3,
+        "headTubeLength": 106,
+        "seatTubeLength": 410,
+        "chainstayLength": 443,
+        "bbDrop": 4
+      },
+      "fork": {
+        "axleToCrown": 611,
+        "offset": 52,
+        "lowerHeadsetStack": 0,
+        "travel": 200
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 61
+        },
+        "rear": {
+          "rim": "27.5",
+          "tyreWidth": 61
+        }
+      }
+    }
+  },
+  "points": {
+    "rockerFrame": {
+      "x": 623.24,
+      "y": 453.15
+    },
+    "shockFrameEye": {
+      "x": 689.96,
+      "y": 587.02
+    },
+    "jackshaft": {
+      "x": 616.98,
+      "y": 560.01
+    },
+    "seatstayRocker": {
+      "x": 604.06,
+      "y": 400.11
+    },
+    "shockRockerEye": {
+      "x": 660.79,
+      "y": 419.19
+    }
+  },
+  "typed": {
+    "upperLinkFrame": {
+      "x": 10.68,
+      "y": 116.84
+    },
+    "upperLinkChainstay": {
+      "x": -41.56,
+      "y": 134.06
+    },
+    "lowerLinkFrame": {
+      "x": 20.68,
+      "y": 81.23
+    },
+    "lowerLinkChainstay": {
+      "x": -12.63,
+      "y": 119.87
+    },
+    "seatstayChainstay": {
+      "x": -406.752,
+      "y": 51.6
+    },
+    "rearAxle": {
+      "x": -442.982,
+      "y": 4
+    }
+  },
+  "provenance": {
+    "rockerFrame": {
+      "source": "photo",
+      "uncertainty": 8,
+      "note": "The rocker's frame pivot on the seat tube, moved about 6 mm within its uncertainty with the hidden DW links."
+    },
+    "shockFrameEye": {
+      "source": "photo",
+      "uncertainty": 5,
+      "note": "The lower shock mount bolt on the down tube, where the suspension (progression) chip sits; the Progressive position."
+    },
+    "jackshaft": {
+      "source": "photo",
+      "uncertainty": 6,
+      "note": "Centre of the outboard (main-chain) jackshaft sprocket, under the upper chain guard."
+    },
+    "seatstayRocker": {
+      "source": "photo",
+      "uncertainty": 8,
+      "note": "The seatstay-rocker pivot. The photo shows the bike about 18 mm into its travel; carried to top-out through the linkage."
+    },
+    "shockRockerEye": {
+      "source": "photo",
+      "uncertainty": 8,
+      "note": "The shock's upper eye on the rocker, carried to top-out as seatstayRocker and held 225 mm from the lower eye."
+    },
+    "upperLinkFrame": {
+      "source": "estimated",
+      "uncertainty": 20,
+      "note": "Hidden behind the jackshaft and its guard. The four DW-link pivots are solved together for 210 mm from the 225x75 shock, a progressive leverage curve, the published rearward axle path (about 17 mm at sag, forward again late in the stroke), anti-squat near 120% to mid-travel and anti-rise above 100%; not traced."
+    },
+    "upperLinkChainstay": {
+      "source": "estimated",
+      "uncertainty": 20,
+      "note": "Hidden behind the jackshaft; solved with upperLinkFrame."
+    },
+    "lowerLinkFrame": {
+      "source": "estimated",
+      "uncertainty": 20,
+      "note": "Hidden behind the jackshaft; solved with upperLinkFrame."
+    },
+    "lowerLinkChainstay": {
+      "source": "estimated",
+      "uncertainty": 20,
+      "note": "Hidden behind the jackshaft; solved with upperLinkFrame."
+    },
+    "seatstayChainstay": {
+      "source": "estimated",
+      "uncertainty": 15,
+      "note": "The stays have no pivot at the axle; they flex (under 1° per Pivot). Modelled as a virtual pivot where the seatstay meets the chainstay ahead of the dropout."
+    },
+    "rearAxle": {
+      "source": "typed",
+      "uncertainty": 0.5,
+      "note": "From the published S4 Low chainstay 443 and the BB drop 4 that the published BB height 349 gives with a 27.5x2.4 rear tyre."
+    }
+  },
+  "constraints": [
+    {
+      "a": "shockRockerEye",
+      "b": "shockFrameEye",
+      "length": 225,
+      "tolerance": 0.1
+    }
+  ],
+  "outlines": [
+    {
+      "body": "frame",
+      "path": [
+        {
+          "x": 548,
+          "y": 318
+        },
+        {
+          "x": 590,
+          "y": 318
+        },
+        {
+          "x": 594,
+          "y": 342
+        },
+        {
+          "x": 606,
+          "y": 358
+        },
+        {
+          "x": 632,
+          "y": 356
+        },
+        {
+          "x": 662,
+          "y": 340,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 721.37,
+          "y": 304.21,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 780.16,
+          "y": 268.26,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 839.62,
+          "y": 231.39,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 899.3,
+          "y": 193.87,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 949.36,
+          "y": 161.97,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 968,
+          "y": 150,
+          "anchors": ["headTubeTop", "seatTubeTop"]
+        },
+        {
+          "x": 1002,
+          "y": 147
+        },
+        {
+          "x": 1020,
+          "y": 180
+        },
+        {
+          "x": 1040,
+          "y": 222
+        },
+        {
+          "x": 1032,
+          "y": 238
+        },
+        {
+          "x": 1000,
+          "y": 250,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 961.88,
+          "y": 303.49,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 921.9,
+          "y": 357.51,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 880.98,
+          "y": 410.77,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 838.6,
+          "y": 463.89,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 797.78,
+          "y": 513.24,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 758.67,
+          "y": 558.94,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 726,
+          "y": 596,
+          "anchors": ["headTubeBottom", "shockFrameEye"]
+        },
+        {
+          "x": 702,
+          "y": 615
+        },
+        {
+          "x": 680,
+          "y": 626
+        },
+        {
+          "x": 655,
+          "y": 650
+        },
+        {
+          "x": 625,
+          "y": 662
+        },
+        {
+          "x": 598,
+          "y": 656
+        },
+        {
+          "x": 582,
+          "y": 640
+        },
+        {
+          "x": 574,
+          "y": 612
+        },
+        {
+          "x": 572,
+          "y": 585
+        },
+        {
+          "x": 578,
+          "y": 560
+        },
+        {
+          "x": 588,
+          "y": 540
+        },
+        {
+          "x": 592,
+          "y": 520
+        },
+        {
+          "x": 585,
+          "y": 495
+        },
+        {
+          "x": 575,
+          "y": 462
+        },
+        {
+          "x": 566,
+          "y": 435
+        },
+        {
+          "x": 560,
+          "y": 405
+        },
+        {
+          "x": 553,
+          "y": 385
+        },
+        {
+          "x": 548,
+          "y": 352
+        }
+      ],
+      "holes": [
+        [
+          {
+            "x": 614,
+            "y": 392,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 649.01,
+            "y": 379.01,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 698.44,
+            "y": 358.86,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 760.26,
+            "y": 330.52,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 821.02,
+            "y": 299.05,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 881.07,
+            "y": 264.15,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 916,
+            "y": 242,
+            "anchors": ["headTubeTop", "rockerFrame"]
+          },
+          {
+            "x": 926,
+            "y": 237
+          },
+          {
+            "x": 906,
+            "y": 280,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 869.81,
+            "y": 329.86,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 829.91,
+            "y": 384.93,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 790.06,
+            "y": 440.04,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 750.27,
+            "y": 495.19,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 718,
+            "y": 540,
+            "anchors": ["headTubeBottom", "shockFrameEye"]
+          },
+          {
+            "x": 703,
+            "y": 560
+          },
+          {
+            "x": 690,
+            "y": 569
+          },
+          {
+            "x": 670,
+            "y": 573
+          },
+          {
+            "x": 655,
+            "y": 568
+          },
+          {
+            "x": 648,
+            "y": 545
+          },
+          {
+            "x": 642,
+            "y": 515
+          },
+          {
+            "x": 634,
+            "y": 488
+          },
+          {
+            "x": 626,
+            "y": 462
+          },
+          {
+            "x": 620,
+            "y": 438
+          },
+          {
+            "x": 616,
+            "y": 412
+          }
+        ]
+      ]
+    },
+    {
+      "body": "upperLink",
+      "path": [
+        {
+          "x": 597.82,
+          "y": 523.98
+        },
+        {
+          "x": 595.19,
+          "y": 523.65
+        },
+        {
+          "x": 592.62,
+          "y": 524.35
+        },
+        {
+          "x": 590.52,
+          "y": 525.99
+        },
+        {
+          "x": 589.21,
+          "y": 528.3
+        },
+        {
+          "x": 588.87,
+          "y": 530.93
+        },
+        {
+          "x": 589.58,
+          "y": 533.5
+        },
+        {
+          "x": 591.21,
+          "y": 535.6
+        },
+        {
+          "x": 593.52,
+          "y": 536.91
+        },
+        {
+          "x": 633.03,
+          "y": 550.07
+        },
+        {
+          "x": 635.67,
+          "y": 550.4
+        },
+        {
+          "x": 638.23,
+          "y": 549.69
+        },
+        {
+          "x": 640.33,
+          "y": 548.06
+        },
+        {
+          "x": 641.65,
+          "y": 545.75
+        },
+        {
+          "x": 641.98,
+          "y": 543.11
+        },
+        {
+          "x": 641.28,
+          "y": 540.55
+        },
+        {
+          "x": 639.65,
+          "y": 538.45
+        },
+        {
+          "x": 637.34,
+          "y": 537.14
+        }
+      ]
+    },
+    {
+      "body": "lowerLink",
+      "path": [
+        {
+          "x": 622.72,
+          "y": 536.82
+        },
+        {
+          "x": 620.63,
+          "y": 535.18
+        },
+        {
+          "x": 618.07,
+          "y": 534.46
+        },
+        {
+          "x": 615.43,
+          "y": 534.78
+        },
+        {
+          "x": 613.11,
+          "y": 536.08
+        },
+        {
+          "x": 611.47,
+          "y": 538.17
+        },
+        {
+          "x": 610.75,
+          "y": 540.73
+        },
+        {
+          "x": 611.07,
+          "y": 543.37
+        },
+        {
+          "x": 612.37,
+          "y": 545.69
+        },
+        {
+          "x": 637.5,
+          "y": 575.02
+        },
+        {
+          "x": 639.59,
+          "y": 576.66
+        },
+        {
+          "x": 642.15,
+          "y": 577.38
+        },
+        {
+          "x": 644.79,
+          "y": 577.06
+        },
+        {
+          "x": 647.11,
+          "y": 575.76
+        },
+        {
+          "x": 648.75,
+          "y": 573.67
+        },
+        {
+          "x": 649.47,
+          "y": 571.11
+        },
+        {
+          "x": 649.15,
+          "y": 568.47
+        },
+        {
+          "x": 647.85,
+          "y": 566.15
+        }
+      ]
+    },
+    {
+      "body": "chainstay",
+      "path": [
+        {
+          "x": 284.91,
+          "y": 613.53
+        },
+        {
+          "x": 300.49,
+          "y": 602.88
+        },
+        {
+          "x": 320.26,
+          "y": 597.06
+        },
+        {
+          "x": 361.94,
+          "y": 588.34
+        },
+        {
+          "x": 421.48,
+          "y": 575.89
+        },
+        {
+          "x": 480.94,
+          "y": 561.43
+        },
+        {
+          "x": 540.43,
+          "y": 547.98
+        },
+        {
+          "x": 575.2,
+          "y": 541.55
+        },
+        {
+          "x": 590.52,
+          "y": 548.92
+        },
+        {
+          "x": 597.21,
+          "y": 565.66
+        },
+        {
+          "x": 591.91,
+          "y": 582.89
+        },
+        {
+          "x": 562.35,
+          "y": 594.12
+        },
+        {
+          "x": 502.73,
+          "y": 604.57
+        },
+        {
+          "x": 443.19,
+          "y": 617.03
+        },
+        {
+          "x": 383.65,
+          "y": 629.48
+        },
+        {
+          "x": 334.02,
+          "y": 639.53
+        },
+        {
+          "x": 309.04,
+          "y": 640.56
+        },
+        {
+          "x": 293.81,
+          "y": 635.18
+        },
+        {
+          "x": 283.49,
+          "y": 627.6
+        }
+      ]
+    },
+    {
+      "body": "seatstay",
+      "path": [
+        {
+          "x": 293.02,
+          "y": 589.77
+        },
+        {
+          "x": 324.62,
+          "y": 566.22
+        },
+        {
+          "x": 373.97,
+          "y": 528.36
+        },
+        {
+          "x": 443.13,
+          "y": 479.16
+        },
+        {
+          "x": 512.57,
+          "y": 445.95
+        },
+        {
+          "x": 562.11,
+          "y": 419.09
+        },
+        {
+          "x": 591.66,
+          "y": 392.57
+        },
+        {
+          "x": 603.55,
+          "y": 386.37
+        },
+        {
+          "x": 615.65,
+          "y": 392.16
+        },
+        {
+          "x": 616.89,
+          "y": 406.14
+        },
+        {
+          "x": 609.97,
+          "y": 410.26
+        },
+        {
+          "x": 582.42,
+          "y": 436.74
+        },
+        {
+          "x": 552.63,
+          "y": 449.26
+        },
+        {
+          "x": 512.98,
+          "y": 469.95
+        },
+        {
+          "x": 443.6,
+          "y": 506.15
+        },
+        {
+          "x": 374.41,
+          "y": 553.36
+        },
+        {
+          "x": 329.97,
+          "y": 586.13
+        },
+        {
+          "x": 315.32,
+          "y": 606.39
+        },
+        {
+          "x": 300.49,
+          "y": 616.65
+        },
+        {
+          "x": 291.32,
+          "y": 606.8
+        }
+      ]
+    },
+    {
+      "body": "rocker",
+      "path": [
+        {
+          "x": 596.49,
+          "y": 399.71
+        },
+        {
+          "x": 604.59,
+          "y": 392.54
+        },
+        {
+          "x": 617.02,
+          "y": 394.86
+        },
+        {
+          "x": 642.7,
+          "y": 405.46
+        },
+        {
+          "x": 656.98,
+          "y": 406.52
+        },
+        {
+          "x": 667.98,
+          "y": 413.08
+        },
+        {
+          "x": 669.48,
+          "y": 423.98
+        },
+        {
+          "x": 662.65,
+          "y": 432.99
+        },
+        {
+          "x": 640.78,
+          "y": 450.14
+        },
+        {
+          "x": 631.83,
+          "y": 458.43
+        },
+        {
+          "x": 620.08,
+          "y": 461.06
+        },
+        {
+          "x": 610.07,
+          "y": 454.37
+        },
+        {
+          "x": 606.18,
+          "y": 440.77
+        },
+        {
+          "x": 597.68,
+          "y": 415.69
+        }
+      ]
+    }
+  ],
+  "geometry": {
+    "frame": {
+      "stack": 635,
+      "reach": 515,
+      "headAngle": 62.5,
+      "seatAngle": 77.3,
+      "headTubeLength": 106,
+      "seatTubeLength": 410,
+      "chainstayLength": 443,
+      "bbDrop": 4
+    },
+    "fork": {
+      "axleToCrown": 611,
+      "offset": 52,
+      "lowerHeadsetStack": 0,
+      "travel": 200
+    },
+    "wheels": {
+      "front": {
+        "rim": "29",
+        "tyreWidth": 61
+      },
+      "rear": {
+        "rim": "27.5",
+        "tyreWidth": 61
+      }
+    },
+    "published": {
+      "wheelbase": 1333,
+      "bbHeight": 349,
+      "effectiveTopTube": 658
+    },
+    "drivetrain": {
+      "chainring": 27,
+      "cogs": [10, 12, 14, 16, 18, 21, 24]
+    }
+  },
+  "topology": {
+    "bodies": [
+      {
+        "id": "frame",
+        "points": ["upperLinkFrame", "lowerLinkFrame", "rockerFrame", "shockFrameEye", "jackshaft"]
+      },
+      {
+        "id": "upperLink",
+        "points": ["upperLinkFrame", "upperLinkChainstay"]
+      },
+      {
+        "id": "lowerLink",
+        "points": ["lowerLinkFrame", "lowerLinkChainstay"]
+      },
+      {
+        "id": "chainstay",
+        "points": ["upperLinkChainstay", "lowerLinkChainstay", "seatstayChainstay", "rearAxle"]
+      },
+      {
+        "id": "seatstay",
+        "points": ["seatstayChainstay", "seatstayRocker"]
+      },
+      {
+        "id": "rocker",
+        "points": ["rockerFrame", "seatstayRocker", "shockRockerEye"]
+      }
+    ],
+    "shock": {
+      "bodyEye": "shockRockerEye",
+      "shaftEye": "shockFrameEye",
+      "eyeToEye": 225,
+      "stroke": 75,
+      "spring": {
+        "type": "air",
+        "pistonDiameter": 36,
+        "positiveLength": 175,
+        "negativeLength": 20,
+        "spacerVolume": 3,
+        "spacers": 0,
+        "maxSpacers": 6
+      }
+    },
+    "rearAxle": "rearAxle",
+    "caliperBody": "chainstay",
+    "jackshaft": {
+      "point": "jackshaft",
+      "body": "frame",
+      "inputTeeth": 14,
+      "outputTeeth": 18
+    },
+    "chips": [
+      {
+        "id": "geometry",
+        "label": "Flip chip",
+        "default": "low",
+        "positions": [
+          {
+            "id": "high",
+            "label": "High",
+            "points": {
+              "shockRockerEye": {
+                "x": 44.318,
+                "y": 279.581
+              }
+            }
+          },
+          {
+            "id": "low",
+            "label": "Low",
+            "points": {}
+          }
+        ]
+      },
+      {
+        "id": "progression",
+        "label": "Suspension chip",
+        "default": "progressive",
+        "positions": [
+          {
+            "id": "progressive",
+            "label": "Progressive",
+            "points": {}
+          },
+          {
+            "id": "linear",
+            "label": "Linear",
+            "points": {
+              "shockFrameEye": {
+                "x": 94.826,
+                "y": 62.075
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

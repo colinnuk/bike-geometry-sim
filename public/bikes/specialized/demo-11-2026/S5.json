@@ -1,0 +1,1374 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Specialized",
+  "model": "Demo 11",
+  "year": 2026,
+  "size": "S5",
+  "category": "downhill",
+  "source": {
+    "url": "https://www.specialized.com/us/en/s-works-demo-11/p/4293955",
+    "notes": "Specialized S-Works Demo 11 (launched April 2026), S5, MX only (29 front, 27.5 rear; Flow: \"there's no longer the option to fit a 29in rear wheel\"), so this file has no separate mullet configuration. Geometry from the Specialized press-release geometry table as published by Velomotion (https://velomotion.net/2026/04/specialized-s-works-demo-11/); Specialized's product pages (https://www.specialized.com/us/en/s-works-demo-11/p/4293955, https://www.specialized.com/us/en/s-works-demo-11-frameset/p/4293957) refused automated reads, so verify against them. S5: reach 500 (mid headset cups, +/-6), stack 640 High / 645 Low, head angle 62.5, seat angle 78, head tube 110, seat tube 420, top tube 637, chainstay 455, BB height 355 High / 348 Low, BB drop 20, fork length 611, front centre 880, wheelbase 1335. S3/S4 reach 445/475, chainstay 435/445, wheelbase 1260/1302. S5 is the size whose reach (500) is nearest the V10 XL's 499. 200 mm rear from a RockShox Vivid Coil Ultimate 250x75 (size per Flow), 200 mm BoXXer, OBB (Over Bottom Bracket) suspension: a Horst-link four-bar with additional links driving the shock, the chainstay extending forward of the main pivot to pull a link that compresses the shock. Specialized quotes 24% progression (leverage from nearly 3:1 to below 2.3:1), an axle path about 13 mm rearward at about 100 mm then forward to bottom-out, and a 7 mm BB-height flip chip in the forward linkage pivot (https://flowmountainbike.com/post-all/specialized-demo-11-sworks/, https://www.bikeradar.com/news/2026-specialized-demo-11-radical-redesign, https://enduro-mtb.com/en/specialized-s-works-demo-11-review/). SRAM XX HighGear: a small crank ring drives a jackshaft inside the frame-mounted housing by a short chain; an outer ring on the jackshaft drives the main chain to an SRAM XS-797 10-24 cassette (10,12,14,16,18,21,24). Points were traced from a press photo of what calibrates as an S4 (head tube, BB and front tyre; RMS 1.9 mm; wheelbase about 1300), sitting about 23 mm into its travel (BB about 339 against 348/355). The moving bodies were carried to top-out through the linkage; the S5 rear axle is typed from its chainstay and BB drop. See tracing/specialized/demo-11-2026/S5.trace.json. ASSUMPTIONS AND ESTIMATES (verify): (1) The main pivot, pull rod and rocker are hidden in the frame and the HighGear housing. The main pivot is estimated 83 mm straight above the BB (+/-15 mm), and the pull-rod pivots (+/-20 mm) are solved with the visible rocker pivot bolt on the down tube, for 200 mm from the 250x75 shock, a leverage ratio of 2.99 falling to 2.25 (25% progression), and an axle path 13.4 mm rearward at about 100 mm that returns to 2.4 mm at bottom-out. Specialized publishes its curves only as images. This gives anti-squat about 90% at sag in the 16t cog, anti-rise about 45%, main-chain growth about 8 mm and pedal kickback about 4 deg at sag (Specialized claims \"no kickback\"). (2) The upper link's pivots are moved about 3.5 mm within their uncertainty: as clicked, the four-bar toggles (upper link in line with the seatstay) right at top-out, about 25 mm below the photo's pose. (3) At top-out, the photo's rear axle sits about 11 mm ahead of where the S4's published chainstay (445) puts it. The S5 axle is typed at 455, the seatstay's dropout silhouette is shifted onto the published axle, and the stays are assumed shared between sizes. (4) High is the default: the table's single head angle (62.5) and wheelbase are taken as the High setting (Enduro: Low takes the head angle to 62). BB drop: the published 20 doesn't fit BB height 355 with any stock rear tyre. This file uses the rear BB drop -6 (BB 6 mm above the rear axle) that BB height 355 gives with a 27.5x2.4 rear (radius 353); the 20 may be to the front axle. (5) Flip chip (High/Low) modelled as a 3.7 mm shift of the rocker's shock eye along the shock, raising the top-out axle 10.75 mm so the BB drops 7 mm (355 to 348) and the head angle slackens about 0.5 deg. The real chip sits in a linkage pivot, which the model can't move on one body only. Low therefore uses 194 mm of travel; that isn't published. (6) HighGear tooth counts aren't published: crank ring 26t, jackshaft input 18t and output 24t are estimates (effective ring 26 x 24/18 = 34.7t); the output size is read from the photo (pitch radius about 48 mm). The jackshaft is on the frame at the outer ring's centre, 84 mm ahead of and 63 mm above the BB. The primary chain's spring-loaded tensioner is inside the housing and isn't modelled; there is no external idler, and the main chain's upper and lower guides aren't modelled. (7) Fork: axle-to-crown 611 (the published fork length) and offset 52, derived so the S5 gives wheelbase 1334 and front centre 879 at BB height 355; no source read gives the BoXXer's offset. The stock BoXXer is air; with no chamber data, the fork spring is left at the default. (8) Tyres 2.4 (61 mm; Specialized Cannibal Grid Gravity T9). The shock size (250x75) is from Flow only. (9) Silhouettes: the HighGear housing is drawn as part of the frame; the head tube is hidden behind the fork crowns and estimated; the pull rod and rocker are hidden inside the down tube and drawn as schematic links. (10) Sources disagree: Velomotion's text says the chip moves the BB 5 mm, its own table 7 mm (Enduro, Flow and BikeRadar say 7); its seat tube lengths read 420/400/420 for S3/S4/S5; Flow puts the chip in the forward linkage pivot, Velomotion in the shock linkage. Specialized's own site wasn't readable to confirm the table."
+  },
+  "defaultConfiguration": "mx",
+  "configurations": [
+    {
+      "id": "mx",
+      "label": "MX (29/27.5)",
+      "frame": {
+        "stack": 640,
+        "reach": 500,
+        "headAngle": 62.5,
+        "seatAngle": 78,
+        "headTubeLength": 110,
+        "seatTubeLength": 420,
+        "chainstayLength": 455,
+        "bbDrop": -6
+      },
+      "fork": {
+        "axleToCrown": 611,
+        "offset": 52,
+        "lowerHeadsetStack": 0,
+        "travel": 200
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 61
+        },
+        "rear": {
+          "rim": "27.5",
+          "tyreWidth": 61
+        }
+      },
+      "published": {
+        "wheelbase": 1335,
+        "bbHeight": 355,
+        "effectiveTopTube": 637,
+        "frontCentre": 880
+      },
+      "suspension": {
+        "points": {
+          "upperLinkFrame": {
+            "x": 41.958,
+            "y": 258.869
+          },
+          "rockerFrame": {
+            "x": 119.212,
+            "y": 137.519
+          },
+          "shockFrameEye": {
+            "x": 262.876,
+            "y": 294.263
+          },
+          "jackshaft": {
+            "x": 84.173,
+            "y": 62.685
+          },
+          "horst": {
+            "x": -383.491,
+            "y": -24.382
+          },
+          "seatstayLink": {
+            "x": -78.138,
+            "y": 213.754
+          },
+          "shockRockerEye": {
+            "x": 46.714,
+            "y": 168.668
+          },
+          "mainPivot": {
+            "x": 0,
+            "y": 83
+          },
+          "pullRodChainstay": {
+            "x": 80.552,
+            "y": 93.13
+          },
+          "pullRodRocker": {
+            "x": 149.082,
+            "y": 135.967
+          },
+          "rearAxle": {
+            "x": -454.96,
+            "y": -6
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "upperLinkFrame", "rockerFrame", "shockFrameEye", "jackshaft"]
+          },
+          {
+            "id": "chainstay",
+            "points": ["mainPivot", "horst", "pullRodChainstay"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["horst", "rearAxle", "seatstayLink"]
+          },
+          {
+            "id": "upperLink",
+            "points": ["upperLinkFrame", "seatstayLink"]
+          },
+          {
+            "id": "pullRod",
+            "points": ["pullRodChainstay", "pullRodRocker"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerFrame", "pullRodRocker", "shockRockerEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 250,
+          "stroke": 75,
+          "spring": {
+            "type": "coil"
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "seatstay",
+        "jackshaft": {
+          "point": "jackshaft",
+          "body": "frame",
+          "inputTeeth": 18,
+          "outputTeeth": 24
+        },
+        "drivetrain": {
+          "chainring": 26,
+          "cogs": [10, 12, 14, 16, 18, 21, 24]
+        },
+        "chips": [
+          {
+            "id": "geometry",
+            "label": "Flip chip",
+            "default": "high",
+            "positions": [
+              {
+                "id": "high",
+                "label": "High",
+                "points": {}
+              },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": {
+                  "shockRockerEye": {
+                    "x": 43.554,
+                    "y": 166.822
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.094383,
+                "v": 0.299518
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.022954,
+                "v": 0.194969
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.032991,
+                "v": 0.063111
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.032429,
+                "v": -0.155158
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.161536,
+                "v": -0.255222
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.090789,
+                "v": 0.020045
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.166454,
+                "v": 0.014037
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.305601,
+                "v": 0.001691
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.366855,
+                "v": -0.004287
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.492452,
+                "v": -0.017521
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.542962,
+                "v": -0.023233
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.655651,
+                "v": -0.036797
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.827015,
+                "v": -0.059531
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.219215,
+                "v": -0.455978
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.338237,
+                "v": -0.35684
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.438271,
+                "v": 0.34798
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.265811,
+                "v": 0.379971
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.202992,
+                "v": 0.361891
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.157773,
+                "v": 0.315389
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.152762,
+                "v": 0.263715
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.432084,
+                "v": -0.097509
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.194561,
+                "v": 0.076916
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.154673,
+                "v": 0.059157
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "rockerFrame",
+                "u": -0.096813,
+                "v": 0.069359
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "rockerFrame",
+                "u": -0.01445,
+                "v": 0.101248
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "rockerFrame",
+                "u": 0.056893,
+                "v": 0.078956
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "rockerFrame",
+                "u": 0.115289,
+                "v": -0.131368
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "rockerFrame",
+                "u": -0.006021,
+                "v": -0.297363
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "mainPivot",
+                "u": 0.209152,
+                "v": -0.208788
+              },
+              {
+                "a": "mainPivot",
+                "b": "upperLinkFrame",
+                "u": 0.432854,
+                "v": 0.237563
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.468404,
+                "v": -0.328245
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.222849,
+                "v": -0.58089
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": 0.096916,
+                "v": -0.621033
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.355557,
+                "v": 0.913568
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.230754,
+                "v": 0.897548
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.245761,
+                "v": 0.701573
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.173577,
+                "v": 0.631414
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.39782,
+                "v": 0.497174
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.635204,
+                "v": 0.073437
+              },
+              {
+                "a": "bb",
+                "b": "jackshaft",
+                "u": 0.092217,
+                "v": -0.65163
+              },
+              {
+                "a": "jackshaft",
+                "b": "bb",
+                "u": 0.345661,
+                "v": 0.728093
+              },
+              {
+                "a": "jackshaft",
+                "b": "rockerFrame",
+                "u": -0.256863,
+                "v": -0.821727
+              },
+              {
+                "a": "jackshaft",
+                "b": "rockerFrame",
+                "u": 0.354316,
+                "v": -0.742171
+              },
+              {
+                "a": "rockerFrame",
+                "b": "jackshaft",
+                "u": 0.285624,
+                "v": 0.540573
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.924805,
+                "v": 0.102846
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.789664,
+                "v": 0.090075
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.591555,
+                "v": 0.063108
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.556062,
+                "v": 0.057206
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.427848,
+                "v": 0.033248
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.364488,
+                "v": 0.019858
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.316594,
+                "v": 0.00901
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.277384,
+                "v": -0.000305
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.357176,
+                "v": 1.036686
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.212631,
+                "v": 0.852044
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.047247,
+                "v": 0.366392
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.068187,
+                "v": 0.270912
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.249211,
+                "v": 0.048159
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.218335,
+                "v": -0.120994
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.17197,
+                "v": -0.176478
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.227158,
+                "v": 0.319491
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.421184,
+                  "v": 0.75458
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.260233,
+                  "v": 0.795543
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.285987,
+                  "v": -0.118058
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.85092,
+                  "v": -0.028905
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": -0.064858,
+                  "v": -0.036844
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": 0.121396,
+                  "v": 0.03603
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.410771,
+                  "v": -0.043426
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "jackshaft",
+                  "u": -0.543763,
+                  "v": 0.205746
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "jackshaft",
+                  "u": 0.112787,
+                  "v": -0.380509
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "jackshaft",
+                  "u": 0.19745,
+                  "v": -0.263896
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "jackshaft",
+                  "u": 0.293616,
+                  "v": -0.259742
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "jackshaft",
+                  "u": 0.36694,
+                  "v": 0.556247
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": 0.452693,
+                  "v": -0.202395
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "rockerFrame",
+                  "u": 0.456918,
+                  "v": 0.432374
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "mainPivot",
+                  "u": 0.468466,
+                  "v": 0.0166
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "rockerFrame",
+                  "u": 0.335972,
+                  "v": -0.337731
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "upperLinkFrame",
+                  "u": 0.826587,
+                  "v": -0.014237
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "upperLinkFrame",
+                  "u": 0.207336,
+                  "v": 0.04575
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.495774,
+                  "v": 0.836405
+                }
+              ]
+            ]
+          },
+          {
+            "body": "chainstay",
+            "path": [
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": -0.057813,
+                "v": -0.019892
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": -0.053433,
+                "v": 0.032374
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": -0.001789,
+                "v": 0.058612
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": 0.069388,
+                "v": 0.053711
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": 0.206687,
+                "v": 0.071699
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": 0.426912,
+                "v": 0.036456
+              },
+              {
+                "a": "mainPivot",
+                "b": "pullRodChainstay",
+                "u": -1.588736,
+                "v": -0.295464
+              },
+              {
+                "a": "mainPivot",
+                "b": "pullRodChainstay",
+                "u": -0.733171,
+                "v": 0.149068
+              },
+              {
+                "a": "mainPivot",
+                "b": "pullRodChainstay",
+                "u": -0.114928,
+                "v": 0.356656
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "mainPivot",
+                "u": 0.478731,
+                "v": -0.325486
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "mainPivot",
+                "u": -0.23826,
+                "v": -0.160457
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "mainPivot",
+                "u": -0.345475,
+                "v": 0.103311
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "mainPivot",
+                "u": -0.144488,
+                "v": 0.343146
+              },
+              {
+                "a": "mainPivot",
+                "b": "pullRodChainstay",
+                "u": 0.190176,
+                "v": -0.41506
+              },
+              {
+                "a": "mainPivot",
+                "b": "pullRodChainstay",
+                "u": -1.384004,
+                "v": -0.712704
+              },
+              {
+                "a": "mainPivot",
+                "b": "horst",
+                "u": 0.496217,
+                "v": 0.07628
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": 0.249161,
+                "v": -0.075
+              },
+              {
+                "a": "horst",
+                "b": "mainPivot",
+                "u": 0.023959,
+                "v": -0.061451
+              }
+            ]
+          },
+          {
+            "body": "seatstay",
+            "path": [
+              {
+                "a": "rearAxle",
+                "b": "horst",
+                "u": -0.176493,
+                "v": -0.401865
+              },
+              {
+                "a": "rearAxle",
+                "b": "horst",
+                "u": -0.396155,
+                "v": 0.009859
+              },
+              {
+                "a": "rearAxle",
+                "b": "horst",
+                "u": -0.276476,
+                "v": 0.379278
+              },
+              {
+                "a": "rearAxle",
+                "b": "horst",
+                "u": 0.228582,
+                "v": 0.673984
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.221559,
+                "v": -1.766776
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.426971,
+                "v": -0.102487
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.157863,
+                "v": -0.071442
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.048859,
+                "v": -0.066774
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": -0.00704,
+                "v": -0.051041
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": -0.041385,
+                "v": -0.008591
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": -0.032823,
+                "v": 0.03844
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.008382,
+                "v": 0.059111
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.067816,
+                "v": 0.035598
+              },
+              {
+                "a": "seatstayLink",
+                "b": "horst",
+                "u": 0.352326,
+                "v": -0.012756
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.936279,
+                "v": -1.776135
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.370145,
+                "v": -1.067374
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.20275,
+                "v": -0.470502
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.371622,
+                "v": -0.039588
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": -0.262748,
+                "v": 0.254024
+              },
+              {
+                "a": "horst",
+                "b": "rearAxle",
+                "u": 0.117591,
+                "v": 0.432481
+              },
+              {
+                "a": "rearAxle",
+                "b": "horst",
+                "u": 0.326089,
+                "v": -0.517755
+              }
+            ]
+          },
+          {
+            "body": "upperLink",
+            "path": [
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": -0.134553,
+                "v": 0.030237
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": -0.07332,
+                "v": 0.112949
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": 0.070667,
+                "v": 0.134535
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": 0.447446,
+                "v": 0.150315
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": 0.198422,
+                "v": -0.17015
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": 0.020401,
+                "v": -0.185814
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": -0.119098,
+                "v": -0.114563
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": -0.155868,
+                "v": 0.008667
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": -0.079301,
+                "v": 0.112201
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatstayLink",
+                "u": 0.132711,
+                "v": 0.121837
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": 0.460424,
+                "v": -0.109007
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": 0.098397,
+                "v": -0.17422
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": -0.071686,
+                "v": -0.144399
+              },
+              {
+                "a": "seatstayLink",
+                "b": "upperLinkFrame",
+                "u": -0.15045,
+                "v": -0.060477
+              }
+            ]
+          },
+          {
+            "body": "pullRod",
+            "path": [
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.113835,
+                "v": 0.074459
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.129269,
+                "v": 0.042442
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.135889,
+                "v": 0.007566
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.133276,
+                "v": -0.027828
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.121414,
+                "v": -0.061359
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.101453,
+                "v": -0.090763
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.074389,
+                "v": -0.113876
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.042371,
+                "v": -0.129309
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.007496,
+                "v": -0.13593
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": 0.007537,
+                "v": 0.135922
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.027957,
+                "v": 0.133155
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.061389,
+                "v": 0.121447
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.090793,
+                "v": 0.101486
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.113905,
+                "v": 0.074422
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.129339,
+                "v": 0.042404
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.135959,
+                "v": 0.007529
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.133193,
+                "v": -0.027964
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.121484,
+                "v": -0.061396
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.101523,
+                "v": -0.090801
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.074459,
+                "v": -0.113913
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.042441,
+                "v": -0.129346
+              },
+              {
+                "a": "pullRodChainstay",
+                "b": "pullRodRocker",
+                "u": -0.007566,
+                "v": -0.135967
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": 0.007607,
+                "v": 0.13596
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.027887,
+                "v": 0.133193
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.061319,
+                "v": 0.121484
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "pullRodChainstay",
+                "u": -0.090822,
+                "v": 0.10137
+              }
+            ]
+          },
+          {
+            "body": "rocker",
+            "path": [
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.395315,
+                "v": -0.069391
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.363868,
+                "v": -0.169506
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.307665,
+                "v": -0.257816
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.230383,
+                "v": -0.32853
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.137636,
+                "v": -0.376919
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.00059,
+                "v": 0.152048
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.039915,
+                "v": 0.146746
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.07645,
+                "v": 0.131256
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.107917,
+                "v": 0.106923
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.131934,
+                "v": 0.075338
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.146997,
+                "v": 0.038743
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.151948,
+                "v": -0.000765
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.146646,
+                "v": -0.04009
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.131329,
+                "v": -0.076697
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.107067,
+                "v": -0.10799
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.075411,
+                "v": -0.132181
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.038642,
+                "v": -0.147172
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": 0.000692,
+                "v": -0.152194
+              },
+              {
+                "a": "rockerFrame",
+                "b": "pullRodRocker",
+                "u": -0.137506,
+                "v": -0.376795
+              },
+              {
+                "a": "rockerFrame",
+                "b": "pullRodRocker",
+                "u": -0.035346,
+                "v": -0.399627
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": 0.0352,
+                "v": 0.399477
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.069392,
+                "v": 0.39504
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.169506,
+                "v": 0.363593
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.257816,
+                "v": 0.30739
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.328531,
+                "v": 0.230108
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.376919,
+                "v": 0.137361
+              },
+              {
+                "a": "pullRodRocker",
+                "b": "rockerFrame",
+                "u": -0.399752,
+                "v": 0.0352
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "mainPivot": {
+            "source": "estimated",
+            "uncertainty": 15,
+            "note": "Hidden behind the HighGear housing. Placed over the BB (\"OBB\") and solved with the upper link for the published axle path (about 13 mm rearward at about 100 mm, forward to bottom-out); not traced."
+          },
+          "upperLinkFrame": {
+            "source": "photo",
+            "uncertainty": 6,
+            "note": "The upper link's pivot on the seat tube, moved about 3 mm within its uncertainty to keep the four-bar off its toggle at top-out."
+          },
+          "rockerFrame": {
+            "source": "photo",
+            "uncertainty": 6,
+            "note": "The pivot bolt on the down tube above the HighGear housing, taken as the rocker's frame pivot (the forward linkage pivot, where the flip chip sits)."
+          },
+          "shockFrameEye": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The shock's body-end mount under the top tube."
+          },
+          "jackshaft": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "Centre of the outer (main-chain) HighGear ring."
+          },
+          "horst": {
+            "source": "photo",
+            "uncertainty": 6,
+            "note": "The Horst pivot ahead of and below the axle. The photo shows the bike about 23 mm into its travel; carried to top-out through the linkage."
+          },
+          "seatstayLink": {
+            "source": "photo",
+            "uncertainty": 6,
+            "note": "The seatstay-upper link pivot, moved about 3.5 mm within its uncertainty with upperLinkFrame, and carried to top-out."
+          },
+          "shockRockerEye": {
+            "source": "photo",
+            "uncertainty": 8,
+            "note": "The shock's shaft-end eye, hidden behind the seat tube: on the shock axis traced through the frame eye and the coil, 250 mm from the frame eye at top-out."
+          },
+          "pullRodChainstay": {
+            "source": "estimated",
+            "uncertainty": 20,
+            "note": "Hidden in the down tube: the chainstay extension's pivot forward of the main pivot, solved for the published 200 mm and 24% progression."
+          },
+          "pullRodRocker": {
+            "source": "estimated",
+            "uncertainty": 20,
+            "note": "Hidden in the down tube: solved with pullRodChainstay."
+          },
+          "rearAxle": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "From the published S5 chainstay 455 and the BB drop -6 that the published BB height 355 gives with a 27.5x2.4 rear."
+          }
+        }
+      }
+    }
+  ]
+}

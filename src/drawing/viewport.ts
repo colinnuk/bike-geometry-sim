@@ -8,6 +8,7 @@
  */
 
 import type { BikePoints, Point } from '../geometry/solve'
+import { cockpitBars } from './parts'
 
 export interface Bounds {
   minX: number
@@ -87,9 +88,12 @@ export function hitTest(
   return best
 }
 
-/** Both tyres, the head tube top, the seat tube top and the ground. */
+/** Both tyres, the frame, the cockpit (stroke widths included) and the ground. */
 export function bikeBounds(points: BikePoints): Bounds {
   const { rearAxle, frontAxle, rearRadius, frontRadius } = points
+  const cockpit = cockpitBars(points).flatMap(({ from, to, width }) =>
+    [from, to].map((p) => ({ p, pad: width / 2 })),
+  )
   const xs = [
     rearAxle.x - rearRadius,
     rearAxle.x + rearRadius,
@@ -97,6 +101,7 @@ export function bikeBounds(points: BikePoints): Bounds {
     frontAxle.x + frontRadius,
     points.headTubeTop.x,
     points.seatTubeTop.x,
+    ...cockpit.flatMap(({ p, pad }) => [p.x - pad, p.x + pad]),
   ]
   const ys = [
     0,
@@ -104,6 +109,7 @@ export function bikeBounds(points: BikePoints): Bounds {
     frontAxle.y + frontRadius,
     points.headTubeTop.y,
     points.seatTubeTop.y,
+    ...cockpit.map(({ p, pad }) => p.y + pad),
   ]
   return {
     minX: Math.min(...xs),

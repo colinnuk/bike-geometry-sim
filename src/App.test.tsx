@@ -6,7 +6,9 @@ import App from './App'
 import { buildLibrary } from './library/buildLibrary'
 import type { BikeFile } from './library/bikeSchema'
 import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
+import { JACKSHAFT_BIKE } from './test/jackshaft'
 import { recordingContext } from './test/recordingContext'
+import type { Point } from './geometry/solve'
 
 beforeEach(() => {
   stubLibrary()
@@ -1221,6 +1223,26 @@ describe('Chip overlays', () => {
     }
   })
 
+  it('a jackshaft bike charts chain growth, kickback and anti-squat over its whole travel', async () => {
+    // The test-only jackshaft fixture, served in place of the trail bike.
+    stubLibrary({ ...LIBRARY, 'generic/trail/M.json': JACKSHAFT_BIKE })
+    await renderApp()
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
+
+    for (const name of ['Chain growth', 'Pedal kickback', 'Anti-squat']) {
+      const figure = screen.getByRole('figure', { name })
+      const paths = [...figure.querySelectorAll('[data-series] path')].map(
+        (path) => path.getAttribute('d') ?? '',
+      )
+      expect(paths.length).toBeGreaterThan(0)
+      for (const d of paths) {
+        expect(d).not.toMatch(/NaN|Infinity/)
+        // One unbroken run across the travel: plenty of points, no gaps.
+        expect(d.match(/L/g)?.length ?? 0).toBeGreaterThan(50)
+      }
+    }
+  })
+
   it('a bike without chips shows a single curve and no legend', async () => {
     const trail = LIBRARY['generic/trail/M.json'] as BikeFile
     const [standard] = trail.configurations
@@ -1922,6 +1944,93 @@ describe('Drawing', () => {
     await vi.waitFor(() => expect(drawnTyreRadius()).toBeLessThan(initial))
   })
 
+  it('draws the Santa Cruz V10 from the library as a silhouette with a coil shock', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    expect(silhouettes()).toEqual([])
+
+    await user.selectOptions(picker('Brand'), 'Santa Cruz')
+    await waitForInput('Reach', 499)
+    expect(picker('Size')).toHaveValue('XL')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
+    expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Rear centre' })).toBeInTheDocument()
+  })
+
+  it('draws the Pivot Phoenix from the library as a silhouette with an air shock and its chips', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+
+    await user.selectOptions(picker('Brand'), 'Pivot')
+    await waitForInput('Reach', 515)
+    expect(picker('Size')).toHaveValue('S4')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+    expect(screen.getByRole('combobox', { name: 'Flip chip' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Suspension chip' })).toBeInTheDocument()
+  })
+
+  it('draws the Specialized Demo 11 from the library as a silhouette with a coil shock and its flip chip', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+
+    await user.selectOptions(picker('Brand'), 'Specialized')
+    await waitForInput('Reach', 500)
+    expect(picker('Size')).toHaveValue('S5')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
+    expect(screen.getByRole('combobox', { name: 'Flip chip' })).toBeInTheDocument()
+  })
+
+  it('draws the RMU Nighttrain from the library as a silhouette with its stock air shock', async () => {
+    const root = resolve(import.meta.dirname, '../public/bikes')
+    const { index } = buildLibrary(root)
+    const files: Record<string, unknown> = { 'index.json': index }
+    for (const { path } of index.brands.flatMap((b) => b.models).flatMap((m) => m.sizes)) {
+      files[path] = JSON.parse(readFileSync(join(root, path), 'utf8'))
+    }
+    stubLibrary(files)
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+
+    await user.selectOptions(picker('Brand'), 'RMU')
+    await waitForInput('Reach', 510)
+    expect(picker('Size')).toHaveValue('S4')
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+    expect(screen.queryByRole('combobox', { name: 'Flip chip' })).not.toBeInTheDocument()
+  })
+
   it('keeps the scale while the fork moves through its travel', async () => {
     const user = userEvent.setup()
     await renderAppWithCanvas()
@@ -1983,6 +2092,35 @@ describe('Drawing', () => {
 
     await vi.waitFor(() => expect(ctx.strokedArcs().length).toBeGreaterThan(draws))
     expect(drawnTyreRadius()).toBe(initial)
+  })
+
+  it('draws the shock as the Springs panel’s spring type: a coil, or an air can', async () => {
+    const user = userEvent.setup()
+    await renderAppWithCanvas()
+    act(() => resize(800, 500))
+    // The coil is a zig-zag: a run of straight segments that turns left, right, left…
+    const turn = ([a, b]: [Point, Point], [, c]: [Point, Point]) =>
+      Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x))
+    const zigZag = (segments: [Point, Point][]) =>
+      segments.length >= 10 &&
+      segments
+        .slice(2)
+        .every((s, i) => turn(segments[i]!, segments[i + 1]!) === -turn(segments[i + 1]!, s))
+    const coils = (since: number) =>
+      ctx
+        .strokedPaths()
+        .slice(since)
+        .filter((path) => path.arcs.length === 0 && zigZag(path.segments))
+    expect(coils(0).length).toBeGreaterThan(0)
+
+    const before = ctx.strokedPaths().length
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock spring type' }), 'Air')
+    await vi.waitFor(() => expect(ctx.strokedPaths().length).toBeGreaterThan(before))
+    expect(coils(before)).toHaveLength(0)
+
+    const air = ctx.strokedPaths().length
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock spring type' }), 'Coil')
+    await vi.waitFor(() => expect(coils(air).length).toBeGreaterThan(0))
   })
 
   it('keeps the scale when switching configuration, so configurations can be compared', async () => {

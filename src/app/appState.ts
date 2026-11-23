@@ -14,6 +14,7 @@ import {
 } from '../editing/workingCopy'
 import { solve, type BikePoints, type Derived, type Geometry, type Point } from '../geometry/solve'
 import { shockBodyLength, type LinkageDrawing } from '../drawing/draw'
+import { resolveOutline } from '../drawing/outline'
 import { FRAME_BODY, type BikeConfiguration, type BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
@@ -24,9 +25,10 @@ import {
   type SelectionRequest,
 } from '../library/selection'
 import {
-  chainWraps,
+  chainRuns,
   chipMovedPoints,
   poseAtStroke,
+  type ChainWrap,
   type ChipSelection,
   type GroundStance,
   type SuspensionSample,
@@ -39,6 +41,7 @@ import {
   airTravelLimit,
   coilForce,
   defaultAirSpring,
+  isCoil,
   forkCurve,
   nearestStandardRate,
   recommendedAirPressure,
@@ -330,31 +333,48 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
   const moved = new Set(chipMovedPoints(suspension))
   // Paths are frame-relative, so they follow the frame's current stance.
   const axlePath = (swept: Sweep) => swept.samples.map((sample) => result.toStance(sample.rearAxle))
+  // Outlines resolve in the stance against the posed points and the solver's
+  // landmarks; a body with an outline is drawn as that instead of a tube or plate.
+  const outlines = suspension.outlines ?? []
+  const outlined = new Set(outlines.map((outline) => outline.body))
+  const posed = Object.fromEntries(Object.keys(pose.points).map((point) => [point, at(point)]))
+  const silhouettes = (frame: boolean) =>
+    outlines
+      .filter((outline) => (outline.body === FRAME_BODY) === frame)
+      .map((outline) => resolveOutline(outline, posed, result.points))
+  const plain = suspension.bodies.filter((b) => !outlined.has(b.id))
+  const chains = chainRuns(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs))
+  // Rotating into the stance keeps each wrap's radius and sweep.
+  const inStance = (wraps: ChainWrap[]) =>
+    wraps.map((wrap) => ({
+      ...wrap,
+      centre: result.toStance(wrap.centre),
+      from: result.toStance(wrap.from),
+    }))
   return {
     points: result.points,
     derived: result.derived,
     linkage: {
-      frame: suspension.bodies.find((b) => b.id === FRAME_BODY)?.points.map(at) ?? [],
-      bodies: suspension.bodies.filter((b) => b.id !== FRAME_BODY).map((b) => b.points.map(at)),
+      frame: plain.find((b) => b.id === FRAME_BODY)?.points.map(at) ?? [],
+      bodies: plain.filter((b) => b.id !== FRAME_BODY).map((b) => b.points.map(at)),
+      outlines: { frame: silhouettes(true), bodies: silhouettes(false) },
       pivots: pivots.filter((point) => !moved.has(point)).map(at),
       chipPivots: pivots.filter((point) => moved.has(point)).map(at),
       shock: {
         bodyEye: at(suspension.shock.bodyEye),
         shaftEye: at(suspension.shock.shaftEye),
         bodyLength: shockBodyLength(suspension.shock),
+        eyeToEye: suspension.shock.eyeToEye,
+        stroke: suspension.shock.stroke,
+        // The working copy's spring, as the Springs panel has it: absent means coil.
+        spring: isCoil(suspension.shock.spring) ? 'coil' : 'air',
       },
       axlePath: axlePath(sweep),
       ghostAxlePaths: (chipOverlays(workingCopy) ?? [])
         .filter((overlay) => !overlay.active)
         .map((overlay) => axlePath(overlay.sweep)),
-      // Rotating into the stance keeps each wrap's radius and sweep.
-      chain: chainWraps(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs)).map(
-        (wrap) => ({
-          ...wrap,
-          centre: result.toStance(wrap.centre),
-          from: result.toStance(wrap.from),
-        }),
-      ),
+      chain: inStance(chains.main),
+      primaryChain: inStance(chains.primary),
     },
     rearWheelTravel: pose.wheelTravel,
     stance: result,

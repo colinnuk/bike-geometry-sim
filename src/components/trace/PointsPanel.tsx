@@ -1,0 +1,166 @@
+import { useState } from 'react'
+import type { Point } from '../../geometry/solve'
+import type { Provenance } from '../../library/bikeSchema'
+import { DEFAULT_CLICK_UNCERTAINTY } from '../../tracing/fit'
+import type { TraceProject } from '../../tracing/traceSchema'
+import NumberInput from '../NumberInput'
+import OptionalNumberInput from '../OptionalNumberInput'
+import { BUTTON, FIELD, tenth } from './format'
+
+const SOURCES: Provenance['source'][] = ['photo', 'measured', 'typed', 'estimated']
+
+interface Props {
+  project: TraceProject
+  names: readonly string[]
+  /** Fitted positions, mm; empty until the photo is calibrated. */
+  fitted: Readonly<Record<string, Point>>
+  armed: string | null
+  onArm: (point: string | null) => void
+  onRemove: (point: string) => void
+  onTyped: (point: string, at: Point | null) => void
+  onProvenance: (point: string, provenance: Provenance) => void
+}
+
+/** Named points: click to place, type mm to override, and say how far each can be trusted. */
+export default function PointsPanel({
+  project,
+  names,
+  fitted,
+  armed,
+  onArm,
+  onRemove,
+  onTyped,
+  onProvenance,
+}: Props) {
+  const [name, setName] = useState('')
+  const draft = name.trim()
+  const taken = names.includes(draft)
+  // A new name being placed is cleared once its click lands.
+  const [placing, setPlacing] = useState<string | null>(null)
+  if (placing !== null && names.includes(placing)) {
+    setPlacing(null)
+    setName('')
+  }
+
+  return (
+    <section aria-labelledby="trace-points" className="flex flex-col gap-2">
+      <h3 id="trace-points" className="font-medium">
+        Points
+      </h3>
+      <div className="flex gap-1">
+        <input
+          type="text"
+          aria-label="New point"
+          placeholder="e.g. mainPivot"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={FIELD}
+        />
+        <button
+          type="button"
+          disabled={draft === '' || taken}
+          aria-pressed={armed !== null && armed === draft}
+          onClick={() => {
+            setPlacing(draft)
+            onArm(draft)
+          }}
+          className={`${BUTTON} whitespace-nowrap`}
+        >
+          Place new point
+        </button>
+      </div>
+      {taken && <p className="text-xs text-amber-700">“{draft}” is already a point.</p>}
+      {names.map((point) => {
+        const typed = project.typed[point]
+        const at = fitted[point] ?? typed
+        const provenance: Provenance = project.provenance[point] ?? {
+          source: typed ? 'typed' : 'photo',
+          uncertainty: typed ? 0 : DEFAULT_CLICK_UNCERTAINTY,
+        }
+        const type = (axis: 'x' | 'y', value: number | null) => {
+          if (value === null) return onTyped(point, null)
+          const other = axis === 'x' ? 'y' : 'x'
+          const rest = typed?.[other] ?? (at ? tenth(at[other]) : 0)
+          onTyped(point, axis === 'x' ? { x: value, y: rest } : { x: rest, y: value })
+        }
+        return (
+          <fieldset key={point} className="rounded border border-slate-200 p-2">
+            <legend className="px-1 text-sm font-medium">
+              {point}
+              {typed && <span className="ml-1 text-xs text-violet-700">typed</span>}
+            </legend>
+            <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-1 text-sm">
+              <label htmlFor={`${point}-x`}>X</label>
+              <OptionalNumberInput
+                id={`${point}-x`}
+                aria-label={`${point} X`}
+                value={at ? tenth(at.x) : null}
+                onChange={(v) => type('x', v)}
+                step={0.1}
+                className={FIELD}
+              />
+              <label htmlFor={`${point}-y`}>Y</label>
+              <OptionalNumberInput
+                id={`${point}-y`}
+                aria-label={`${point} Y`}
+                value={at ? tenth(at.y) : null}
+                onChange={(v) => type('y', v)}
+                step={0.1}
+                className={FIELD}
+              />
+              <select
+                aria-label={`${point} source`}
+                value={provenance.source}
+                onChange={(e) =>
+                  onProvenance(point, {
+                    ...provenance,
+                    source: e.target.value as Provenance['source'],
+                  })
+                }
+                className={`${FIELD} col-span-2`}
+              >
+                {SOURCES.map((source) => (
+                  <option key={source} value={source}>
+                    {source}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`${point}-uncertainty`} className="text-xs">
+                ± mm
+              </label>
+              <NumberInput
+                id={`${point}-uncertainty`}
+                aria-label={`${point} uncertainty`}
+                value={provenance.uncertainty}
+                onChange={(uncertainty) =>
+                  uncertainty >= 0 && onProvenance(point, { ...provenance, uncertainty })
+                }
+                min={0}
+                step={0.5}
+                className={FIELD}
+              />
+            </div>
+            <div className="mt-1 flex gap-1">
+              <button
+                type="button"
+                aria-pressed={armed === point}
+                onClick={() => onArm(armed === point ? null : point)}
+                className={BUTTON}
+              >
+                Place {point}
+              </button>
+              {typed && (
+                <button type="button" onClick={() => onTyped(point, null)} className={BUTTON}>
+                  Clear typed
+                </button>
+              )}
+              <button type="button" onClick={() => onRemove(point)} className={BUTTON}>
+                Remove {point}
+              </button>
+            </div>
+          </fieldset>
+        )
+      })}
+    </section>
+  )
+}

@@ -51,7 +51,8 @@ describe('BikeCanvas', () => {
     expect(canvas.width).toBe(1600)
     expect(canvas.height).toBe(1000)
     expect(ctx.calls).toContainEqual({ name: 'setTransform', args: [2, 0, 0, 2, 0, 0] })
-    expect(ctx.strokedArcs()).toHaveLength(2)
+    // Each wheel's tyre band and rim ring.
+    expect(ctx.strokedArcs()).toHaveLength(4)
   })
 
   it('redraws when given new points or resized', () => {

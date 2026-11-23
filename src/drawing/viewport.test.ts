@@ -12,6 +12,7 @@ import {
   updateViewport,
   type Bounds,
 } from './viewport'
+import { cockpitParts } from './parts'
 
 function pointsFor(geometry: Geometry): BikePoints {
   const result = solve(geometry)
@@ -138,6 +139,27 @@ describe('envelopeBounds: full suspension', () => {
         expect(p.x).toBeLessThanOrEqual(envelope.maxX)
         expect(p.y).toBeGreaterThanOrEqual(envelope.minY)
         expect(p.y).toBeLessThanOrEqual(envelope.maxY)
+      }
+    }
+  })
+
+  it('contains the cockpit and both tyres, stroke widths included, over the full travel', () => {
+    const envelope = envelopeBounds(travelEnvelope(workingCopy).poses)!
+
+    for (let i = 0; i <= 10; i++) {
+      const points = poseAt(15 * i, (stroke * i) / 10)
+      for (const { from, to, width } of Object.values(cockpitParts(points))) {
+        for (const end of [from, to]) {
+          expect(end.x - width / 2).toBeGreaterThanOrEqual(envelope.minX)
+          expect(end.x + width / 2).toBeLessThanOrEqual(envelope.maxX)
+          expect(end.y + width / 2).toBeLessThanOrEqual(envelope.maxY)
+        }
+      }
+      for (const axle of [points.rearAxle, points.frontAxle]) {
+        const radius = axle === points.rearAxle ? points.rearRadius : points.frontRadius
+        expect(axle.x - radius).toBeGreaterThanOrEqual(envelope.minX - 1e-9)
+        expect(axle.x + radius).toBeLessThanOrEqual(envelope.maxX + 1e-9)
+        expect(axle.y + radius).toBeLessThanOrEqual(envelope.maxY + 1e-9)
       }
     }
   })
