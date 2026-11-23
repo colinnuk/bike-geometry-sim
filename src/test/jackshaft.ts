@@ -3,9 +3,9 @@ import type { BikeFile, Suspension } from '../library/bikeSchema'
 
 /**
  * Test-only jackshaft downhill bike (not a library bike): a high-pivot
- * downhill linkage with a jackshaft just behind and below the main pivot. The chainring drives a short primary
- * chain to the jackshaft's input sprocket; its output sprocket drives the
- * main chain to the cog.
+ * downhill linkage with a jackshaft just behind and below the main pivot. The
+ * chainring drives a short primary chain to the jackshaft's input sprocket;
+ * its output sprocket drives the main chain to the cog.
  */
 export const JACKSHAFT_GEOMETRY: Geometry = {
   frame: {

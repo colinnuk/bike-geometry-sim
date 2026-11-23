@@ -537,7 +537,8 @@ describe('Canyon Lux World Cup L', () => {
     expect(checkSuspension(suspension, config.frame)).toEqual([])
     // The chip moves only the main pivot: the same top-out axle, more anti-squat.
     const high = withChips(suspension, { antiSquat: 'high' })
-    expect(Object.keys(suspension.chips![0]!.positions[1]!.points)).toEqual(['mainPivot'])
+    const highPosition = suspension.chips![0]!.positions.find((p) => p.id === 'high')!
+    expect(Object.keys(highPosition.points)).toEqual(['mainPivot'])
     expect(high.points.mainPivot!.y).toBeGreaterThan(suspension.points.mainPivot!.y)
     const result = sweepSuspension(high)
     if (!result.ok) throw new Error(result.error.message)
@@ -832,7 +833,8 @@ describe('Generic Trail M, a Horst 4-bar', () => {
   })
 
   it('passes the library rules for every chip combination', () => {
-    expect(chipCombinations(suspension).length).toBeGreaterThanOrEqual(1)
+    expect(suspension.chips?.map((c) => [c.id, c.default])).toEqual([['shockMount', 'high']])
+    expect(chipCombinations(suspension)).toHaveLength(2)
     expect(checkSuspension(suspension, config.frame)).toEqual([])
   })
 

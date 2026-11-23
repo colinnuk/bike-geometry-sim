@@ -1981,6 +1981,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Pivot')
     await waitForInput('Reach', 515)
@@ -2003,6 +2006,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Specialized')
     await waitForInput('Reach', 500)
@@ -2024,6 +2030,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'RMU')
     await waitForInput('Reach', 510)
@@ -2174,6 +2183,21 @@ describe('Seed library', () => {
       expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
     },
   )
+
+  it('the Trail seed flips its shock-mount chip between High and Low, and Low sits lower', async () => {
+    stubLibrary(seedLibrary())
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    const shockMount = screen.getByRole('combobox', { name: 'Shock mount' })
+    expect(optionLabels(shockMount).sort()).toEqual(['High', 'Low'])
+    await user.selectOptions(shockMount, 'High')
+    const high = mmValue('BB height')
+    await user.selectOptions(shockMount, 'Low')
+    expect(mmValue('BB height')).toBeLessThan(high - 3)
+  })
 
   it('picks the Canyon Lux World Cup with both sliders, air springs, its chip and charts', async () => {
     stubLibrary(seedLibrary())
