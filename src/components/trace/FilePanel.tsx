@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { exportBike, importFile } from '../../tracing/convert'
-import type { TraceProject } from '../../tracing/traceSchema'
+import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
 import { downloadJson } from './download'
 import { BUTTON } from './format'
 
@@ -32,6 +32,12 @@ export default function FilePanel({ project, library, onImport }: Props) {
   }
 
   const exportProject = () => {
+    // A project that wouldn't reopen isn't saved; the errors say what to fix.
+    const checked = parseTraceProject(project)
+    if (!checked.ok) {
+      setStatus({ kind: 'failed', errors: checked.errors, warnings: [] })
+      return
+    }
     downloadJson(`${size}.trace.json`, project)
     setStatus(null)
   }

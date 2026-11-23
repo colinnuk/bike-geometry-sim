@@ -45,16 +45,42 @@ export function fitPhoto(
   canvas: { width: number; height: number },
   padding = 16,
 ): PhotoView {
+  return fitBox({ x: 0, y: 0, ...photo }, canvas, padding)
+}
+
+/** The smallest box holding `points`, for framing a trace with no photo; null when empty. */
+export function boundsOf(points: readonly Point[]): Box | null {
+  if (points.length === 0) return null
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
+
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** A box of photo pixels, centred in the canvas with `padding` CSS px around it. */
+export function fitBox(
+  box: Box,
+  canvas: { width: number; height: number },
+  padding = 16,
+): PhotoView {
   const scale = Math.min(
-    (canvas.width - 2 * padding) / photo.width,
-    (canvas.height - 2 * padding) / photo.height,
+    (canvas.width - 2 * padding) / Math.max(box.width, 1),
+    (canvas.height - 2 * padding) / Math.max(box.height, 1),
   )
-  if (!(scale > 0)) return UNIT_VIEW
+  if (!(scale > 0) || !Number.isFinite(scale)) return UNIT_VIEW
   return {
     scale,
     offset: {
-      x: (canvas.width - photo.width * scale) / 2,
-      y: (canvas.height - photo.height * scale) / 2,
+      x: (canvas.width - box.width * scale) / 2 - box.x * scale,
+      y: (canvas.height - box.height * scale) / 2 - box.y * scale,
     },
   }
 }

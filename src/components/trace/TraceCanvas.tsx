@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { smoothRing } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import {
+  boundsOf,
+  fitBox,
   fitPhoto,
   panBy,
   toPhoto,
@@ -106,10 +108,22 @@ export default function TraceCanvas({
     return () => observer.disconnect()
   }, [])
 
+  const [framedTrace, setFramedTrace] = useState(false)
+
+  // Without a photo (a bike file or template opened first), "fit" frames the traced points instead.
+  const traceBox = photoSize
+    ? null
+    : boundsOf([...markers.map((m) => m.at), ...shapes.flatMap((s) => s.rings.flat())])
+  const fitView = (canvas: { width: number; height: number }) =>
+    photoSize ? fitPhoto(photoSize, canvas) : traceBox ? fitBox(traceBox, canvas) : null
+
   // Fit once per photo, as soon as the canvas has a size; zoom and pan are kept after that.
   if (photoSize && size && fittedFor !== photoSize) {
     setFittedFor(photoSize)
     setView(fitPhoto(photoSize, size))
+  } else if (!photoSize && traceBox && size && !framedTrace) {
+    setFramedTrace(true)
+    setView(fitBox(traceBox, size))
   }
 
   useEffect(() => {
@@ -302,11 +316,14 @@ export default function TraceCanvas({
         </button>
         <button
           type="button"
-          disabled={!photoSize || !size}
+          disabled={!size || (!photoSize && !traceBox)}
           className="rounded border border-slate-300 bg-white px-2 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
-          onClick={() => photoSize && size && setView(fitPhoto(photoSize, size))}
+          onClick={() => {
+            const next = size && fitView(size)
+            if (next) setView(next)
+          }}
         >
-          Fit photo
+          {photoSize ? 'Fit photo' : 'Fit trace'}
         </button>
       </div>
       {armed && (

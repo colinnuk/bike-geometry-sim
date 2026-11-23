@@ -7,7 +7,10 @@ import { landmarkTargets, toPx } from '../../tracing/fit'
 import { readPhoto } from '../../tracing/photo'
 import {
   MIN_RING,
+  outlinesOnPhoto,
+  pendingOutlines,
   pointNames,
+  type MmOutline,
   traceLinkage,
   traceReducer,
   traceResults,
@@ -56,6 +59,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
   const [templateError, setTemplateError] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [selectedVertex, setSelectedVertex] = useState<VertexRef | null>(null)
+  const [heldOutlines, setHeldOutlines] = useState<MmOutline[]>([])
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
   useEffect(() => () => image?.close(), [image])
@@ -212,6 +216,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
     setArmed(null)
     setEditing(null)
     setTemplateError(null)
+    setHeldOutlines([])
     dispatch({ type: 'replace', project: next })
   }
 
@@ -222,7 +227,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
     return `${bike.brand} ${bike.model} ${bike.size} (${config?.label ?? configurationId})`
   }, [library])
 
-  const useTemplate = (id: string) => {
+  const pickTemplate = (id: string) => {
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
@@ -268,6 +273,8 @@ export default function TraceMode({ initial, library, onExit }: Props) {
                 const loaded = await readPhoto(file)
                 setImage(loaded.image)
                 setPhotoError(null)
+                const held = pendingOutlines(project)
+                if (held.length > 0) setHeldOutlines(held)
                 dispatch({ type: 'setPhoto', photo: { ...loaded.meta, url: photo?.url ?? null } })
               } catch (error) {
                 setPhotoError(`Could not read the photo: ${(error as Error).message}`)
@@ -308,6 +315,29 @@ export default function TraceMode({ initial, library, onExit }: Props) {
                 />
               </dd>
             </dl>
+          )}
+          {heldOutlines.length > 0 && (
+            <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+              <p>
+                {heldOutlines.length} outline{heldOutlines.length === 1 ? '' : 's'} from the opened
+                trace will be placed on the photo once it is calibrated. Its points are now typed.
+              </p>
+              <button
+                type="button"
+                disabled={!results.calibration?.ok || !transform}
+                onClick={() => {
+                  if (!transform) return
+                  dispatch({
+                    type: 'placeOutlines',
+                    outlines: outlinesOnPhoto(heldOutlines, transform),
+                  })
+                  setHeldOutlines([])
+                }}
+                className="self-start rounded border border-slate-300 bg-white px-2 py-0.5 enabled:hover:bg-slate-100 disabled:opacity-50"
+              >
+                Place outlines on the photo
+              </button>
+            </div>
           )}
           {photo && !image && (
             <p className="text-xs text-amber-700">
@@ -352,7 +382,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
           names={names}
           linkage={linkage}
           templateError={templateError}
-          onTemplate={useTemplate}
+          onTemplate={pickTemplate}
           onChange={(topology) => dispatch({ type: 'setTopology', topology })}
         />
         <OutlinesPanel

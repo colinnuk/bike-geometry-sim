@@ -19,6 +19,8 @@ import {
   calibrateProject,
   DEFAULT_CLICK_UNCERTAINTY,
   fitProject,
+  toMm,
+  toPx,
   type CalibrationResult,
   type PointFitResult,
   type Similarity,
@@ -75,7 +77,13 @@ export function newProject(
 }
 
 export type TraceAction =
+  /**
+   * The first photo on a trace turns its clicks into typed mm points and drops its
+   * outlines, which aren't in this photo's pixels; `pendingOutlines` keeps them for `placeOutlines`.
+   */
   | { type: 'setPhoto'; photo: PhotoMeta }
+  /** Outlines in photo pixels, added to the trace (those whose body has gone are skipped). */
+  | { type: 'placeOutlines'; outlines: TraceProject['outlines'] }
   | { type: 'setPhotoUrl'; url: string | null }
   | { type: 'placeLandmark'; landmark: CalibrationLandmark; at: Point }
   | { type: 'removeLandmark'; landmark: CalibrationLandmark }
@@ -106,8 +114,28 @@ const CLICKED: Provenance = { source: 'photo', uncertainty: DEFAULT_CLICK_UNCERT
 
 export function traceReducer(project: TraceProject, action: TraceAction): TraceProject {
   switch (action.type) {
-    case 'setPhoto':
-      return { ...project, photo: action.photo }
+    case 'setPhoto': {
+      if (project.photo) return { ...project, photo: action.photo }
+      // Without a photo, clicks and outlines are mm (y down), not this photo's pixels.
+      // The clicks become typed mm points; the outlines go (see `pendingOutlines`).
+      const typed = { ...project.typed }
+      const provenance = { ...project.provenance }
+      for (const [name, at] of Object.entries(project.points)) {
+        typed[name] ??= toMm(IDENTITY, at)
+        if (provenance[name]?.source === 'photo' || !provenance[name]) {
+          provenance[name] = {
+            source: 'estimated',
+            uncertainty: provenance[name]?.uncertainty ?? DEFAULT_CLICK_UNCERTAINTY,
+          }
+        }
+      }
+      return { ...project, photo: action.photo, points: {}, typed, provenance, outlines: [] }
+    }
+    case 'placeOutlines': {
+      const bodies = new Set(project.topology?.bodies.map((b) => b.id))
+      const outlines = action.outlines.filter((o) => bodies.has(o.body))
+      return { ...project, outlines: [...project.outlines, ...outlines] }
+    }
     case 'setPhotoUrl':
       return project.photo ? { ...project, photo: { ...project.photo, url: action.url } } : project
     case 'placeLandmark':
@@ -140,20 +168,25 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
       const constraints = project.constraints.filter(
         (c) => c.a !== action.point && c.b !== action.point,
       )
-      return { ...project, points, typed, provenance, constraints }
+      const topology = project.topology && {
+        ...project.topology,
+        bodies: project.topology.bodies.map((b) => ({
+          ...b,
+          points: b.points.filter((p) => p !== action.point),
+        })),
+      }
+      return { ...project, points, typed, provenance, constraints, topology }
     }
     case 'setTyped': {
+      // A point that was never clicked has nothing to fall back on; Remove deletes it instead.
+      if (!action.at && !Object.hasOwn(project.points, action.point)) return project
       const typed = without(project.typed, action.point)
       if (action.at) typed[action.point] = action.at
       // A typed value is no longer a photo estimate; clearing it makes the click one again.
       const was = project.provenance[action.point]
-      const source: Provenance['source'] | null = action.at
-        ? 'typed'
-        : Object.hasOwn(project.points, action.point)
-          ? 'photo'
-          : null
+      const source: Provenance['source'] = action.at ? 'typed' : 'photo'
       const provenance =
-        source && (was?.source === 'photo' || was?.source === 'typed')
+        was?.source === 'photo' || was?.source === 'typed'
           ? { ...project.provenance, [action.point]: { ...was, source } }
           : project.provenance
       return { ...project, typed, provenance }
@@ -263,13 +296,41 @@ export interface TraceResults {
 export function traceResults(project: TraceProject): TraceResults {
   const calibration = project.photo ? calibrateProject(project) : null
   const transform = !calibration ? IDENTITY : calibration.ok ? calibration.fit.transform : null
-  const fit = transform ? fitProject(project, transform) : null
+  // Typed points need no calibration (as on export), so they fit before the photo is calibrated.
+  const fitWith = transform ?? (Object.keys(project.points).length === 0 ? IDENTITY : null)
+  const fit = fitWith ? fitProject(project, fitWith) : null
   return { calibration, transform, fit }
 }
 
 /** Every named point, clicked or typed, in the order first added. */
 export function pointNames(project: TraceProject): string[] {
   return [...new Set([...Object.keys(project.points), ...Object.keys(project.typed)])]
+}
+
+/** An outline in bike mm (y up): one held while a newly loaded photo is calibrated. */
+export interface MmOutline {
+  body: string
+  rings: Point[][]
+}
+
+/** The outlines `setPhoto` will drop from a trace with no photo, in mm; empty otherwise. */
+export function pendingOutlines(project: TraceProject): MmOutline[] {
+  if (project.photo) return []
+  return project.outlines.map((o) => ({
+    body: o.body,
+    rings: [o.path, ...(o.holes ?? [])].map((ring) => ring.map((p) => toMm(IDENTITY, p))),
+  }))
+}
+
+/** Held outlines in the photo's pixels, for `placeOutlines` once it is calibrated. */
+export function outlinesOnPhoto(
+  outlines: readonly MmOutline[],
+  transform: Similarity,
+): TraceProject['outlines'] {
+  return outlines.map(({ body, rings }) => {
+    const [path = [], ...holes] = rings.map((ring) => ring.map((p) => toPx(transform, p)))
+    return holes.length > 0 ? { body, path, holes } : { body, path }
+  })
 }
 
 /** Grübler mobility of a planar linkage of revolute pivots, before the shock: 3·moving − 2·pivots. */

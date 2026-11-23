@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { applyTemplate } from './convert'
-import { mobility, traceLinkage, traceReducer, traceResults } from './session'
+import {
+  mobility,
+  outlinesOnPhoto,
+  pendingOutlines,
+  traceLinkage,
+  traceReducer,
+  traceResults,
+} from './session'
 import { TEMPLATES } from './templates'
 import { parseTraceProject, type TraceProject } from './traceSchema'
 
@@ -175,5 +182,81 @@ describe('the trace session outlines', () => {
       topology: { ...topology, bodies: topology.bodies.filter((b) => b.id !== 'rocker') },
     })
     expect(without.outlines.map((o) => o.body)).toEqual(['frame'])
+  })
+})
+
+describe('editing a traced project stays valid', () => {
+  function templated(): TraceProject {
+    const started = applyTemplate(blankProject(), sixBar)
+    if (!started.ok) throw new Error(started.error)
+    return started.project
+  }
+  const typedOnly = (): TraceProject =>
+    traceReducer(blankProject(), { type: 'setTyped', point: 'bb', at: { x: 0, y: 0 } })
+
+  it('keeps a typed point that was never clicked when its value is cleared', () => {
+    const project = typedOnly()
+    const cleared = traceReducer(project, { type: 'setTyped', point: 'bb', at: null })
+    expect(cleared).toBe(project)
+    expect(parseTraceProject(cleared).ok).toBe(true)
+  })
+
+  it('takes a removed point out of the bodies that held it', () => {
+    const project = templated()
+    const point = project.topology!.bodies.find((b) => b.id !== 'frame')!.points[0]!
+    const removed = traceReducer(project, { type: 'removePoint', point })
+    expect(removed.topology!.bodies.some((b) => b.points.includes(point))).toBe(false)
+  })
+
+  it('fits typed points while a loaded photo is still uncalibrated', () => {
+    const project = traceReducer(typedOnly(), {
+      type: 'setPhoto',
+      photo: { url: null, filename: 'p.png', width: 100, height: 100, sha256: 'a'.repeat(64) },
+    })
+    const results = traceResults(project)
+    expect(results.transform).toBeNull()
+    expect(results.fit?.ok && results.fit.fit.points['bb']).toEqual({ x: 0, y: 0 })
+  })
+
+  it('turns photo-less clicks into typed mm and holds outlines until the photo is calibrated', () => {
+    let project = templated()
+    project = traceReducer(project, {
+      type: 'addOutline',
+      body: 'frame',
+      path: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: -100 },
+      ],
+    })
+    const before = traceResults(project)
+    if (!before.fit?.ok) throw new Error('no fit')
+    const held = pendingOutlines(project)
+
+    project = traceReducer(project, {
+      type: 'setPhoto',
+      photo: { url: null, filename: 'p.png', width: 100, height: 100, sha256: 'a'.repeat(64) },
+    })
+    expect(project.points).toEqual({})
+    expect(project.outlines).toEqual([])
+    expect(held[0]!.rings[0]).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ])
+    for (const [name, at] of Object.entries(before.fit.fit.points)) {
+      expect(project.typed[name]!.x).toBeCloseTo(at.x, 6)
+      expect(project.typed[name]!.y).toBeCloseTo(at.y, 6)
+    }
+    expect(parseTraceProject(project).ok).toBe(true)
+
+    // At 2 mm/px with the BB at px (50, 50), the held outline lands where its mm say.
+    const transform = { scale: 2, rotation: 0, translation: { x: -100, y: 100 } }
+    project = traceReducer(project, {
+      type: 'placeOutlines',
+      outlines: outlinesOnPhoto(held, transform),
+    })
+    const [x, y] = [project.outlines[0]!.path[2]!.x, project.outlines[0]!.path[2]!.y]
+    expect([x + 0, y + 0]).toEqual([100, 0])
   })
 })
