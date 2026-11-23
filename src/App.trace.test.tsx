@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createHash } from 'node:crypto'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { parseBikeFile } from './library/bikeSchema'
 import { stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
 
@@ -83,6 +84,35 @@ async function addPoint(user: User, name: string, x: number, y: number) {
 
 function pointField(name: string) {
   return within(panel(/^points$/i)).getByRole('spinbutton', { name })
+}
+
+async function useTemplate(user: User, id: string) {
+  const topology = panel(/^topology$/i)
+  await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [id])
+  await user.click(within(topology).getByRole('button', { name: 'Use template' }))
+}
+
+/** Every file the page saves, in order: the object URL's blob and the link's filename. */
+function captureDownloads() {
+  const blobs = new Map<string, Blob>()
+  const saved: { filename: string; blob: Blob }[] = []
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static createObjectURL(blob: Blob) {
+        const url = `blob:test/${blobs.size}`
+        blobs.set(url, blob)
+        return url
+      }
+      static revokeObjectURL() {}
+    },
+  )
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push({ filename: this.download, blob: blobs.get(this.getAttribute('href') ?? '')! })
+  })
+  return saved
 }
 
 describe('Trace mode', () => {
@@ -225,6 +255,194 @@ describe('Trace mode', () => {
     // Moved 25 px right, holding the 1 px grab offset: 50 mm further forward.
     expect(pointField('mainPivot X')).toHaveValue(100)
     expect(pointField('mainPivot Y')).toHaveValue(300)
+  })
+
+  it('starts a linkage from a template and shows its live leverage curve', async () => {
+    const user = await enterTraceMode()
+    expect(screen.queryByRole('figure', { name: 'Leverage ratio' })).not.toBeInTheDocument()
+
+    const topology = panel(/^topology$/i)
+    await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [
+      'single-pivot',
+    ])
+    await user.click(within(topology).getByRole('button', { name: 'Use template' }))
+
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
+    expect(within(topology).getByText('Mobility 1 (3 × 1 moving − 2 × 1 pivots)')).toBeVisible()
+    // The template's points join the trace.
+    expect(pointField('mainPivot X')).toHaveValue(-40)
+    expect(pointField('mainPivot Y')).toHaveValue(75)
+  })
+
+  it('shows an assembly error when the linkage is broken', async () => {
+    const user = await enterTraceMode()
+    const topology = panel(/^topology$/i)
+    await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [
+      'single-pivot',
+    ])
+    await user.click(within(topology).getByRole('button', { name: 'Use template' }))
+    expect(within(topology).queryByText(/does not assemble/)).not.toBeInTheDocument()
+
+    // A shock far longer than its eyes are apart can't be fitted between them.
+    const eyeToEye = within(topology).getByRole('spinbutton', { name: 'Eye to eye' })
+    await user.clear(eyeToEye)
+    await user.type(eyeToEye, '600{Enter}')
+
+    const problems = within(topology).getByRole('alert', { name: 'Linkage problems' })
+    expect(problems).toHaveTextContent(/does not assemble at stroke 0 mm/)
+    expect(screen.queryByRole('figure', { name: 'Leverage ratio' })).not.toBeInTheDocument()
+
+    // A moving body with no pivot to the rest is the wrong mobility.
+    await user.type(within(topology).getByRole('textbox', { name: 'New body' }), 'loose')
+    await user.click(within(topology).getByRole('button', { name: 'Add body' }))
+    expect(within(topology).getByText(/Mobility 4/)).toHaveTextContent('expected 1')
+  })
+
+  it('exports a bike file that the library accepts, with the exporter’s warnings', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    await useTemplate(user, 'single-pivot')
+
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+
+    expect(downloads).toHaveLength(1)
+    expect(downloads[0]!.filename).toBe('M.json')
+    const parsed = parseBikeFile(JSON.parse(await downloads[0]!.blob.text()))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    const [configuration] = parsed.bike.configurations
+    expect(configuration?.suspension?.points.mainPivot).toEqual({ x: -40, y: 75 })
+    // The template's axle (440, 25) isn't the trail bike's (435, 30): derived and warned.
+    expect(configuration?.frame).toMatchObject({ chainstayLength: 440, bbDrop: 25 })
+    expect(within(file).getByRole('list', { name: 'Export warnings' })).toHaveTextContent(
+      /chainstayLength 435 → 440/,
+    )
+  })
+
+  it('exports the published geometry and bike details entered in the form', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    await useTemplate(user, 'single-pivot')
+
+    const geometry = panel(/^geometry$/i)
+    const set = async (name: string, value: string) => {
+      const field = within(geometry).getByRole('spinbutton', { name })
+      await user.clear(field)
+      await user.type(field, `${value}{Enter}`)
+    }
+    await set('Chainstay', '440')
+    await set('BB drop', '25')
+    await set('Fork travel', '200')
+    await set('Chainring', '34')
+    const cogs = within(geometry).getByRole('textbox', { name: 'Cogs' })
+    await user.clear(cogs)
+    await user.type(cogs, '11, 13, 15, 17, 19, 22, 25{Enter}')
+    await user.selectOptions(within(geometry).getByRole('combobox', { name: 'Rear rim' }), ['27.5'])
+    const brand = within(geometry).getByRole('textbox', { name: 'Brand' })
+    await user.clear(brand)
+    await user.type(brand, 'Santa Cruz')
+    const size = within(geometry).getByRole('textbox', { name: 'Size' })
+    await user.clear(size)
+    await user.type(size, 'XL')
+
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+    expect(downloads[0]!.filename).toBe('XL.json')
+    const bike = JSON.parse(await downloads[0]!.blob.text())
+    expect(bike).toMatchObject({ brand: 'Santa Cruz', size: 'XL' })
+    const [configuration] = bike.configurations
+    expect(configuration.frame).toMatchObject({ chainstayLength: 440, bbDrop: 25 })
+    expect(configuration.fork.travel).toBe(200)
+    expect(configuration.wheels.rear.rim).toBe('27.5')
+    expect(configuration.suspension.drivetrain).toEqual({
+      chainring: 34,
+      cogs: [11, 13, 15, 17, 19, 22, 25],
+    })
+    expect(within(file).queryByRole('list', { name: 'Export warnings' })).not.toBeInTheDocument()
+  })
+
+  it('reports why a bike file cannot be exported', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    await useTemplate(user, 'single-pivot')
+    const topology = panel(/^topology$/i)
+    await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has mainPivot' }))
+    await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has rearAxle' }))
+
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+    expect(downloads).toHaveLength(0)
+    expect(within(file).getByRole('alert')).toHaveTextContent(/at least 2 points/)
+  })
+
+  it('re-imports an exported tracing project as it was', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    await loadPhoto(user)
+    await calibrateAtTwoMmPerPixel(user)
+    await useTemplate(user, 'single-pivot')
+    await user.clear(pointField('mainPivot X'))
+    await user.type(pointField('mainPivot X'), '-45{Enter}')
+
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: 'Export tracing project' }))
+    expect(downloads.map((d) => d.filename)).toEqual(['M.trace.json'])
+    const saved = await downloads[0]!.blob.text()
+
+    // Move on: another template, and a point removed.
+    await useTemplate(user, 'horst-4-bar')
+    await user.click(within(panel(/^points$/i)).getByRole('button', { name: 'Remove mainPivot' }))
+    expect(within(panel(/^points$/i)).queryByText('mainPivot')).not.toBeInTheDocument()
+
+    await user.upload(
+      within(file).getByLabelText('Import file'),
+      new File([saved], 'M.trace.json', { type: 'application/json' }),
+    )
+    expect(await within(file).findByText(/Opened the tracing project/)).toBeInTheDocument()
+    expect(pointField('mainPivot X')).toHaveValue(-45)
+    expect(pointField('mainPivot Y')).toHaveValue(75)
+    expect(within(panel(/^points$/i)).queryByText('horstPivot')).not.toBeInTheDocument()
+    expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
+    expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
+
+    // The exported bike file opens too, every point typed.
+    await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+    await user.upload(
+      within(file).getByLabelText('Import file'),
+      new File([await downloads[1]!.blob.text()], 'M.json', { type: 'application/json' }),
+    )
+    expect(await within(file).findByText(/Opened the bike file/)).toBeInTheDocument()
+    expect(pointField('mainPivot X')).toHaveValue(-45)
+    expect(
+      within(panel(/^points$/i)).getByRole('combobox', { name: 'rearAxle source' }),
+    ).toHaveValue('typed')
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
+  })
+
+  it('reports a file that is neither a bike file nor a tracing project', async () => {
+    const user = await enterTraceMode()
+    const file = panel(/^export and import$/i)
+    await user.upload(
+      within(file).getByLabelText('Import file'),
+      new File(['{"hello": 1}'], 'other.json', { type: 'application/json' }),
+    )
+    expect(await within(file).findByRole('alert')).toHaveTextContent(/Not a bike file/)
+  })
+
+  it('opens the selected library bike, populating its points and linkage', async () => {
+    const user = await enterTraceMode()
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: /^Open Generic Trail M/ }))
+
+    expect(pointField('mainPivot X')).toHaveValue(-55)
+    expect(pointField('rockerPivot Y')).toHaveValue(330)
+    const topology = panel(/^topology$/i)
+    expect(
+      within(topology).getByRole('checkbox', { name: 'rocker has seatstayPivot' }),
+    ).toBeChecked()
+    expect(within(topology).getByText(/Flip chips kept as opened: Shock mount/)).toBeVisible()
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
   })
 
   it('draws the photo, and each placed point where it was clicked', async () => {

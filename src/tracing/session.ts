@@ -5,7 +5,15 @@
  */
 
 import type { Geometry, Point } from '../geometry/solve'
-import type { BikeFile, Provenance, Suspension } from '../library/bikeSchema'
+import { FRAME_BODY, type BikeFile, type Provenance, type Suspension } from '../library/bikeSchema'
+import {
+  checkSuspension,
+  defaultChips,
+  sweepSuspension,
+  withChips,
+  type KinematicsError,
+  type Sweep,
+} from '../suspension/kinematics'
 import { DEFAULT_DRIVETRAIN, IDENTITY } from './convert'
 import {
   calibrateProject,
@@ -22,6 +30,7 @@ import {
   type Dimension,
   type DistanceConstraint,
   type PhotoMeta,
+  type Topology,
   type TraceProject,
 } from './traceSchema'
 
@@ -77,6 +86,12 @@ export type TraceAction =
   | { type: 'setProvenance'; point: string; provenance: Provenance }
   | { type: 'addConstraint'; constraint: DistanceConstraint }
   | { type: 'removeConstraint'; index: number }
+  /** A whole project: imported, opened from the library, or started on a template. */
+  | { type: 'replace'; project: TraceProject }
+  | { type: 'setTopology'; topology: Topology }
+  | { type: 'setGeometry'; geometry: TraceProject['geometry'] }
+  | { type: 'setBike'; bike: TraceProject['bike'] }
+  | { type: 'setConfiguration'; configuration: TraceProject['configuration'] }
 
 /** Provenance given to a point when it's first clicked. */
 const CLICKED: Provenance = { source: 'photo', uncertainty: DEFAULT_CLICK_UNCERTAINTY }
@@ -144,6 +159,16 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
       return { ...project, constraints: [...project.constraints, action.constraint] }
     case 'removeConstraint':
       return { ...project, constraints: project.constraints.filter((_, i) => i !== action.index) }
+    case 'replace':
+      return action.project
+    case 'setTopology':
+      return { ...project, topology: action.topology }
+    case 'setGeometry':
+      return { ...project, geometry: action.geometry }
+    case 'setBike':
+      return { ...project, bike: action.bike }
+    case 'setConfiguration':
+      return { ...project, configuration: action.configuration }
   }
 }
 
@@ -156,7 +181,7 @@ function without<T extends object>(record: T, key: keyof T): T {
 export interface TraceResults {
   /** Null until there is a photo to calibrate. */
   calibration: CalibrationResult | null
-  /** Pixels to mm; null until calibrated. */
+  /** Pixels to mm: the identity without a photo (as on export); null until a photo is calibrated. */
   transform: Similarity | null
   /** Null when there are clicks but no calibration to map them. */
   fit: PointFitResult | null
@@ -165,13 +190,67 @@ export interface TraceResults {
 /** Calibrates the photo and fits the points, as far as the project allows. */
 export function traceResults(project: TraceProject): TraceResults {
   const calibration = project.photo ? calibrateProject(project) : null
-  const transform = calibration?.ok ? calibration.fit.transform : null
-  const hasClicks = Object.keys(project.points).length > 0
-  const fit = transform || !hasClicks ? fitProject(project, transform ?? IDENTITY) : null
+  const transform = !calibration ? IDENTITY : calibration.ok ? calibration.fit.transform : null
+  const fit = transform ? fitProject(project, transform) : null
   return { calibration, transform, fit }
 }
 
 /** Every named point, clicked or typed, in the order first added. */
 export function pointNames(project: TraceProject): string[] {
   return [...new Set([...Object.keys(project.points), ...Object.keys(project.typed)])]
+}
+
+/** Grübler mobility of a planar linkage of revolute pivots, before the shock: 3·moving − 2·pivots. */
+export interface Mobility {
+  dof: number
+  moving: number
+  /** Each point shared by n bodies is n − 1 pivots. */
+  pivots: number
+}
+
+export function mobility(topology: Topology): Mobility {
+  const moving = topology.bodies.filter((b) => b.id !== FRAME_BODY).length
+  const shared = new Map<string, number>()
+  for (const body of topology.bodies) {
+    for (const point of new Set(body.points)) shared.set(point, (shared.get(point) ?? 0) + 1)
+  }
+  const pivots = [...shared.values()].reduce((sum, n) => sum + n - 1, 0)
+  return { dof: 3 * moving - 2 * pivots, moving, pivots }
+}
+
+export interface TraceLinkage {
+  /** The traced linkage at the fitted points. */
+  suspension: Suspension
+  mobility: Mobility
+  /** The default-chip sweep, or why it fails. */
+  sweep: { ok: true; sweep: Sweep } | { ok: false; error: KinematicsError }
+  /** Every library rule the linkage breaks against the project's frame numbers. */
+  problems: string[]
+}
+
+/**
+ * The project's linkage at the fitted points, swept for a live leverage curve
+ * and checked against the library's rules. Null until a topology is picked.
+ */
+export function traceLinkage(
+  project: TraceProject,
+  points: Readonly<Record<string, Point>>,
+): TraceLinkage | null {
+  const { topology } = project
+  if (!topology) return null
+  const suspension: Suspension = {
+    ...Object.fromEntries(Object.entries(topology).filter(([, v]) => v !== undefined)),
+    bodies: topology.bodies,
+    shock: topology.shock,
+    rearAxle: topology.rearAxle,
+    caliperBody: topology.caliperBody,
+    points: { ...points },
+    drivetrain: project.geometry.drivetrain,
+  }
+  return {
+    suspension,
+    mobility: mobility(topology),
+    sweep: sweepSuspension(withChips(suspension, defaultChips(suspension))),
+    problems: checkSuspension(suspension, project.geometry.frame),
+  }
 }

@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { Point } from '../../geometry/solve'
+import type { BikeFile } from '../../library/bikeSchema'
+import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
 import { readPhoto } from '../../tracing/photo'
-import { pointNames, traceReducer, traceResults } from '../../tracing/session'
+import { pointNames, traceLinkage, traceReducer, traceResults } from '../../tracing/session'
+import { TEMPLATES } from '../../tracing/templates'
 import type { CalibrationLandmark, TraceProject } from '../../tracing/traceSchema'
+import Chart from '../Chart'
 import CalibrationPanel from './CalibrationPanel'
+import FilePanel from './FilePanel'
+import GeometryPanel from './GeometryPanel'
 import ConstraintsPanel from './ConstraintsPanel'
 import { FIELD } from './format'
 import PointsPanel from './PointsPanel'
+import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker } from './TraceCanvas'
 
 type Armed = { kind: 'landmark'; name: CalibrationLandmark } | { kind: 'point'; name: string }
@@ -15,17 +22,20 @@ type Armed = { kind: 'landmark'; name: CalibrationLandmark } | { kind: 'point'; 
 interface Props {
   /** The project to start from; read once. */
   initial: TraceProject
+  /** The bike the main view has selected, which the trace can start from. */
+  library: { bike: BikeFile; configurationId: string } | null
   onExit: () => void
 }
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
 
 /** "Trace a bike": a photo, its calibration, and the points traced on it. */
-export default function TraceMode({ initial, onExit }: Props) {
+export default function TraceMode({ initial, library, onExit }: Props) {
   const [project, dispatch] = useReducer(traceReducer, initial)
   const [image, setImage] = useState<ImageBitmap | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
+  const [templateError, setTemplateError] = useState<string | null>(null)
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
   useEffect(() => () => image?.close(), [image])
@@ -35,6 +45,23 @@ export default function TraceMode({ initial, onExit }: Props) {
   const names = useMemo(() => pointNames(project), [project])
   const fitted = results.fit?.ok ? results.fit.fit.points : NO_POINTS
   const { transform } = results
+  const linkage = useMemo(() => traceLinkage(project, fitted), [project, fitted])
+  const leverage = useMemo(
+    () =>
+      linkage?.sweep.ok
+        ? [
+            {
+              id: 'leverage',
+              label: 'Leverage ratio',
+              points: linkage.sweep.sweep.samples.map((s) => ({
+                x: s.wheelTravel,
+                y: s.leverageRatio,
+              })),
+            },
+          ]
+        : null,
+    [linkage],
+  )
 
   const { photo } = project
   const width = photo?.width
@@ -91,6 +118,29 @@ export default function TraceMode({ initial, onExit }: Props) {
     } else if (kind === 'point') {
       dispatch({ type: 'placePoint', point: name, at })
     }
+  }
+
+  /** Replaces the trace; the decoded photo goes unless the new trace is of the same one. */
+  const replace = (next: TraceProject) => {
+    if (next.photo?.sha256 !== project.photo?.sha256) setImage(null)
+    setArmed(null)
+    setTemplateError(null)
+    dispatch({ type: 'replace', project: next })
+  }
+
+  const libraryLabel = useMemo(() => {
+    if (!library) return null
+    const { bike, configurationId } = library
+    const config = bike.configurations.find((c) => c.id === configurationId)
+    return `${bike.brand} ${bike.model} ${bike.size} (${config?.label ?? configurationId})`
+  }, [library])
+
+  const useTemplate = (id: string) => {
+    const template = TEMPLATES.find((t) => t.id === id)
+    if (!template) return
+    const applied = applyTemplate(project, template)
+    if (applied.ok) dispatch({ type: 'replace', project: applied.project })
+    setTemplateError(applied.ok ? null : applied.error)
   }
 
   const { brand, model, size } = project.bike
@@ -210,17 +260,62 @@ export default function TraceMode({ initial, onExit }: Props) {
         {results.fit && !results.fit.ok && (
           <p className="text-sm text-amber-700">{results.fit.error}</p>
         )}
-      </aside>
-      <main className="flex min-h-[60vh] flex-1 p-4 md:min-h-0">
-        <TraceCanvas
-          image={image}
-          photoSize={photoSize}
-          markers={markers}
-          links={links}
-          armed={armed?.name ?? null}
-          onPlace={place}
-          onDrag={drag}
+        <TopologyPanel
+          topology={project.topology}
+          names={names}
+          linkage={linkage}
+          templateError={templateError}
+          onTemplate={useTemplate}
+          onChange={(topology) => dispatch({ type: 'setTopology', topology })}
         />
+        <GeometryPanel
+          bike={project.bike}
+          configuration={project.configuration}
+          geometry={project.geometry}
+          onBike={(bike) => dispatch({ type: 'setBike', bike })}
+          onConfiguration={(configuration) => dispatch({ type: 'setConfiguration', configuration })}
+          onGeometry={(geometry) => dispatch({ type: 'setGeometry', geometry })}
+        />
+        <FilePanel
+          project={project}
+          library={
+            library && libraryLabel
+              ? {
+                  label: libraryLabel,
+                  open: () => {
+                    const opened = importBike(library.bike, library.configurationId)
+                    if (!opened.ok) return opened.errors
+                    replace(opened.project)
+                    return null
+                  },
+                }
+              : null
+          }
+          onImport={replace}
+        />
+      </aside>
+      <main className="flex min-h-[60vh] flex-1 flex-col gap-4 p-4 md:min-h-0">
+        <div className="flex min-h-[50vh] flex-1 md:min-h-0">
+          <TraceCanvas
+            image={image}
+            photoSize={photoSize}
+            markers={markers}
+            links={links}
+            armed={armed?.name ?? null}
+            onPlace={place}
+            onDrag={drag}
+          />
+        </div>
+        {leverage && (
+          <section aria-label="Live leverage" className="max-w-xl shrink-0">
+            <Chart
+              title="Leverage ratio"
+              xLabel="Rear wheel travel (mm)"
+              yLabel="Leverage ratio (wheel / shock)"
+              series={leverage}
+            />
+          </section>
+        )}
       </main>
     </div>
   )

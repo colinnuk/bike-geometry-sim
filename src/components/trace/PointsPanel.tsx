@@ -73,9 +73,9 @@ export default function PointsPanel({
       {names.map((point) => {
         const typed = project.typed[point]
         const at = fitted[point] ?? typed
-        const provenance = project.provenance[point] ?? {
-          source: 'photo',
-          uncertainty: DEFAULT_CLICK_UNCERTAINTY,
+        const provenance: Provenance = project.provenance[point] ?? {
+          source: typed ? 'typed' : 'photo',
+          uncertainty: typed ? 0 : DEFAULT_CLICK_UNCERTAINTY,
         }
         const type = (axis: 'x' | 'y', value: number | null) => {
           if (value === null) return onTyped(point, null)

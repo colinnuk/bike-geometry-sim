@@ -151,7 +151,11 @@ export default function App() {
     <>
       {traceStart && (
         <div hidden={!tracing}>
-          <TraceMode initial={traceStart} onExit={() => setTracing(false)} />
+          <TraceMode
+            initial={traceStart}
+            library={bike && configurationId ? { bike, configurationId } : null}
+            onExit={() => setTracing(false)}
+          />
         </div>
       )}
       <div
