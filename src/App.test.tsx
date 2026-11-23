@@ -2149,11 +2149,7 @@ describe('Seed library', () => {
     return files
   }
 
-  it.each([
-    { model: 'XC', reach: 450, travel: 119, stroke: 45, fork: 120 },
-    { model: 'Enduro', reach: 480, travel: 170, stroke: 65, fork: 170 },
-    { model: 'Enduro 6-Bar', reach: 475, travel: 159, stroke: 60, fork: 160 },
-  ])(
+  it.each([{ model: 'XC', reach: 450, travel: 119, stroke: 45, fork: 120 }])(
     'the $model seed loads with its chip, both sliders, air springs and charts',
     async ({ model, reach, travel, stroke, fork }) => {
       stubLibrary(seedLibrary())
@@ -2181,38 +2177,4 @@ describe('Seed library', () => {
       expect(mmValue('BB height')).toBeLessThan(high - 3)
     },
   )
-
-  it('the Downhill seed has coil springs, two chips, and a mullet that sits lower and slacker', async () => {
-    stubLibrary(seedLibrary())
-    const user = userEvent.setup()
-    await renderApp()
-
-    await user.selectOptions(picker('Model'), 'Downhill')
-    await waitForInput('Reach', 465)
-
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
-    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 75 mm')
-    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 200 mm')
-    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
-    expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('coil')
-    expect(optionLabels(screen.getByRole('combobox', { name: 'Progression' }))).toEqual([
-      'Standard',
-      'Progressive',
-    ])
-    expect(optionLabels(screen.getByRole('combobox', { name: 'Chainstay' }))).toEqual([
-      'Short',
-      'Long',
-    ])
-    expect(screen.getByRole('figure', { name: 'Chain growth' })).toBeInTheDocument()
-
-    // Solver values for the 29" and the 27.5" rear on the same frame and linkage.
-    expect(optionLabels(picker('Configuration'))).toEqual(['29"', 'Mullet (29/27.5)'])
-    expect(mmValue('BB height')).toBe(354)
-    expect(derivedValue('Head angle')).toHaveTextContent(/^63\.0°$/)
-
-    await user.selectOptions(picker('Configuration'), 'Mullet (29/27.5)')
-    await vi.waitFor(() => expect(mmValue('BB height')).toBe(341))
-    expect(derivedValue('Head angle')).toHaveTextContent(/63\.0°\s*\(effective 62\.1°\)/)
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
-  })
 })

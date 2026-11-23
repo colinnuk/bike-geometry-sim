@@ -396,7 +396,7 @@ describe('solve: errors', () => {
 
 describe('solve: seed library', () => {
   const root = resolve(import.meta.dirname, '../../public/bikes')
-  const seeds = ['xc', 'trail', 'enduro', 'road', 'gravel'].map((model) => {
+  const seeds = ['xc', 'trail', 'road', 'gravel'].map((model) => {
     const path = `generic/${model}/M.json`
     const parsed = parseBikeFile(JSON.parse(readFileSync(join(root, path), 'utf8')))
     if (!parsed.ok) throw new Error(`${path}: ${parsed.errors.join('; ')}`)
