@@ -2177,4 +2177,28 @@ describe('Seed library', () => {
       expect(mmValue('BB height')).toBeLessThan(high - 3)
     },
   )
+
+  it('picks the Canyon Lux World Cup with both sliders, air springs, its chip and charts', async () => {
+    stubLibrary(seedLibrary())
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Brand'), 'Canyon')
+    expect(picker('Model')).toHaveDisplayValue('Lux World Cup 2026')
+    await waitForInput('Reach', 475)
+    expect(picker('Size')).toHaveValue('L')
+
+    expect(screen.getByRole('slider', { name: 'Rear travel' })).toBeInTheDocument()
+    expect(screen.getByRole('slider', { name: 'Front travel' })).toBeInTheDocument()
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 109 mm')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 50 mm')
+    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 120 mm')
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+    expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('air')
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
+    expect(optionLabels(screen.getByRole('combobox', { name: 'Anti-squat' })).sort()).toEqual([
+      'High',
+      'Low',
+    ])
+  })
 })

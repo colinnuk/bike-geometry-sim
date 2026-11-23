@@ -473,3 +473,104 @@ describe('RMU Nighttrain S4', () => {
     expect(exported.bike).toEqual(bike)
   })
 })
+
+describe('Canyon Lux World Cup L', () => {
+  const BIKE = 'public/bikes/canyon/lux-world-cup-2026/L.json'
+  const TRACE = 'tracing/canyon/lux-world-cup-2026/L.trace.json'
+  const bike = bikeAt(BIKE)
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+
+  it('is the 29 L XC bike with the published geometry', () => {
+    expect([bike.brand, bike.model, bike.year, bike.size, bike.category]).toEqual([
+      'Canyon',
+      'Lux World Cup',
+      2026,
+      'L',
+      'xc',
+    ])
+    expect(bike.configurations).toHaveLength(1)
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('29')
+    expect(config.frame).toMatchObject({
+      reach: 475,
+      stack: 607,
+      headAngle: 66,
+      seatAngle: 75.5,
+      headTubeLength: 95,
+      seatTubeLength: 470,
+      chainstayLength: 440,
+      bbDrop: 42,
+    })
+    expect(config.fork).toMatchObject({ travel: 120, offset: 44, spring: { type: 'air' } })
+    const solved = solve(config)
+    if (!solved.ok) throw new Error(solved.error.message)
+    expect(Math.abs(solved.derived.wheelbase - 1216)).toBeLessThanOrEqual(5)
+    // Canyon publishes no BB height: 42 mm below 29x2.4 axles.
+    expect(Math.abs(solved.derived.bbHeight - 329)).toBeLessThanOrEqual(5)
+  })
+
+  it('cites its sources and lists what is estimated', () => {
+    expect(bike.source.url).toMatch(/^https:\/\/www\.canyon\.com\//)
+    expect(bike.source.notes).toMatch(/ASSUMPTIONS AND ESTIMATES/)
+  })
+
+  it('runs its stock 210x50 air shock through about 110 mm with a falling leverage ratio', () => {
+    expect(suspension.shock).toMatchObject({ eyeToEye: 210, stroke: 50, spring: { type: 'air' } })
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    expect(Math.abs(samples.at(-1)!.wheelTravel - 110)).toBeLessThan(3)
+    const [first, last] = [samples[1]!.leverageRatio, samples.at(-2)!.leverageRatio]
+    expect(first).toBeGreaterThan(2.2)
+    expect(first).toBeLessThan(2.5)
+    expect(first).toBeGreaterThan(last * 1.05)
+  })
+
+  it('models the flex stay as a pivot and the main-pivot anti-squat chip, and passes the library rules', () => {
+    const seatstay = suspension.bodies.find((b) => b.id === 'seatstay')!
+    const swingarm = suspension.bodies.find((b) => b.id === 'swingarm')!
+    expect(seatstay.points).toContain('flexPivot')
+    expect(swingarm.points).toEqual(expect.arrayContaining(['mainPivot', 'rearAxle', 'flexPivot']))
+    expect(suspension.chips?.map((c) => [c.id, c.default])).toEqual([['antiSquat', 'low']])
+    expect(chipCombinations(suspension)).toHaveLength(2)
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+    // The chip moves only the main pivot: the same top-out axle, more anti-squat.
+    const high = withChips(suspension, { antiSquat: 'high' })
+    expect(Object.keys(suspension.chips![0]!.positions[1]!.points)).toEqual(['mainPivot'])
+    expect(high.points.mainPivot!.y).toBeGreaterThan(suspension.points.mainPivot!.y)
+    const result = sweepSuspension(high)
+    if (!result.ok) throw new Error(result.error.message)
+    expect(result.sweep.samples[0]!.rearAxle.y).toBeCloseTo(42, 1)
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
+  })
+
+  it('records the provenance of every point, marking the hidden and flex pivots estimated', () => {
+    const provenance = suspension.provenance ?? {}
+    expect(Object.keys(provenance).sort()).toEqual(Object.keys(suspension.points).sort())
+    for (const point of ['rockerYoke', 'flexPivot']) {
+      expect(provenance[point]!.source).toBe('estimated')
+    }
+  })
+
+  it('has a committed tracing project that calibrates and exports exactly this bike', () => {
+    const parsed = parseTraceProject(json(TRACE))
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const project = parsed.project
+    expect(project.photo?.filename).toBe('6.png')
+    const calibrated = calibrateProject(project)
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    expect(calibrated.fit.rms).toBeLessThan(5)
+
+    const exported = exportBike(project)
+    if (!exported.ok) throw new Error(exported.errors.join('\n'))
+    expect(exported.warnings).toEqual([])
+    expect(exported.bike).toEqual(bike)
+  })
+})
