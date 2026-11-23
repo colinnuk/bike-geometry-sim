@@ -574,3 +574,143 @@ describe('Canyon Lux World Cup L', () => {
     expect(exported.bike).toEqual(bike)
   })
 })
+
+describe('Rocky Mountain Altitude L', () => {
+  const BIKE = 'public/bikes/rocky-mountain/altitude-2021/L.json'
+  const TRACE = 'tracing/rocky-mountain/altitude-2021/L.trace.json'
+  const bike = bikeAt(BIKE)
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+
+  /** Solves the frame at one Ride-9 position: its top-out rear axle sets the BB drop. */
+  function atPosition(position: string) {
+    const chipped = withChips(suspension, { ride9: position })
+    const result = sweepSuspension(chipped)
+    if (!result.ok) throw new Error(result.error.message)
+    const axle = result.sweep.samples[0]!.rearAxle
+    const frame = { ...config.frame, chainstayLength: Math.hypot(axle.x, axle.y), bbDrop: axle.y }
+    const solved = solve({ ...config, frame })
+    if (!solved.ok) throw new Error(solved.error.message)
+    return { ...solved.derived, bbDrop: axle.y, travel: result.sweep.samples.at(-1)!.wheelTravel }
+  }
+
+  it('is the 29 L enduro bike with the published Neutral geometry', () => {
+    expect([bike.brand, bike.model, bike.year, bike.size, bike.category]).toEqual([
+      'Rocky Mountain',
+      'Altitude',
+      2021,
+      'L',
+      'enduro',
+    ])
+    expect(bike.configurations).toHaveLength(1)
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('29')
+    expect(config.frame).toMatchObject({
+      reach: 480,
+      stack: 634,
+      headAngle: 65,
+      seatAngle: 76,
+      headTubeLength: 110,
+      seatTubeLength: 445,
+      chainstayLength: 437,
+      bbDrop: 27,
+    })
+    expect(config.fork).toMatchObject({ travel: 170, offset: 44, spring: { type: 'air' } })
+    expect(bike.source.notes).toMatch(/quoted here at RIDE-9 Neutral \(position 5\)/)
+    const solved = solve(config)
+    if (!solved.ok) throw new Error(solved.error.message)
+    expect(Math.abs(solved.derived.wheelbase - 1249)).toBeLessThanOrEqual(5)
+    // Rocky publishes no BB height: 27 mm below 29x2.5/2.4 axles.
+    expect(Math.abs(solved.derived.bbHeight - 347)).toBeLessThanOrEqual(5)
+  })
+
+  it('cites its sources and lists what is estimated', () => {
+    expect(bike.source.url).toMatch(/^https:\/\/bikes\.com\//)
+    expect(bike.source.notes).toMatch(/ASSUMPTIONS AND ESTIMATES/)
+    expect(bike.source.notes).toMatch(/RIDE-9 offsets are estimated/)
+  })
+
+  it('mounts its stock 230x60 air shock on the top tube and runs about 160 mm with a falling leverage ratio', () => {
+    expect(suspension.shock).toMatchObject({ eyeToEye: 230, stroke: 60, spring: { type: 'air' } })
+    const frame = suspension.bodies.find((b) => b.id === 'frame')!
+    const rocker = suspension.bodies.find((b) => b.id === 'rocker')!
+    const { bodyEye, shaftEye } = suspension.shock
+    expect(frame.points).toContain(bodyEye)
+    expect(rocker.points).toContain(shaftEye)
+    // The frame eye sits above and ahead of the rocker, under the top tube.
+    const eye = suspension.points[bodyEye]!
+    for (const point of rocker.points) {
+      expect(eye.x).toBeGreaterThan(suspension.points[point]!.x)
+      expect(eye.y).toBeGreaterThan(suspension.points[point]!.y)
+    }
+
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    expect(Math.abs(samples.at(-1)!.wheelTravel - 160)).toBeLessThan(5)
+    const [first, last] = [samples[1]!.leverageRatio, samples.at(-2)!.leverageRatio]
+    expect(first).toBeGreaterThan(2.7)
+    expect(first).toBeLessThan(3.1)
+    expect(first).toBeGreaterThan(last * 1.1)
+  })
+
+  it('offers the nine Ride-9 positions, all passing the library rules, from Slack to Steep', () => {
+    expect(suspension.chips).toHaveLength(1)
+    const [ride9] = suspension.chips!
+    expect(ride9!.label).toBe('Ride-9')
+    expect(ride9!.default).toBe('5')
+    expect(ride9!.positions.map((p) => p.label)).toEqual([
+      '1 (Slack)',
+      '2',
+      '3',
+      '4',
+      '5 (Neutral)',
+      '6',
+      '7',
+      '8',
+      '9 (Steep)',
+    ])
+    expect(chipCombinations(suspension)).toHaveLength(9)
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+
+    // Rocky's chart: BB drop 34 at Slack, 27 at Neutral, 19 at Steep; the head angle steepens.
+    const positions = ride9!.positions.map((p) => atPosition(p.id))
+    const drops = positions.map((p) => p.bbDrop)
+    drops.slice(1).forEach((drop, i) => expect(drop).toBeLessThan(drops[i]!))
+    expect(Math.abs(drops[0]! - 34)).toBeLessThan(1.5)
+    expect(Math.abs(drops[4]! - 27)).toBeLessThan(0.5)
+    expect(Math.abs(drops[8]! - 19)).toBeLessThan(1.5)
+    const [slack, steep] = [positions[0]!, positions[8]!]
+    expect(steep.bbHeight).toBeGreaterThan(slack.bbHeight + 7)
+    expect(steep.effectiveHeadAngle).toBeGreaterThan(slack.effectiveHeadAngle + 0.4)
+    for (const { travel } of positions) expect(Math.abs(travel - 160)).toBeLessThan(10)
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
+  })
+
+  it('records the provenance of every point, marking the hidden main pivot estimated', () => {
+    const provenance = suspension.provenance ?? {}
+    expect(Object.keys(provenance).sort()).toEqual(Object.keys(suspension.points).sort())
+    expect(provenance.mainPivot!.source).toBe('estimated')
+  })
+
+  it('has a committed tracing project that calibrates and exports exactly this bike', () => {
+    const parsed = parseTraceProject(json(TRACE))
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
+    const project = parsed.project
+    expect(project.photo?.filename).toBe('5.png')
+    const calibrated = calibrateProject(project)
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    expect(calibrated.fit.rms).toBeLessThan(5)
+
+    const exported = exportBike(project)
+    if (!exported.ok) throw new Error(exported.errors.join('\n'))
+    expect(exported.warnings).toEqual([])
+    expect(exported.bike).toEqual(bike)
+  })
+})

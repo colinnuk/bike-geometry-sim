@@ -2201,4 +2201,31 @@ describe('Seed library', () => {
       'Low',
     ])
   })
+
+  it('picks the Rocky Mountain Altitude, whose Ride-9 positions move the BB', async () => {
+    stubLibrary(seedLibrary())
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Brand'), 'Rocky Mountain')
+    expect(picker('Model')).toHaveDisplayValue('Altitude 2021')
+    await waitForInput('Reach', 480)
+    expect(picker('Size')).toHaveValue('L')
+
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 161 mm')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 60 mm')
+    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 170 mm')
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+
+    const ride9 = screen.getByRole('combobox', { name: 'Ride-9' })
+    expect(ride9).toHaveDisplayValue('5 (Neutral)')
+    expect(optionLabels(ride9)).toHaveLength(9)
+    const neutral = mmValue('BB height')
+    await user.selectOptions(ride9, '1 (Slack)')
+    const slack = mmValue('BB height')
+    await user.selectOptions(ride9, '9 (Steep)')
+    const steep = mmValue('BB height')
+    expect(slack).toBeLessThan(neutral - 3)
+    expect(steep).toBeGreaterThan(neutral + 3)
+  })
 })
