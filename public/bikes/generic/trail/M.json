@@ -8,7 +8,7 @@
   "category": "trail",
   "source": {
     "url": null,
-    "notes": "Generic seed bike with plausible modern numbers; published values come from the solver."
+    "notes": "Generic modern trail bike: a hand-built, unbranded Horst 4-bar 29er with typical 2025-26 numbers. A chainstay runs from the main pivot to a Horst pivot ahead of and below the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210x55 air shock against a tab above the BB. About 140 mm of travel, with a leverage ratio falling steadily from about 2.85 to 2.3 (about 20% progressive). 150 mm air fork. A High/Low shock-mount chip moves the frame shock eye 3 mm. The silhouette is a simplified, unbranded drawing; published values come from the solver."
   },
   "defaultConfiguration": "standard",
   "configurations": [
@@ -59,19 +59,52 @@
       },
       "suspension": {
         "points": {
-          "mainPivot": { "x": -55, "y": 65 },
-          "horstPivot": { "x": -392, "y": 12 },
-          "rearAxle": { "x": -433.964, "y": 30 },
-          "seatstayPivot": { "x": -130, "y": 345 },
-          "rockerPivot": { "x": -60, "y": 330 },
-          "shockFrameEye": { "x": 82, "y": 209 },
-          "shockRockerEye": { "x": -53, "y": 370 }
+          "mainPivot": {
+            "x": -55,
+            "y": 65
+          },
+          "horstPivot": {
+            "x": -400,
+            "y": 5.7
+          },
+          "rearAxle": {
+            "x": -433.964,
+            "y": 30
+          },
+          "seatstayPivot": {
+            "x": -168.2,
+            "y": 314.4
+          },
+          "rockerPivot": {
+            "x": -49.5,
+            "y": 321
+          },
+          "shockFrameEye": {
+            "x": 50,
+            "y": 178.9
+          },
+          "shockRockerEye": {
+            "x": -20.2,
+            "y": 376.8
+          }
         },
         "bodies": [
-          { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
-          { "id": "chainstay", "points": ["mainPivot", "horstPivot"] },
-          { "id": "seatstay", "points": ["horstPivot", "rearAxle", "seatstayPivot"] },
-          { "id": "rocker", "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"] }
+          {
+            "id": "frame",
+            "points": ["mainPivot", "rockerPivot", "shockFrameEye"]
+          },
+          {
+            "id": "chainstay",
+            "points": ["mainPivot", "horstPivot"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["horstPivot", "rearAxle", "seatstayPivot"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerPivot", "seatstayPivot", "shockRockerEye"]
+          }
         ],
         "shock": {
           "bodyEye": "shockFrameEye",
@@ -90,18 +123,656 @@
         },
         "rearAxle": "rearAxle",
         "caliperBody": "seatstay",
-        "drivetrain": { "chainring": 32, "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] },
+        "drivetrain": {
+          "chainring": 32,
+          "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52]
+        },
         "chips": [
           {
             "id": "shockMount",
             "label": "Shock mount",
             "default": "high",
             "positions": [
-              { "id": "high", "label": "High", "points": {} },
+              {
+                "id": "high",
+                "label": "High",
+                "points": {}
+              },
               {
                 "id": "low",
                 "label": "Low",
-                "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } }
+                "points": {
+                  "shockFrameEye": {
+                    "x": 51,
+                    "y": 176.1
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.19,
+                "v": 0.29
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.302913,
+                "v": 0.132467
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.346052,
+                "v": -0.044881
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.361268,
+                "v": -0.252834
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.45325,
+                "v": 0.404136
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.384117,
+                "v": 0.256524
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.134459,
+                "v": -0.173225
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.011605,
+                "v": -0.247171
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.047936,
+                "v": 0.284878
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.048826,
+                "v": 0.207647
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.096467,
+                "v": -0.047697
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.117655,
+                "v": -0.209711
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "rockerPivot",
+                "u": 0.031792,
+                "v": 0.241074
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "rockerPivot",
+                "u": -0.010727,
+                "v": 0.084055
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "rockerPivot",
+                "u": -0.078594,
+                "v": -0.056738
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "rockerPivot",
+                "u": -0.033868,
+                "v": -0.149756
+              },
+              {
+                "a": "rockerPivot",
+                "b": "seatTubeTop",
+                "u": 0.055483,
+                "v": 0.373942
+              },
+              {
+                "a": "rockerPivot",
+                "b": "seatTubeTop",
+                "u": -0.105881,
+                "v": 0.410664
+              },
+              {
+                "a": "mainPivot",
+                "b": "shockFrameEye",
+                "u": 0.336663,
+                "v": 0.242128
+              },
+              {
+                "a": "mainPivot",
+                "b": "shockFrameEye",
+                "u": 0.245804,
+                "v": 0.193955
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.35547,
+                "v": 0.009674
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.254333,
+                "v": -0.15412
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.076701,
+                "v": -0.273466
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": 0.111095,
+                "v": -0.298351
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": 0.299939,
+                "v": -0.234063
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": 0.499046,
+                "v": -0.236909
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.114219,
+                "v": 0.381022
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.072759,
+                "v": 0.363103
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.456245,
+                  "v": -0.121503
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.385557,
+                  "v": -0.072996
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.170868,
+                  "v": -0.170116
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.020941,
+                  "v": -0.168291
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": -0.119852,
+                  "v": -0.100425
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": -0.226957,
+                  "v": -0.00502
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "seatTubeTop",
+                  "u": -0.270382,
+                  "v": 0.074282
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "shockFrameEye",
+                  "u": 0.222075,
+                  "v": -0.132789
+                },
+                {
+                  "a": "rockerPivot",
+                  "b": "shockFrameEye",
+                  "u": 0.454994,
+                  "v": -0.226895
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerPivot",
+                  "u": 0.460253,
+                  "v": 0.209609
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerPivot",
+                  "u": 0.250576,
+                  "v": -0.000475
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerPivot",
+                  "u": 0.170642,
+                  "v": -0.065801
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerPivot",
+                  "u": 0.060734,
+                  "v": -0.138435
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerPivot",
+                  "u": -0.033396,
+                  "v": -0.177355
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "mainPivot",
+                  "u": -0.182439,
+                  "v": 0.318867
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "mainPivot",
+                  "u": -0.239626,
+                  "v": 0.379065
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.054626,
+                  "v": 0.66582
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.159424,
+                  "v": 0.561576
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.425931,
+                  "v": -0.415184
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.322836,
+                  "v": -0.436003
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.288244,
+                  "v": -0.50008
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.257986,
+                  "v": -0.629842
+                }
+              ]
+            ]
+          },
+          {
+            "body": "chainstay",
+            "path": [
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.039415,
+                "v": 0.006775
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.039008,
+                "v": -0.008824
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.032661,
+                "v": -0.02308
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.021343,
+                "v": -0.033822
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.006775,
+                "v": -0.039415
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.010162,
+                "v": 0.059123
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.013237,
+                "v": 0.058511
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.03462,
+                "v": 0.048992
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.050733,
+                "v": 0.032014
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.059123,
+                "v": 0.010162
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.058511,
+                "v": -0.013237
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.048992,
+                "v": -0.03462
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.032014,
+                "v": -0.050733
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.010162,
+                "v": -0.059123
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": 0.006775,
+                "v": 0.039415
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.008824,
+                "v": 0.039008
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.02308,
+                "v": 0.032661
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.033822,
+                "v": 0.021343
+              }
+            ]
+          },
+          {
+            "body": "seatstay",
+            "path": [
+              {
+                "a": "seatstayPivot",
+                "b": "horstPivot",
+                "u": -0.019065,
+                "v": -0.031814
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "horstPivot",
+                "u": -0.036056,
+                "v": 0.00389
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "horstPivot",
+                "u": -0.011841,
+                "v": 0.035148
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.419059,
+                "v": -2.218069
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.432419,
+                "v": -1.012286
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.22799,
+                "v": -0.339776
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.361941,
+                "v": 0.09436
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.053203,
+                "v": 0.403579
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.161817,
+                "v": -0.473085
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.325361,
+                "v": -0.409442
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.537209,
+                "v": -0.031038
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.231477,
+                "v": 0.996412
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "horstPivot",
+                "u": 0.099962,
+                "v": -0.039444
+              }
+            ]
+          },
+          {
+            "body": "rocker",
+            "path": [
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.12598,
+                "v": 0.007005
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.119071,
+                "v": -0.041739
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.094034,
+                "v": -0.084128
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.054682,
+                "v": -0.113709
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.007005,
+                "v": -0.12598
+              },
+              {
+                "a": "rockerPivot",
+                "b": "shockRockerEye",
+                "u": -0.238814,
+                "v": -0.125399
+              },
+              {
+                "a": "rockerPivot",
+                "b": "shockRockerEye",
+                "u": -0.172647,
+                "v": -0.207243
+              },
+              {
+                "a": "rockerPivot",
+                "b": "shockRockerEye",
+                "u": -0.080197,
+                "v": -0.257537
+              },
+              {
+                "a": "rockerPivot",
+                "b": "shockRockerEye",
+                "u": 0.024463,
+                "v": -0.268623
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.021585,
+                "v": 0.237021
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.110646,
+                "v": 0.210718
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.182862,
+                "v": 0.152336
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.227239,
+                "v": 0.070762
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.237021,
+                "v": -0.021585
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.210718,
+                "v": -0.110646
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerPivot",
+                "u": -0.152336,
+                "v": -0.182862
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.041739,
+                "v": 0.119071
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.084128,
+                "v": 0.094034
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "rockerPivot",
+                "u": -0.113709,
+                "v": 0.054682
               }
             ]
           }

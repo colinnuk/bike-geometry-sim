@@ -1956,7 +1956,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
-    expect(silhouettes()).toEqual([])
+    // The generic Trail it opens on has a silhouette too.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Santa Cruz')
     await waitForInput('Reach', 499)
@@ -2149,7 +2151,10 @@ describe('Seed library', () => {
     return files
   }
 
-  it.each([{ model: 'XC', reach: 450, travel: 109, stroke: 50, fork: 120 }])(
+  it.each([
+    { model: 'XC', reach: 450, travel: 109, stroke: 50, fork: 120 },
+    { model: 'Trail', reach: 470, travel: 140, stroke: 55, fork: 150 },
+  ])(
     'the $model seed loads with both sliders, air springs and charts',
     async ({ model, reach, travel, stroke, fork }) => {
       stubLibrary(seedLibrary())

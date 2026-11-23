@@ -57,15 +57,15 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
   {
     id: 'horst-4-bar',
     label: 'Horst 4-bar',
-    description: 'Chainstay pivot ahead of the axle; a rocker drives the shock.',
+    description: 'Chainstay pivot ahead of the axle; a rocker drives the shock. The generic Trail.',
     points: {
       mainPivot: { x: -55, y: 65 },
-      horstPivot: { x: -392, y: 12 },
+      horstPivot: { x: -400, y: 5.7 },
       rearAxle: { x: -433.964, y: 30 },
-      seatstayPivot: { x: -130, y: 345 },
-      rockerPivot: { x: -60, y: 330 },
-      shockFrameEye: { x: 82, y: 209 },
-      shockRockerEye: { x: -53, y: 370 },
+      seatstayPivot: { x: -168.2, y: 314.4 },
+      rockerPivot: { x: -49.5, y: 321 },
+      shockFrameEye: { x: 50, y: 178.9 },
+      shockRockerEye: { x: -20.2, y: 376.8 },
     },
     topology: {
       bodies: [

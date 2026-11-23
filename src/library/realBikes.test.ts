@@ -776,3 +776,70 @@ describe('Generic XC M, from the Canyon Lux layout', () => {
     expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
   })
 })
+
+describe('Generic Trail M, a Horst 4-bar', () => {
+  const bike = bikeAt('public/bikes/generic/trail/M.json')
+  const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+  const suspension = config.suspension!
+
+  it('is an unbranded 29 M trail bike with a 150 mm air fork', () => {
+    expect([bike.brand, bike.model, bike.year, bike.size, bike.category]).toEqual([
+      'Generic',
+      'Trail',
+      null,
+      'M',
+      'trail',
+    ])
+    expect(bike.configurations).toHaveLength(1)
+    expect(config.wheels.front.rim).toBe('29')
+    expect(config.wheels.rear.rim).toBe('29')
+    expect(config.fork).toMatchObject({ travel: 150, spring: { type: 'air' } })
+    expect(solve(config).ok).toBe(true)
+    expect(bike.source.url).toBeNull()
+    expect(bike.source.notes).toMatch(/Horst/)
+  })
+
+  it('is a Horst 4-bar: the seatstay carries the axle and a rocker drives the shock', () => {
+    const points = (id: string) => suspension.bodies.find((b) => b.id === id)?.points
+    expect(suspension.bodies.map((b) => b.id)).toEqual(['frame', 'chainstay', 'seatstay', 'rocker'])
+    expect(suspension.rearAxle).toBe('rearAxle')
+    expect(points('seatstay')).toContain('rearAxle')
+    expect(points('rocker')).toContain(suspension.shock.shaftEye)
+    expect(points('frame')).toContain(suspension.shock.bodyEye)
+    // The Horst pivot sits on the chainstay, ahead of and below the axle.
+    const { horstPivot, rearAxle } = suspension.points
+    expect(points('chainstay')).toContain('horstPivot')
+    expect(horstPivot!.x).toBeGreaterThan(rearAxle!.x)
+    expect(horstPivot!.y).toBeLessThan(rearAxle!.y)
+  })
+
+  it('runs a 210x55 air shock through about 140 mm, leverage from 2.6-2.9 with modest progression', () => {
+    expect(suspension.shock).toMatchObject({ eyeToEye: 210, stroke: 55, spring: { type: 'air' } })
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { samples } = result.sweep
+    expect(samples.at(-1)!.wheelTravel).toBeGreaterThanOrEqual(135)
+    expect(samples.at(-1)!.wheelTravel).toBeLessThanOrEqual(145)
+    const ratios = samples.map((s) => s.leverageRatio)
+    const [start, end] = [ratios[0]!, ratios.at(-1)!]
+    expect(start).toBeGreaterThanOrEqual(2.6)
+    expect(start).toBeLessThanOrEqual(2.9)
+    const progression = ((start - end) / start) * 100
+    expect(progression).toBeGreaterThanOrEqual(10)
+    expect(progression).toBeLessThanOrEqual(22)
+    // Never far off the 2.3-2.9 band that most modern trail bikes sit in.
+    expect(Math.min(...ratios)).toBeGreaterThan(2.25)
+  })
+
+  it('passes the library rules for every chip combination', () => {
+    expect(chipCombinations(suspension).length).toBeGreaterThanOrEqual(1)
+    expect(checkSuspension(suspension, config.frame)).toEqual([])
+  })
+
+  it('draws a silhouette for the frame and every moving body', () => {
+    expect(suspension.outlines?.map((o) => o.body).sort()).toEqual(
+      suspension.bodies.map((b) => b.id).sort(),
+    )
+    expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
+  })
+})

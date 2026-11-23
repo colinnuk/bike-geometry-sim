@@ -38,14 +38,15 @@ describe('topology templates', () => {
     expect(byId['jackshaft']!.topology.jackshaft).toBeDefined()
   })
 
-  it('starts the single pivot from the generic XC: a flex stay with a rocker-guided shock', () => {
-    const single = TEMPLATES.find((t) => t.id === 'single-pivot')!
-    const xc = JSON.parse(
-      readFileSync(resolve(import.meta.dirname, '../../public/bikes/generic/xc/M.json'), 'utf8'),
+  /** Checks the template matches a committed seed's topology, points, drivetrain and axle. */
+  function expectSeededFrom(id: string, seed: string) {
+    const template = TEMPLATES.find((t) => t.id === id)!
+    const bike = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, `../../public/bikes/${seed}`), 'utf8'),
     ) as BikeFile
-    const [config] = xc.configurations
-    const { bodies, shock, rearAxle, caliperBody, points, drivetrain } = config!.suspension!
-    expect(single.topology).toEqual({
+    const config = bike.configurations.find((c) => c.id === bike.defaultConfiguration)!
+    const { bodies, shock, rearAxle, caliperBody, points, drivetrain } = config.suspension!
+    expect(template.topology).toEqual({
       bodies,
       shock: {
         bodyEye: shock.bodyEye,
@@ -56,13 +57,23 @@ describe('topology templates', () => {
       rearAxle,
       caliperBody,
     })
-    expect(single.points).toEqual(points)
-    expect(single.drivetrain).toEqual(drivetrain)
-    expect(single.rearAxle).toEqual({
-      chainstayLength: config!.frame.chainstayLength,
-      bbDrop: config!.frame.bbDrop,
+    expect(template.points).toEqual(points)
+    expect(template.drivetrain).toEqual(drivetrain)
+    expect(template.rearAxle).toEqual({
+      chainstayLength: config.frame.chainstayLength,
+      bbDrop: config.frame.bbDrop,
     })
+    return template
+  }
+
+  it('starts the single pivot from the generic XC: a flex stay with a rocker-guided shock', () => {
+    const single = expectSeededFrom('single-pivot', 'generic/xc/M.json')
     expect(single.description).toMatch(/flex/i)
     expect(single.description).toMatch(/rocker/i)
+  })
+
+  it('starts the Horst 4-bar from the generic Trail', () => {
+    const horst = expectSeededFrom('horst-4-bar', 'generic/trail/M.json')
+    expect(horst.description).toMatch(/trail/i)
   })
 })
