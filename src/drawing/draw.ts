@@ -5,7 +5,7 @@
  * Tubes, links and plates are thick round-capped strokes (plates also filled),
  * pivots are circles with a contrasting centre, the fork is drawn as sliding
  * lowers and stanchions, and the chain as arcs round its sprockets joined by
- * tangent segments. The wheels, the cockpit and saddle, and the shock (a coil
+ * tangent segments. The wheels, the cockpit, and the shock (a coil
  * or an air can, as the working copy's spring) come from `parts`. Bodies with a silhouette are drawn as
  * that instead: a smooth closed outline, filled even-odd so holes show.
  */
@@ -29,7 +29,6 @@ const COLOURS = {
   collar: '#0f172a',
   airCan: '#94a3b8',
   cockpit: '#1e293b',
-  saddle: '#0f172a',
   axlePath: '#0284c7',
   chain: '#475569',
   pivot: '#0f172a',
@@ -198,11 +197,6 @@ export function draw(
     ctx.fill()
   }
 
-  // The seatpost and saddle, under the frame so it covers the post's foot.
-  const cockpit = cockpitParts(points)
-  bars(ctx, viewport, COLOURS.cockpit, [cockpit.seatpost])
-  bars(ctx, viewport, COLOURS.saddle, [cockpit.saddle])
-
   if (linkage) {
     drawOutlines(ctx, linkage.outlines, viewport)
     drawRearEnd(ctx, linkage, viewport)
@@ -226,6 +220,7 @@ export function draw(
   }
 
   // The steerer and stem over the fork, and the bar on the stem.
+  const cockpit = cockpitParts(points)
   bars(ctx, viewport, COLOURS.cockpit, [cockpit.steerer, cockpit.stem, cockpit.bar])
 
   // The front frame's tubes, unless a silhouette stands in for them.

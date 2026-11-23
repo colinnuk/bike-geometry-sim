@@ -193,30 +193,16 @@ describe('draw', () => {
     }
   })
 
-  it('draws a seatpost up the seat tube’s line, a saddle on it, and a stem and riser bar on the head tube', () => {
+  it('draws a stem and riser bar on the head tube, and no seatpost or saddle', () => {
     const { points: p, ctx, s } = setup()
     const cockpit = cockpitParts(p)
-    const seatLine = minus(p.seatTubeTop, p.bb)
 
-    // The post leaves the seat tube top on the seat tube's own line, upwards.
-    expect(cockpit.seatpost.from).toEqual(p.seatTubeTop)
-    expect(cross(minus(cockpit.seatpost.to, p.bb), seatLine)).toBeCloseTo(0, 6)
-    expect(cockpit.seatpost.to.y).toBeGreaterThan(p.seatTubeTop.y + 100)
-    // The saddle sits above the post top; the bar above the head tube.
-    for (const end of [cockpit.saddle.from, cockpit.saddle.to]) {
-      expect(end.y).toBeGreaterThan(cockpit.seatpost.to.y)
-    }
+    expect(Object.keys(cockpit).sort()).toEqual(['bar', 'steerer', 'stem'])
     expect(cockpit.steerer.from).toEqual(p.headTubeTop)
     expect(cockpit.stem.to.x).toBeGreaterThan(cockpit.stem.from.x)
     expect(cockpit.bar.to.y).toBeGreaterThan(cockpit.bar.from.y)
 
-    for (const part of [
-      cockpit.seatpost,
-      cockpit.saddle,
-      cockpit.steerer,
-      cockpit.stem,
-      cockpit.bar,
-    ]) {
+    for (const part of [cockpit.steerer, cockpit.stem, cockpit.bar]) {
       expect(ctx.hasStrokedSegment(s(part.from), s(part.to))).toBe(true)
     }
   })

@@ -158,10 +158,6 @@ export function wheelsOf(points: BikePoints): [WheelParts, WheelParts] {
 }
 
 export interface CockpitParts {
-  /** From the seat tube top, up the seat tube's line. */
-  seatpost: Bar
-  /** Rear to nose. */
-  saddle: Bar
   /** The steerer and spacers above the head tube, up to the top of the stem. */
   steerer: Bar
   /** From the steerer to the bar clamp, square to the steering axis. */
@@ -171,24 +167,21 @@ export interface CockpitParts {
 }
 
 const COCKPIT = {
-  seatpost: { extension: 220, width: 30 },
-  /** The saddle's ends (mm) from the post top, in the frame's own axes (x forward, y up). */
-  saddle: { rear: { x: -150, y: 40 }, nose: { x: 115, y: 30 }, width: 18 },
   /** Headset spacers under the stem, and the stem's clamp height. */
   spacers: 20,
   stemClamp: 40,
   stem: { length: 50, width: 34 },
   steererWidth: 30,
-  /** The grips (mm) from the bar clamp, in the frame's own axes. */
+  /** The grips (mm) from the bar clamp, in the frame's own axes (x forward, y up). */
   bar: { grip: { x: -15, y: 30 }, width: 22 },
 } as const
 
 /**
- * The default cockpit and saddle on `points`, following the frame's pitch so
- * they ride with it through the travel.
+ * The default cockpit on `points`, following the frame's pitch so it rides
+ * with it through the travel.
  */
 export function cockpitParts(points: BikePoints): CockpitParts {
-  const { bb, seatTubeTop, headTubeTop, headTubeBottom, pitch } = points
+  const { headTubeTop, headTubeBottom, pitch } = points
   const unit = (from: Point, to: Point) => {
     const length = Math.hypot(to.x - from.x, to.y - from.y)
     return { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
@@ -199,8 +192,6 @@ export function cockpitParts(points: BikePoints): CockpitParts {
   const inFrame = (origin: Point, offset: Point) =>
     plus(plus(origin, forward, offset.x), up, offset.y)
 
-  const seatLine = unit(bb, seatTubeTop)
-  const postTop = plus(seatTubeTop, seatLine, COCKPIT.seatpost.extension)
   // Up the steering axis, and square to it, forwards.
   const steer = unit(headTubeBottom, headTubeTop)
   const ahead = { x: steer.y, y: -steer.x }
@@ -208,12 +199,6 @@ export function cockpitParts(points: BikePoints): CockpitParts {
   const clamp = plus(stemAt, ahead, COCKPIT.stem.length)
 
   return {
-    seatpost: { from: seatTubeTop, to: postTop, width: COCKPIT.seatpost.width },
-    saddle: {
-      from: inFrame(postTop, COCKPIT.saddle.rear),
-      to: inFrame(postTop, COCKPIT.saddle.nose),
-      width: COCKPIT.saddle.width,
-    },
     steerer: {
       from: headTubeTop,
       to: plus(headTubeTop, steer, COCKPIT.spacers + COCKPIT.stemClamp),

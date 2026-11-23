@@ -253,52 +253,52 @@
                 "v": -1.131957
               },
               {
-                "a": "shockFrameEye",
-                "b": "upperLinkFrame",
-                "u": 0.077237,
-                "v": -1.379773
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "headTubeTop",
-                "u": 0.485889,
-                "v": 0.091022
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.594123,
+                "v": -0.102412
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.393312,
-                "v": -1.875696
+                "b": "shockFrameEye",
+                "u": 0.514106,
+                "v": -0.091097
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.3024,
-                "v": -1.545645
+                "b": "shockFrameEye",
+                "u": 0.434055,
+                "v": -0.079986
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.216693,
-                "v": -1.205323
+                "b": "shockFrameEye",
+                "u": 0.355942,
+                "v": -0.069371
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.130985,
-                "v": -0.865001
+                "b": "shockFrameEye",
+                "u": 0.275838,
+                "v": -0.058726
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.040073,
-                "v": -0.534949
+                "b": "shockFrameEye",
+                "u": 0.195684,
+                "v": -0.048265
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": -0.005383,
-                "v": -0.369923
+                "b": "shockFrameEye",
+                "u": 0.117488,
+                "v": -0.038284
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.078383,
+                "v": -0.033387
               },
               {
                 "a": "headTubeTop",
@@ -368,45 +368,45 @@
               },
               {
                 "a": "headTubeBottom",
-                "b": "headTubeTop",
-                "u": -0.154245,
-                "v": 1.13828
+                "b": "shockFrameEye",
+                "u": 0.282109,
+                "v": -0.006781
               },
               {
                 "a": "headTubeBottom",
-                "b": "headTubeTop",
-                "u": -0.398526,
-                "v": 1.675133
+                "b": "shockFrameEye",
+                "u": 0.420501,
+                "v": 0.035735
               },
               {
-                "a": "shockFrameEye",
-                "b": "headTubeBottom",
-                "u": 0.408116,
-                "v": -0.082968
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.589921,
+                "v": 0.089076
               },
               {
-                "a": "shockFrameEye",
-                "b": "upperLinkFrame",
-                "u": -0.72575,
-                "v": -0.528966
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.749406,
+                "v": 0.140575
               },
               {
-                "a": "shockFrameEye",
-                "b": "upperLinkFrame",
-                "u": -0.706899,
-                "v": -0.316092
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.814998,
+                "v": 0.162141
               },
               {
-                "a": "shockFrameEye",
-                "b": "upperLinkFrame",
-                "u": -0.663451,
-                "v": 0.011954
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.91643,
+                "v": 0.195865
               },
               {
-                "a": "shockFrameEye",
-                "b": "lowerLinkFrame",
-                "u": 0.23607,
-                "v": 0.379848
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 1.048828,
+                "v": 0.240668
               },
               {
                 "a": "shockFrameEye",
@@ -629,69 +629,69 @@
                 },
                 {
                   "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.329452,
-                  "v": 1.073882
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.263177,
-                  "v": 1.197825
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.135832,
-                  "v": 1.455981
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.008487,
-                  "v": 1.714137
+                  "b": "shockFrameEye",
+                  "u": 0.247706,
+                  "v": -0.121614
                 },
                 {
                   "a": "headTubeBottom",
                   "b": "shockFrameEye",
-                  "u": 0.483046,
-                  "v": -0.047748
+                  "u": 0.280673,
+                  "v": -0.111391
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "headTubeBottom",
-                  "u": 0.449386,
-                  "v": 0.026881
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.348169,
+                  "v": -0.090333
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.465521,
-                  "v": -1.086208
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.415646,
+                  "v": -0.069156
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.44667,
-                  "v": -0.873335
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.483088,
+                  "v": -0.047883
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.420233,
-                  "v": -0.656093
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.550488,
+                  "v": -0.026476
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.401382,
-                  "v": -0.443219
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.617853,
+                  "v": -0.004972
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.38552,
-                  "v": -0.312874
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.683577,
+                  "v": 0.016149
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.750858,
+                  "v": 0.037923
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.816528,
+                  "v": 0.059258
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.856843,
+                  "v": 0.072431
                 },
                 {
                   "a": "shockFrameEye",
@@ -730,40 +730,40 @@
                   "v": -0.913106
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.029199,
-                  "v": -1.037014
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.10874,
-                  "v": -1.28483
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "headTubeBottom",
-                  "u": 0.474631,
-                  "v": 0.148359
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.344021,
-                  "v": 1.866812
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.440137,
-                  "v": 1.547031
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.689927,
+                  "v": -0.051025
                 },
                 {
                   "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.453337,
-                  "v": -1.247792
+                  "b": "shockFrameEye",
+                  "u": 0.611716,
+                  "v": -0.040986
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.535312,
+                  "v": -0.032223
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.454988,
+                  "v": -0.024119
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.378356,
+                  "v": -0.017483
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.305487,
+                  "v": -0.012114
                 }
               ],
               [

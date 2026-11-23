@@ -201,51 +201,51 @@
               },
               {
                 "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.216053,
-                "v": -0.437113
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.245962,
-                "v": -0.834521
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.39219,
-                "v": -1.55388
-              },
-              {
-                "a": "headTubeTop",
-                "b": "shockFrameEye",
-                "u": 0.49267,
-                "v": -0.169064
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "headTubeTop",
-                "u": 0.335213,
-                "v": 0.223513
-              },
-              {
-                "a": "shockFrameEye",
                 "b": "upperLinkFrame",
-                "u": 0.039042,
-                "v": -0.687028
+                "u": 0.090789,
+                "v": 0.020045
               },
               {
-                "a": "shockFrameEye",
+                "a": "headTubeTop",
                 "b": "upperLinkFrame",
-                "u": 0.28774,
-                "v": -0.529466
+                "u": 0.166454,
+                "v": 0.014037
               },
               {
-                "a": "upperLinkFrame",
-                "b": "shockFrameEye",
-                "u": 0.295309,
-                "v": 0.367815
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.305601,
+                "v": 0.001691
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.366855,
+                "v": -0.004287
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.492452,
+                "v": -0.017521
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.542962,
+                "v": -0.023233
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.655651,
+                "v": -0.036797
+              },
+              {
+                "a": "headTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.827015,
+                "v": -0.059531
               },
               {
                 "a": "upperLinkFrame",
@@ -434,52 +434,52 @@
                 "v": 0.540573
               },
               {
-                "a": "rockerFrame",
-                "b": "jackshaft",
-                "u": -0.246004,
-                "v": 0.849833
-              },
-              {
-                "a": "shockFrameEye",
+                "a": "headTubeBottom",
                 "b": "rockerFrame",
-                "u": 0.441298,
-                "v": 0.29306
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "rockerFrame",
-                "u": -0.093967,
-                "v": 0.225601
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "rockerFrame",
-                "u": -0.185635,
-                "v": 0.17186
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "headTubeBottom",
-                "u": 0.323986,
-                "v": -0.078318
-              },
-              {
-                "a": "shockFrameEye",
-                "b": "headTubeBottom",
-                "u": 0.421683,
-                "v": -0.042222
+                "u": 0.924805,
+                "v": 0.102846
               },
               {
                 "a": "headTubeBottom",
-                "b": "shockFrameEye",
-                "u": 0.497274,
-                "v": 0.052592
+                "b": "rockerFrame",
+                "u": 0.789664,
+                "v": 0.090075
               },
               {
                 "a": "headTubeBottom",
-                "b": "shockFrameEye",
-                "u": 0.440099,
-                "v": 0.011311
+                "b": "rockerFrame",
+                "u": 0.591555,
+                "v": 0.063108
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.556062,
+                "v": 0.057206
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.427848,
+                "v": 0.033248
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.364488,
+                "v": 0.019858
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.316594,
+                "v": 0.00901
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "rockerFrame",
+                "u": 0.277384,
+                "v": -0.000305
               },
               {
                 "a": "headTubeBottom",
@@ -546,15 +546,15 @@
                 },
                 {
                   "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.116606,
-                  "v": 1.010193
+                  "b": "shockFrameEye",
+                  "u": 0.285987,
+                  "v": -0.118058
                 },
                 {
-                  "a": "shockFrameEye",
-                  "b": "upperLinkFrame",
-                  "u": -0.172856,
-                  "v": -0.174173
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.85092,
+                  "v": -0.028905
                 },
                 {
                   "a": "shockFrameEye",
@@ -629,16 +629,16 @@
                   "v": -0.337731
                 },
                 {
-                  "a": "upperLinkFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.358562,
-                  "v": 0.269636
+                  "a": "headTubeTop",
+                  "b": "upperLinkFrame",
+                  "u": 0.826587,
+                  "v": -0.014237
                 },
                 {
                   "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.493272,
-                  "v": -0.998272
+                  "b": "upperLinkFrame",
+                  "u": 0.207336,
+                  "v": 0.04575
                 },
                 {
                   "a": "headTubeBottom",

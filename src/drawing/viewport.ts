@@ -88,7 +88,7 @@ export function hitTest(
   return best
 }
 
-/** Both tyres, the frame, the cockpit and saddle (stroke widths included) and the ground. */
+/** Both tyres, the frame, the cockpit (stroke widths included) and the ground. */
 export function bikeBounds(points: BikePoints): Bounds {
   const { rearAxle, frontAxle, rearRadius, frontRadius } = points
   const cockpit = cockpitBars(points).flatMap(({ from, to, width }) =>

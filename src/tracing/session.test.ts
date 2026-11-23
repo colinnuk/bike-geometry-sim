@@ -155,6 +155,20 @@ describe('the trace session outlines', () => {
       { x: 40, y: 60 },
     ])
 
+    // A pinned vertex keeps its pair when moved.
+    project.outlines[0]!.path[0] = {
+      ...project.outlines[0]!.path[0]!,
+      anchors: ['bb', 'headTubeTop'],
+    }
+    project = traceReducer(project, {
+      type: 'moveOutlineVertex',
+      outline: 0,
+      ring: 0,
+      vertex: 0,
+      at: { x: 5, y: 5 },
+    })
+    expect(project.outlines[0]!.path[0]).toEqual({ x: 5, y: 5, anchors: ['bb', 'headTubeTop'] })
+
     project = traceReducer(project, { type: 'removeOutlineVertex', outline: 0, ring: 1, vertex: 0 })
     expect(project.outlines[0]!.holes![0]).toHaveLength(3)
     // A ring keeps at least 3 vertices.

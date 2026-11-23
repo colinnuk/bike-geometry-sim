@@ -103,7 +103,16 @@ export const topologySchema = z
   .strictObject({ bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips })
   .describe('The suspension block without its points, outlines, provenance or drivetrain.')
 
-const ring = z.array(px).min(3, 'An outline needs at least 3 vertices')
+export const outlineVertexSchema = px.extend({
+  anchors: z
+    .tuple([name, name])
+    .optional()
+    .describe(
+      'Anchors the vertex to this pair on export instead of its nearest. Give every vertex along an edge that must stretch as one line, such as a tube, the same pair.',
+    ),
+})
+
+const ring = z.array(outlineVertexSchema).min(3, 'An outline needs at least 3 vertices')
 
 export const pxOutlineSchema = z.strictObject({
   body: name,

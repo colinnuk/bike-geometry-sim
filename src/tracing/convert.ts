@@ -165,11 +165,16 @@ export function exportBike(project: TraceProject): ExportResult {
         }
         const shown = anchorsIn(shownPoints, shownLandmarks)
         const traced = anchorsIn(points, landmarks)
-        const rings = [outline.path, ...(outline.holes ?? [])].map((ring) =>
-          ring.map((p) => toMm(transform, p)),
-        )
+        const rings = [outline.path, ...(outline.holes ?? [])]
         try {
-          const anchored = rings.map((ring) => anchorStably(ring, shown, traced))
+          const anchored = rings.map((ring) =>
+            anchorStably(
+              ring.map((p) => toMm(transform, p)),
+              shown,
+              traced,
+              ring.map((p) => p.anchors),
+            ),
+          )
           anchored.forEach(({ unsettled }, r) => {
             if (unsettled.length === 0) return
             warnings.push(
@@ -249,11 +254,13 @@ export function exportBike(project: TraceProject): ExportResult {
  * `u` and `v` are rounded to 6 decimals before the check, as they're written.
  * `unsettled` lists the vertices (by index) where no pair settles: the nearest
  * pair flips between two as the photographed bike stretches onto the traced one.
+ * A vertex with a pair in `pinned` takes that pair as it is.
  */
 function anchorStably(
   ring: readonly Point[],
   shown: Readonly<Record<string, Point>>,
   traced: Readonly<Record<string, Point>>,
+  pinned: readonly ([string, string] | undefined)[] = [],
 ): { vertices: Vertex[]; unsettled: number[] } {
   const unsettled: number[] = []
   const vertices = ring.map((P, i) => {
@@ -261,6 +268,8 @@ function anchorStably(
       const [v] = anchorPolygon([P], shown, [pair])
       return { ...v!, u: round(v!.u, 6), v: round(v!.v, 6) }
     }
+    const pin = pinned[i]
+    if (pin) return anchor(pin)
     /** The pair nearest where `vertex` lands on the traced bike. */
     const settled = (vertex: Vertex): [string, string] => {
       const [[landed] = []] = resolveOutline({ body: '', path: [vertex] }, traced, {})
@@ -305,8 +314,27 @@ export function importBike(bike: BikeFile, configurationId?: string): ImportBike
       const landmarks = nominalLandmarks(config)
       if (!landmarks) return { ok: false, errors: ['Outlines: the geometry could not be solved'] }
       outlines = anchored.map((outline) => {
+        const anchors: Record<string, Point> = {}
+        for (const name of outlineAnchors(suspension, outline.body)) {
+          const p =
+            suspension.points[name] ??
+            (outline.body === FRAME_BODY ? landmarks[name as keyof Landmarks] : undefined)
+          if (p) anchors[name] = p
+        }
+        const vertices = [outline.path, ...(outline.holes ?? [])]
+        // A vertex keeps its pair as a pin wherever export wouldn't choose that pair itself.
         const [path = [], ...holes] = resolveOutline(outline, suspension.points, landmarks).map(
-          (ring) => ring.map((p) => toPx(IDENTITY, p)),
+          (ring, r) => {
+            const chosen = anchorStably(ring, anchors, anchors).vertices
+            return ring.map((p, i) => {
+              const { a, b } = vertices[r]![i]!
+              const pinned = chosen[i]!.a !== a || chosen[i]!.b !== b
+              return {
+                ...toPx(IDENTITY, p),
+                ...(pinned && { anchors: [a, b] as [string, string] }),
+              }
+            })
+          },
         )
         return holes.length > 0 ? { body: outline.body, path, holes } : { body: outline.body, path }
       })

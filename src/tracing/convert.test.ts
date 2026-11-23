@@ -147,6 +147,42 @@ describe('exportBike', () => {
     })
   })
 
+  it('anchors a pinned vertex to its pair, and importing the bike keeps the pin', () => {
+    const project = syntheticProject()
+    const frame = project.outlines[1]!
+    frame.path[1] = { ...frame.path[1]!, anchors: ['headTubeTop', 'bb'] }
+    const { bike } = exported(project)
+    const config = bike.configurations[0]!
+    const vertex = config.suspension!.outlines![1]!.path[1]!
+    expect([vertex.a, vertex.b]).toEqual(['headTubeTop', 'bb'])
+    const [[at]] = resolveOutline(
+      { body: 'frame', path: [vertex] },
+      config.suspension!.points,
+      nominalLandmarks(config)!,
+    ) as [[Point]]
+    expect(dist(at, toMm(truth, frame.path[1]!))).toBeLessThan(0.05)
+
+    const reopened = importBike(bike)
+    if (!reopened.ok) throw new Error(reopened.errors.join('\n'))
+    const path = reopened.project.outlines[1]!.path
+    expect(path.map((p) => p.anchors)).toEqual([
+      undefined,
+      ['headTubeTop', 'bb'],
+      undefined,
+      undefined,
+    ])
+    expect(exported(reopened.project).bike).toEqual(bike)
+  })
+
+  it('fails on a pin to an anchor the body does not have', () => {
+    const project = syntheticProject()
+    const rocker = project.outlines[0]!
+    rocker.path[0] = { ...rocker.path[0]!, anchors: ['headTubeTop', 'bb'] }
+    const result = exportBike(project)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors.join('\n')).toMatch(/Outline on "rocker"/)
+  })
+
   it('honours typed points and distance constraints', () => {
     const project = syntheticProject()
     project.typed = { mainPivot: { x: -56, y: 66 } }

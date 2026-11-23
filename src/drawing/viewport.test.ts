@@ -143,13 +143,12 @@ describe('envelopeBounds: full suspension', () => {
     }
   })
 
-  it('contains the saddle, bar and both tyres, stroke widths included, over the full travel', () => {
+  it('contains the cockpit and both tyres, stroke widths included, over the full travel', () => {
     const envelope = envelopeBounds(travelEnvelope(workingCopy).poses)!
 
     for (let i = 0; i <= 10; i++) {
       const points = poseAt(15 * i, (stroke * i) / 10)
-      const { saddle, bar, seatpost } = cockpitParts(points)
-      for (const { from, to, width } of [saddle, bar, seatpost]) {
+      for (const { from, to, width } of Object.values(cockpitParts(points))) {
         for (const end of [from, to]) {
           expect(end.x - width / 2).toBeGreaterThanOrEqual(envelope.minX)
           expect(end.x + width / 2).toBeLessThanOrEqual(envelope.maxX)
@@ -163,8 +162,6 @@ describe('envelopeBounds: full suspension', () => {
         expect(axle.y + radius).toBeLessThanOrEqual(envelope.maxY + 1e-9)
       }
     }
-    // The saddle is the bike's highest point, so the envelope is taller than the frame.
-    expect(envelope.maxY).toBeGreaterThan(poseAt(0, 0).seatTubeTop.y + 200)
   })
 
   it('grows to take in a trace beyond the bike', () => {

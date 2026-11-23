@@ -898,14 +898,30 @@
                 },
                 "y": {
                   "type": "number"
+                },
+                "anchors": {
+                  "description": "Anchors the vertex to this pair on export instead of its nearest. Give every vertex along an edge that must stretch as one line, such as a tube, the same pair.",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
                 }
               },
               "required": [
                 "x",
                 "y"
               ],
-              "additionalProperties": false,
-              "description": "Photo pixels: origin top-left, y down."
+              "additionalProperties": false
             }
           },
           "holes": {
@@ -921,14 +937,30 @@
                   },
                   "y": {
                     "type": "number"
+                  },
+                  "anchors": {
+                    "description": "Anchors the vertex to this pair on export instead of its nearest. Give every vertex along an edge that must stretch as one line, such as a tube, the same pair.",
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
                   }
                 },
                 "required": [
                   "x",
                   "y"
                 ],
-                "additionalProperties": false,
-                "description": "Photo pixels: origin top-left, y down."
+                "additionalProperties": false
               }
             }
           }

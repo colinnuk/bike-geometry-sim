@@ -233,7 +233,8 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
       })
     case 'moveOutlineVertex':
       return withRing(project, action.outline, action.ring, (ring) =>
-        ring.map((p, i) => (i === action.vertex ? action.at : p)),
+        // A pinned vertex keeps its anchor pair.
+        ring.map((p, i) => (i === action.vertex ? { ...p, ...action.at } : p)),
       )
     case 'insertOutlineVertex':
       return withRing(project, action.outline, action.ring, (ring) => [
@@ -267,7 +268,7 @@ function withRing(
   project: TraceProject,
   outline: number,
   ring: number,
-  change: (ring: Point[]) => Point[],
+  change: (ring: OutlineVertex[]) => OutlineVertex[],
 ): TraceProject {
   return withOutline(project, outline, (o) => {
     if (ring === 0) return { ...o, path: change(o.path) }
@@ -307,10 +308,14 @@ export function pointNames(project: TraceProject): string[] {
   return [...new Set([...Object.keys(project.points), ...Object.keys(project.typed)])]
 }
 
+/** An outline vertex: its position, and the anchor pair it's pinned to, if any. */
+export type OutlineVertex = PxOutline['path'][number]
+
 /** An outline in bike mm (y up): one held while a newly loaded photo is calibrated. */
 export interface MmOutline {
   body: string
-  rings: Point[][]
+  /** Each vertex in mm, keeping its pin. */
+  rings: OutlineVertex[][]
 }
 
 /** The outlines `setPhoto` will drop from a trace with no photo, in mm; empty otherwise. */
@@ -318,7 +323,9 @@ export function pendingOutlines(project: TraceProject): MmOutline[] {
   if (project.photo) return []
   return project.outlines.map((o) => ({
     body: o.body,
-    rings: [o.path, ...(o.holes ?? [])].map((ring) => ring.map((p) => toMm(IDENTITY, p))),
+    rings: [o.path, ...(o.holes ?? [])].map((ring) =>
+      ring.map((p) => ({ ...p, ...toMm(IDENTITY, p) })),
+    ),
   }))
 }
 
@@ -328,7 +335,9 @@ export function outlinesOnPhoto(
   transform: Similarity,
 ): TraceProject['outlines'] {
   return outlines.map(({ body, rings }) => {
-    const [path = [], ...holes] = rings.map((ring) => ring.map((p) => toPx(transform, p)))
+    const [path = [], ...holes] = rings.map((ring) =>
+      ring.map((p) => ({ ...p, ...toPx(transform, p) })),
+    )
     return holes.length > 0 ? { body, path, holes } : { body, path }
   })
 }
