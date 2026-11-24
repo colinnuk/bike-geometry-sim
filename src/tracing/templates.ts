@@ -55,6 +55,28 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
     drivetrain: XC_DRIVETRAIN,
   },
   {
+    id: 'plain-single-pivot',
+    label: 'Single pivot',
+    description: 'One swingarm on a main pivot, driving the shock directly.',
+    points: {
+      mainPivot: { x: -40, y: 75 },
+      rearAxle: { x: -439.289, y: 25 },
+      shockSwingarmEye: { x: -40, y: 260 },
+      shockFrameEye: { x: 186.506, y: 299.939 },
+    },
+    topology: {
+      bodies: [
+        { id: 'frame', points: ['mainPivot', 'shockFrameEye'] },
+        { id: 'swingarm', points: ['mainPivot', 'rearAxle', 'shockSwingarmEye'] },
+      ],
+      shock: { bodyEye: 'shockFrameEye', shaftEye: 'shockSwingarmEye', eyeToEye: 230, stroke: 65 },
+      rearAxle: 'rearAxle',
+      caliperBody: 'swingarm',
+    },
+    rearAxle: { chainstayLength: 440, bbDrop: 25 },
+    drivetrain: TRAIL_DRIVETRAIN,
+  },
+  {
     id: 'horst-4-bar',
     label: 'Horst 4-bar',
     description: 'Chainstay pivot ahead of the axle; a rocker drives the shock. The generic Trail.',

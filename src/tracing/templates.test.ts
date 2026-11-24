@@ -7,9 +7,10 @@ import { checkSuspension, sweepSuspension } from '../suspension/kinematics'
 import { TEMPLATES, templateSuspension } from './templates'
 
 describe('topology templates', () => {
-  it('offers single pivot, Horst 4-bar, short-link, 6-bar, high-pivot + idler and jackshaft', () => {
+  it('offers flex-stay and plain single pivots, Horst 4-bar, short-link, 6-bar, high-pivot + idler and jackshaft', () => {
     expect(TEMPLATES.map((t) => t.id)).toEqual([
       'single-pivot',
+      'plain-single-pivot',
       'horst-4-bar',
       'short-link',
       'six-bar',
@@ -70,6 +71,16 @@ describe('topology templates', () => {
     const single = expectSeededFrom('single-pivot', 'generic/xc/M.json')
     expect(single.description).toMatch(/flex/i)
     expect(single.description).toMatch(/rocker/i)
+  })
+
+  it('keeps a plain single pivot: one swingarm driving the shock directly', () => {
+    const plain = TEMPLATES.find((t) => t.id === 'plain-single-pivot')!
+    expect(plain.label).toBe('Single pivot')
+    expect(plain.topology.bodies.map((b) => b.id)).toEqual(['frame', 'swingarm'])
+    expect(plain.topology.shock.shaftEye).toBe('shockSwingarmEye')
+    expect(plain.topology.bodies.find((b) => b.id === 'swingarm')!.points).toContain(
+      plain.topology.shock.shaftEye,
+    )
   })
 
   it('starts the Horst 4-bar from the generic Trail', () => {
