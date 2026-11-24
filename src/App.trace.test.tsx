@@ -204,6 +204,74 @@ describe('Trace mode', () => {
     )
   })
 
+  it('takes the wheelbase from Geometry only, showing it in Calibration with its residual', async () => {
+    const user = await enterTraceMode()
+    await loadPhoto(user)
+    await calibrateAtTwoMmPerPixel(user)
+    const calibration = panel(/^calibration$/i)
+    await user.click(within(calibration).getByRole('button', { name: 'Place frontAxle' }))
+    clickPhoto(1000 + 800 / 2, 600 - 30 / 2)
+    const row = () => within(calibration).getByRole('row', { name: /^Wheelbase/ })
+    expect(row()).toHaveTextContent('not set')
+    expect(row()).not.toHaveTextContent(/[+−]\d+\.\d mm/)
+
+    const editable = screen.getAllByRole('spinbutton', { name: /wheelbase/i })
+    const published = within(panel(/^geometry$/i)).getByRole('spinbutton', {
+      name: 'Published wheelbase',
+    })
+    expect(editable).toEqual([published])
+    await user.type(published, '1237{Enter}')
+    expect(row()).toHaveTextContent('1237.0 mm')
+    expect(row()).toHaveTextContent(/[+−]\d+\.\d mm/)
+    expect(row()).toHaveTextContent('edit in Geometry → Published wheelbase')
+
+    await user.clear(published)
+    await user.keyboard('{Enter}')
+    expect(row()).not.toHaveTextContent(/[+−]\d+\.\d mm/)
+    expect(row()).toHaveTextContent('not set')
+  })
+
+  it('estimates each tyre outer diameter until one is typed, without saving the estimate', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    const calibration = panel(/^calibration$/i)
+    const front = () =>
+      within(calibration).getByRole('spinbutton', { name: 'Front tyre outer diameter' })
+    const frontRow = () => within(calibration).getByRole('row', { name: /^Front tyre/ })
+    expect(
+      within(calibration).getAllByText(/ground to the top of the tyre, not the rim size/i),
+    ).not.toHaveLength(0)
+
+    // 29" (622 mm bead seat) and a 61 mm tyre: 622 + 2 × 61.
+    expect(front()).toHaveValue(744)
+    expect(frontRow()).toHaveTextContent('estimate')
+    expect(
+      within(calibration).getByRole('spinbutton', { name: 'Rear tyre outer diameter' }),
+    ).toBeInTheDocument()
+
+    const width = within(panel(/^geometry$/i)).getByRole('spinbutton', { name: 'Front tyre width' })
+    await user.clear(width)
+    await user.type(width, '64{Enter}')
+    expect(front()).toHaveValue(750)
+
+    await user.clear(front())
+    await user.type(front(), '760{Enter}')
+    expect(front()).toHaveValue(760)
+    expect(frontRow()).not.toHaveTextContent('estimate')
+
+    await user.clear(front())
+    await user.keyboard('{Enter}')
+    expect(front()).toHaveValue(750)
+    expect(frontRow()).toHaveTextContent('estimate')
+
+    await user.click(
+      within(panel(/^export and import$/i)).getByRole('button', { name: 'Export tracing project' }),
+    )
+    const saved = JSON.parse(await downloads[0]!.blob.text())
+    expect(saved.traceVersion).toBe(2)
+    expect(saved.calibration.dimensions).toEqual({})
+  })
+
   it('asks for more landmarks until the photo can be calibrated', async () => {
     const user = await enterTraceMode()
     await loadPhoto(user)

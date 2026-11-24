@@ -8,7 +8,7 @@
  *   mm = scale · R(rotation) · (px.x, −px.y) + translation
  */
 
-import { solve, type Geometry, type Point } from '../geometry/solve'
+import { RIM_BSD, solve, type Geometry, type Point, type Wheel } from '../geometry/solve'
 import {
   CALIBRATION_LANDMARKS,
   DIMENSION_ENDS,
@@ -367,13 +367,43 @@ export function calibrateProject(project: TraceProject): CalibrationResult {
   }
   const distances: DistanceTerm[] = []
   for (const dimension of Object.keys(DIMENSION_ENDS) as Dimension[]) {
-    const length = dimensions[dimension]
+    const length =
+      dimension === 'frontTyreDiameter' || dimension === 'rearTyreDiameter'
+        ? tyreDiameter(project, TYRE_ENDS[dimension]).length
+        : dimensions[dimension]
     const [from, to] = DIMENSION_ENDS[dimension]
     const a = landmarks[from]
     const b = landmarks[to]
     if (length !== undefined && a && b) distances.push({ name: dimension, a, b, length })
   }
+  // The published wheelbase is the traced bike's, so it says nothing about a photo of another.
+  const wheelbase = project.geometry.published?.wheelbase
+  const { rearAxle, frontAxle } = landmarks
+  if (wheelbase !== undefined && rearAxle && frontAxle && !project.calibration.geometry) {
+    distances.push({ name: 'wheelbase', a: rearAxle, b: frontAxle, length: wheelbase })
+  }
   return calibrate(correspondences, distances)
+}
+
+const TYRE_ENDS = { frontTyreDiameter: 'front', rearTyreDiameter: 'rear' } as const
+
+/** A tyre's outer diameter (mm) estimated from its rim's bead seat and its width. */
+export function tyreEstimate(wheel: Wheel): number {
+  return RIM_BSD[wheel.rim] + 2 * wheel.tyreWidth
+}
+
+/**
+ * A tyre's diameter as calibration uses it: the stored dimension, or while
+ * there's none, the estimate from the wheel the photo shows.
+ */
+export function tyreDiameter(
+  project: TraceProject,
+  end: 'front' | 'rear',
+): { length: number; estimated: boolean } {
+  const stored = project.calibration.dimensions[`${end}TyreDiameter`]
+  if (stored !== undefined) return { length: stored, estimated: false }
+  const { wheels } = project.calibration.geometry ?? project.geometry
+  return { length: tyreEstimate(wheels[end]), estimated: true }
 }
 
 /** Uncertainty (mm) of a clicked point with no provenance. */

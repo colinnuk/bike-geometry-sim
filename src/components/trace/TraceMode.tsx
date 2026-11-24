@@ -347,7 +347,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
         </section>
 
         <CalibrationPanel
-          calibration={project.calibration}
+          project={project}
           targets={targets}
           result={results.calibration}
           armed={armed?.kind === 'landmark' ? armed.name : null}

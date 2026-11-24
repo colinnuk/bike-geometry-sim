@@ -22,7 +22,7 @@ import {
   wheelSchema,
 } from '../library/bikeSchema.ts'
 
-export const TRACE_VERSION = 1
+export const TRACE_VERSION = 2
 export const TRACE_SCHEMA_URL = '/schema/trace.schema.json'
 
 /** Photo features clicked to scale and level the photo. */
@@ -34,17 +34,22 @@ export const CALIBRATION_LANDMARKS = [
   'headTubeBottom',
   'shockBodyEye',
   'shockShaftEye',
-  'tyreTop',
-  'tyreBottom',
+  'frontTyreTop',
+  'frontTyreBottom',
+  'rearTyreTop',
+  'rearTyreBottom',
 ] as const
 export type CalibrationLandmark = (typeof CALIBRATION_LANDMARKS)[number]
 
-/** Known dimensions, each measured in the photo between two landmarks. */
+/**
+ * Known dimensions, each measured in the photo between two landmarks. The
+ * wheelbase isn't one: calibration takes it from the published geometry.
+ */
 export const DIMENSION_ENDS = {
-  wheelbase: ['rearAxle', 'frontAxle'],
   chainstay: ['rearAxle', 'bb'],
   eyeToEye: ['shockBodyEye', 'shockShaftEye'],
-  wheelDiameter: ['tyreTop', 'tyreBottom'],
+  frontTyreDiameter: ['frontTyreTop', 'frontTyreBottom'],
+  rearTyreDiameter: ['rearTyreTop', 'rearTyreBottom'],
 } as const satisfies Record<string, readonly [CalibrationLandmark, CalibrationLandmark]>
 export type Dimension = keyof typeof DIMENSION_ENDS
 
@@ -68,12 +73,25 @@ export const calibrationSchema = z.strictObject({
   landmarks: z.partialRecord(z.enum(CALIBRATION_LANDMARKS), px),
   dimensions: z
     .strictObject({
-      wheelbase: length.optional(),
       chainstay: length.optional(),
       eyeToEye: length.optional(),
-      wheelDiameter: length.optional().describe('Outer tyre diameter, tyreTop to tyreBottom.'),
+      frontTyreDiameter: length
+        .optional()
+        .describe(
+          'Front tyre outer diameter (ground to top of tyre, not the rim size). ' +
+            'Absent: estimated from the rim and tyre width.',
+        ),
+      rearTyreDiameter: length
+        .optional()
+        .describe(
+          'Rear tyre outer diameter (ground to top of tyre, not the rim size). ' +
+            'Absent: estimated from the rim and tyre width.',
+        ),
     })
-    .describe('Published or measured lengths (mm) between landmark pairs.'),
+    .describe(
+      'Published or measured lengths (mm) between landmark pairs. The axles are also ' +
+        'measured against geometry.published.wheelbase.',
+    ),
   geometry: z
     .strictObject({
       frame: frameSchema,
@@ -141,6 +159,7 @@ export const traceProjectSchema = z
       source: z.strictObject({ url: z.url().nullable(), notes: z.string().nullable() }),
     }),
     configuration: z.strictObject({ id: name, label: name }),
+    templateId: name.optional().describe('The topology template picked, if any.'),
     photo: photoSchema.nullable().describe('Null when the project came from a bike file.'),
     calibration: calibrationSchema,
     points: z.record(name, px).describe('Clicked point positions.'),
@@ -188,14 +207,57 @@ export type PhotoMeta = z.infer<typeof photoSchema>
 export type ParseTraceProjectResult =
   { ok: true; project: TraceProject } | { ok: false; errors: string[] }
 
-/** Validates an unknown value (e.g. an imported file) as a tracing project. Never throws. */
+/**
+ * Validates an unknown value (e.g. an imported file) as a tracing project,
+ * upgrading an older version first. Never throws.
+ */
 export function parseTraceProject(input: unknown): ParseTraceProjectResult {
-  const result = traceProjectSchema.safeParse(input)
+  const result = traceProjectSchema.safeParse(upgrade(input))
   if (result.success) return { ok: true, project: result.data }
   return {
     ok: false,
     errors: result.error.issues.map(
       (issue) => `${issue.path.length ? issue.path.join('.') : '(root)'}: ${issue.message}`,
     ),
+  }
+}
+
+type Json = Record<string, unknown>
+const isObject = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Renames `from` keys to `to` keys, keeping the rest. */
+const renamed = (record: Json, names: Record<string, string>): Json =>
+  Object.fromEntries(Object.entries(record).map(([key, v]) => [names[key] ?? key, v]))
+
+/**
+ * Version 1 to 2: the calibration wheelbase becomes the published one (unless
+ * one is published already), and the one tyre pair becomes the front tyre's.
+ * Anything malformed is passed on as it is for validation to report.
+ */
+function upgrade(input: unknown): unknown {
+  if (!isObject(input) || input.traceVersion !== 1) return input
+  const { calibration, geometry } = input
+  if (!isObject(calibration) || !isObject(calibration.landmarks)) return input
+  if (!isObject(calibration.dimensions) || !isObject(geometry)) return input
+
+  const { wheelbase, ...dimensions } = calibration.dimensions
+  const published = geometry.published
+  const upgradedGeometry =
+    wheelbase !== undefined && (published === undefined || isObject(published))
+      ? { ...geometry, published: { wheelbase, ...published } }
+      : geometry
+  return {
+    ...input,
+    traceVersion: 2,
+    calibration: {
+      ...calibration,
+      landmarks: renamed(calibration.landmarks, {
+        tyreTop: 'frontTyreTop',
+        tyreBottom: 'frontTyreBottom',
+      }),
+      dimensions: renamed(dimensions, { wheelDiameter: 'frontTyreDiameter' }),
+    },
+    geometry: upgradedGeometry,
   }
 }

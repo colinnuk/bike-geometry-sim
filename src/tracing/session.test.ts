@@ -18,7 +18,7 @@ const sixBar = byId['six-bar']!
 function blankProject(): TraceProject {
   const { rearAxle } = sixBar
   return {
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Test',
       model: 'Six',

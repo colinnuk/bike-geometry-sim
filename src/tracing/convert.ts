@@ -397,7 +397,7 @@ export function importFile(json: unknown): ImportFileResult {
 export type ApplyTemplateResult = { ok: true; project: TraceProject } | { ok: false; error: string }
 
 /**
- * Starts a project on a template: its topology, and its default positions
+ * Starts a project on a template: its id, its topology, and its default positions
  * for every point not already clicked or typed, placed through the project's
  * calibration. The project's drivetrain is kept.
  */
@@ -419,6 +419,7 @@ export function applyTemplate(
     ok: true,
     project: {
       ...project,
+      templateId: template.id,
       topology: template.topology,
       outlines: project.outlines.filter((o) => bodies.has(o.body)),
       points: {

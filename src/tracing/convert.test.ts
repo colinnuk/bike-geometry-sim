@@ -39,7 +39,7 @@ const dist = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
 function syntheticProject(): TraceProject {
   const targets = landmarkTargets(geometry)!
   return {
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Generic',
       model: 'Traced',
@@ -409,6 +409,14 @@ describe('applyTemplate', () => {
     expect(applied.project.points.mainPivot).toEqual(kept)
     const axle = applied.project.points.rearAxle!
     expect(dist(toMm(truth, axle), single.points.rearAxle!)).toBeLessThan(0.01)
+  })
+
+  it('remembers the template picked, through a saved and re-opened project', () => {
+    const applied = applyTemplate(syntheticProject(), horst)
+    if (!applied.ok) throw new Error(applied.error)
+    expect(applied.project.templateId).toBe('horst-4-bar')
+    const reopened = importFile(JSON.parse(JSON.stringify(applied.project)))
+    expect(reopened.ok && reopened.project.templateId).toBe('horst-4-bar')
   })
 
   it('places the points as mm (y down) on a project without a photo', () => {

@@ -1,6 +1,6 @@
 {
   "$schema": "/schema/trace.schema.json",
-  "traceVersion": 1,
+  "traceVersion": 2,
   "bike": {
     "brand": "Santa Cruz",
     "model": "V10",
@@ -37,17 +37,17 @@
         "x": 1271,
         "y": 646
       },
-      "tyreTop": {
+      "frontTyreTop": {
         "x": 1268,
         "y": 364
       },
-      "tyreBottom": {
+      "frontTyreBottom": {
         "x": 1268,
         "y": 928
       }
     },
     "dimensions": {
-      "wheelDiameter": 749
+      "frontTyreDiameter": 749
     },
     "geometry": {
       "frame": {

@@ -2211,7 +2211,7 @@ describe('Seed library', () => {
 
     expect(screen.getByRole('slider', { name: 'Rear travel' })).toBeInTheDocument()
     expect(screen.getByRole('slider', { name: 'Front travel' })).toBeInTheDocument()
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 109 mm')
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 108 mm')
     expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 50 mm')
     expect(readout(/^Fork travel/)).toHaveTextContent('0 / 120 mm')
     expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
