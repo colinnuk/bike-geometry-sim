@@ -20,12 +20,42 @@ export interface TopologyTemplate {
   drivetrain: Suspension['drivetrain']
 }
 
+const XC_DRIVETRAIN = { chainring: 34, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51] }
 const TRAIL_DRIVETRAIN = { chainring: 32, cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52] }
 const DH_DRIVETRAIN = { chainring: 34, cogs: [11, 12, 13, 15, 17, 19, 22] }
 
 export const TEMPLATES: readonly TopologyTemplate[] = [
   {
     id: 'single-pivot',
+    label: 'Single pivot (flex stay)',
+    description:
+      'A main pivot and flex stays (a pivot near the dropout); the seatstay drives the shock, guided by a rocker link. The generic XC.',
+    points: {
+      mainPivot: { x: -1.6, y: 82.1 },
+      shockFrameEye: { x: 184.1, y: 398.5 },
+      flexPivot: { x: -397.9, y: 72.9 },
+      rockerFrame: { x: -6.1, y: 239.1 },
+      rockerYoke: { x: -80.2, y: 256.8 },
+      yokeSeatstay: { x: -64.1, y: 247.9 },
+      shockYokeEye: { x: 4.5, y: 289.6 },
+      rearAxle: { x: -438, y: 42 },
+    },
+    topology: {
+      bodies: [
+        { id: 'frame', points: ['mainPivot', 'rockerFrame', 'shockFrameEye'] },
+        { id: 'swingarm', points: ['mainPivot', 'rearAxle', 'flexPivot'] },
+        { id: 'seatstay', points: ['flexPivot', 'yokeSeatstay', 'rockerYoke', 'shockYokeEye'] },
+        { id: 'rocker', points: ['rockerFrame', 'rockerYoke'] },
+      ],
+      shock: { bodyEye: 'shockFrameEye', shaftEye: 'shockYokeEye', eyeToEye: 210, stroke: 50 },
+      rearAxle: 'rearAxle',
+      caliperBody: 'swingarm',
+    },
+    rearAxle: { chainstayLength: 440, bbDrop: 42 },
+    drivetrain: XC_DRIVETRAIN,
+  },
+  {
+    id: 'plain-single-pivot',
     label: 'Single pivot',
     description: 'One swingarm on a main pivot, driving the shock directly.',
     points: {
@@ -49,15 +79,15 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
   {
     id: 'horst-4-bar',
     label: 'Horst 4-bar',
-    description: 'Chainstay pivot ahead of the axle; a rocker drives the shock.',
+    description: 'Chainstay pivot ahead of the axle; a rocker drives the shock. The generic Trail.',
     points: {
       mainPivot: { x: -55, y: 65 },
       horstPivot: { x: -392, y: 12 },
       rearAxle: { x: -433.964, y: 30 },
-      seatstayPivot: { x: -130, y: 345 },
-      rockerPivot: { x: -60, y: 330 },
-      shockFrameEye: { x: 82, y: 209 },
-      shockRockerEye: { x: -53, y: 370 },
+      seatstayPivot: { x: -148.9, y: 344.8 },
+      rockerPivot: { x: -40, y: 318.5 },
+      shockFrameEye: { x: 131.3, y: 243.9 },
+      shockRockerEye: { x: -29.6, y: 378.9 },
     },
     topology: {
       bodies: [

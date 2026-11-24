@@ -6,6 +6,7 @@ import { resolveOutline } from '../drawing/outline'
 import { solve, type Point } from '../geometry/solve'
 import { parseBikeFile, type BikeFile } from '../library/bikeSchema'
 import { REFERENCE_TOLERANCE } from '../suspension/kinematics'
+import { JACKSHAFT_BIKE } from '../test/jackshaft'
 import { applyTemplate, exportBike, importBike, importFile, nominalLandmarks } from './convert'
 import { landmarkTargets, toMm, toPx, type Similarity } from './fit'
 import { TEMPLATES } from './templates'
@@ -327,7 +328,21 @@ describe('importBike', () => {
   })
 
   it('opens the chosen configuration, or the default', () => {
-    const bike = libraryBikes().find(([path]) => path.includes('downhill'))![1]
+    // A 29er (the default) and a mullet of the same frame.
+    const [standard] = JACKSHAFT_BIKE.configurations
+    const bike: BikeFile = {
+      ...JACKSHAFT_BIKE,
+      defaultConfiguration: standard!.id,
+      configurations: [
+        standard!,
+        {
+          ...standard!,
+          id: 'mullet',
+          label: 'Mullet',
+          wheels: { ...standard!.wheels, rear: { ...standard!.wheels.rear, rim: '27.5' } },
+        },
+      ],
+    }
     const byDefault = importBike(bike)
     const mullet = importBike(bike, 'mullet')
     if (!byDefault.ok || !mullet.ok) throw new Error('import failed')

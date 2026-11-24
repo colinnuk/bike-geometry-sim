@@ -162,7 +162,7 @@ Each entry in `chips` is one chip: an `id`, a `label`, the `default` position id
 - **Re-assembly.** For any other position, the app re-assembles the linkage at shock length = `eyeToEye`, starting from the reference pose, to find that combination's own top-out. A chip on a shock mount therefore changes the top-out geometry (rear-axle height, so head angle and BB height) as well as the leverage curve. Wheel travel is measured from that combination's top-out.
 - **Combinations.** Chips are independent: the app offers one control per chip, and the combinations are every pairing of positions (two 2-position chips give 4). The build checks them all.
 
-The generic trail seed has a high/low shock-mount chip. "Low" moves the frame shock eye 3 mm along the shock axis, away from the rocker eye: at top-out the rocker must turn to keep the eyes 210 mm apart, which raises the rear axle about 9 mm relative to the frame. The bike sits about 6 mm lower with a head angle about 0.4° slacker.
+The generic trail seed has a high/low shock-mount chip. "Low" moves the frame shock eye 3 mm along the shock axis, away from the rocker eye: at top-out the rocker must turn to keep the eyes 210 mm apart, which raises the rear axle about 8.5 mm relative to the frame. The bike sits about 5 mm lower with a head angle about 0.4° slacker, and has about 1.5 mm less travel.
 
 ```json
 "chips": [
@@ -172,7 +172,7 @@ The generic trail seed has a high/low shock-mount chip. "Low" moves the frame sh
     "default": "high",
     "positions": [
       { "id": "high", "label": "High", "points": {} },
-      { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 83.9, "y": 206.7 } } }
+      { "id": "low", "label": "Low", "points": { "shockFrameEye": { "x": 133.6, "y": 242 } } }
     ]
   }
 ]
@@ -224,7 +224,7 @@ The schema checks that `body` exists, each anchor is a point on that body (or, f
 
 ### Worked example: a Horst 4-bar
 
-The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210 × 55 shock against the frame. That gives about 141 mm of travel, with a leverage ratio falling from 3.1 to 2.5.
+The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of and below the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210 × 55 air shock against a tab above the BB. That gives about 140 mm of travel, with a leverage ratio falling steadily from 2.85 to 2.36 (17% progressive).
 
 ```json
 "suspension": {
@@ -232,10 +232,10 @@ The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so t
     "mainPivot": { "x": -55, "y": 65 },
     "horstPivot": { "x": -392, "y": 12 },
     "rearAxle": { "x": -433.964, "y": 30 },
-    "seatstayPivot": { "x": -130, "y": 345 },
-    "rockerPivot": { "x": -60, "y": 330 },
-    "shockFrameEye": { "x": 82, "y": 209 },
-    "shockRockerEye": { "x": -53, "y": 370 }
+    "seatstayPivot": { "x": -148.9, "y": 344.8 },
+    "rockerPivot": { "x": -40, "y": 318.5 },
+    "shockFrameEye": { "x": 131.3, "y": 243.9 },
+    "shockRockerEye": { "x": -29.6, "y": 378.9 }
   },
   "bodies": [
     { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
@@ -250,7 +250,7 @@ The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so t
 }
 ```
 
-Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies each (`mainPivot`, `horstPivot`, `seatstayPivot`, `rockerPivot`: 2 × 4 = 8), so 9 − 8 = 1. The shock eyes are 210.1 mm apart, within ±0.5 of `eyeToEye`.
+Mobility: three moving bodies (3 × 3 = 9) and four pivots joining two bodies each (`mainPivot`, `horstPivot`, `seatstayPivot`, `rockerPivot`: 2 × 4 = 8), so 9 − 8 = 1. The shock eyes are 210.0 mm apart, within ±0.5 of `eyeToEye`. The file also has the shock-mount chip, the shock's air spring and a silhouette for each body (`outlines`), left out here.
 
 ## Springs
 
@@ -361,4 +361,4 @@ Without a topology the export has no suspension block. Importing a bike file ope
 
 ### Templates
 
-`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot, Horst 4-bar, short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar (the generic Trail's layout), short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.

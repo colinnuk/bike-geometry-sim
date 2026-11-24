@@ -1956,7 +1956,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
-    expect(silhouettes()).toEqual([])
+    // The generic Trail it opens on has a silhouette too.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Santa Cruz')
     await waitForInput('Reach', 499)
@@ -1979,6 +1981,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Pivot')
     await waitForInput('Reach', 515)
@@ -2001,6 +2006,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Specialized')
     await waitForInput('Reach', 500)
@@ -2022,6 +2030,9 @@ describe('Drawing', () => {
     await renderAppWithCanvas()
     act(() => resize(800, 500))
     const silhouettes = () => ctx.calls.filter((c) => c.name === 'fill' && c.args[0] === 'evenodd')
+    // Clear the opening Trail's silhouette so only the picked bike's counts.
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'RMU')
     await waitForInput('Reach', 510)
@@ -2150,11 +2161,10 @@ describe('Seed library', () => {
   }
 
   it.each([
-    { model: 'XC', reach: 450, travel: 119, stroke: 45, fork: 120 },
-    { model: 'Enduro', reach: 480, travel: 170, stroke: 65, fork: 170 },
-    { model: 'Enduro 6-Bar', reach: 475, travel: 159, stroke: 60, fork: 160 },
+    { model: 'XC', reach: 450, travel: 109, stroke: 50, fork: 120 },
+    { model: 'Trail', reach: 470, travel: 139, stroke: 55, fork: 150 },
   ])(
-    'the $model seed loads with its chip, both sliders, air springs and charts',
+    'the $model seed loads with both sliders, air springs and charts',
     async ({ model, reach, travel, stroke, fork }) => {
       stubLibrary(seedLibrary())
       const user = userEvent.setup()
@@ -2171,48 +2181,72 @@ describe('Seed library', () => {
       expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
       expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('air')
       expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
-
-      // Each seed's chip flips between High and Low, and High sits higher.
-      const shockMount = screen.getByRole('combobox', { name: 'Shock mount' })
-      expect(optionLabels(shockMount).sort()).toEqual(['High', 'Low'])
-      await user.selectOptions(shockMount, 'High')
-      const high = mmValue('BB height')
-      await user.selectOptions(shockMount, 'Low')
-      expect(mmValue('BB height')).toBeLessThan(high - 3)
     },
   )
 
-  it('the Downhill seed has coil springs, two chips, and a mullet that sits lower and slacker', async () => {
+  it('the Trail seed flips its shock-mount chip between High and Low, and Low sits lower', async () => {
     stubLibrary(seedLibrary())
     const user = userEvent.setup()
     await renderApp()
 
-    await user.selectOptions(picker('Model'), 'Downhill')
-    await waitForInput('Reach', 465)
+    await user.selectOptions(picker('Model'), 'Trail')
+    await waitForInput('Reach', 470)
+    const shockMount = screen.getByRole('combobox', { name: 'Shock mount' })
+    expect(optionLabels(shockMount).sort()).toEqual(['High', 'Low'])
+    await user.selectOptions(shockMount, 'High')
+    const high = mmValue('BB height')
+    await user.selectOptions(shockMount, 'Low')
+    expect(mmValue('BB height')).toBeLessThan(high - 3)
+  })
 
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
-    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 75 mm')
-    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 200 mm')
-    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
-    expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('coil')
-    expect(optionLabels(screen.getByRole('combobox', { name: 'Progression' }))).toEqual([
-      'Standard',
-      'Progressive',
+  it('picks the Canyon Lux World Cup with both sliders, air springs, its chip and charts', async () => {
+    stubLibrary(seedLibrary())
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.selectOptions(picker('Brand'), 'Canyon')
+    expect(picker('Model')).toHaveDisplayValue('Lux World Cup 2026')
+    await waitForInput('Reach', 475)
+    expect(picker('Size')).toHaveValue('L')
+
+    expect(screen.getByRole('slider', { name: 'Rear travel' })).toBeInTheDocument()
+    expect(screen.getByRole('slider', { name: 'Front travel' })).toBeInTheDocument()
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 109 mm')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 50 mm')
+    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 120 mm')
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+    expect(screen.getByRole('combobox', { name: 'Fork spring type' })).toHaveValue('air')
+    expect(screen.getByRole('figure', { name: 'Leverage ratio' })).toBeInTheDocument()
+    expect(optionLabels(screen.getByRole('combobox', { name: 'Anti-squat' })).sort()).toEqual([
+      'High',
+      'Low',
     ])
-    expect(optionLabels(screen.getByRole('combobox', { name: 'Chainstay' }))).toEqual([
-      'Short',
-      'Long',
-    ])
-    expect(screen.getByRole('figure', { name: 'Chain growth' })).toBeInTheDocument()
+  })
 
-    // Solver values for the 29" and the 27.5" rear on the same frame and linkage.
-    expect(optionLabels(picker('Configuration'))).toEqual(['29"', 'Mullet (29/27.5)'])
-    expect(mmValue('BB height')).toBe(354)
-    expect(derivedValue('Head angle')).toHaveTextContent(/^63\.0°$/)
+  it('picks the Rocky Mountain Altitude, whose Ride-9 positions move the BB', async () => {
+    stubLibrary(seedLibrary())
+    const user = userEvent.setup()
+    await renderApp()
 
-    await user.selectOptions(picker('Configuration'), 'Mullet (29/27.5)')
-    await vi.waitFor(() => expect(mmValue('BB height')).toBe(341))
-    expect(derivedValue('Head angle')).toHaveTextContent(/63\.0°\s*\(effective 62\.1°\)/)
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 200 mm')
+    await user.selectOptions(picker('Brand'), 'Rocky Mountain')
+    expect(picker('Model')).toHaveDisplayValue('Altitude 2021')
+    await waitForInput('Reach', 480)
+    expect(picker('Size')).toHaveValue('L')
+
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 161 mm')
+    expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 60 mm')
+    expect(readout(/^Fork travel/)).toHaveTextContent('0 / 170 mm')
+    expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')
+
+    const ride9 = screen.getByRole('combobox', { name: 'Ride-9' })
+    expect(ride9).toHaveDisplayValue('5 (Neutral)')
+    expect(optionLabels(ride9)).toHaveLength(9)
+    const neutral = mmValue('BB height')
+    await user.selectOptions(ride9, '1 (Slack)')
+    const slack = mmValue('BB height')
+    await user.selectOptions(ride9, '9 (Steep)')
+    const steep = mmValue('BB height')
+    expect(slack).toBeLessThan(neutral - 3)
+    expect(steep).toBeGreaterThan(neutral + 3)
   })
 })

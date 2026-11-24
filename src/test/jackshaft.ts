@@ -2,11 +2,10 @@ import type { Geometry } from '../geometry/solve'
 import type { BikeFile, Suspension } from '../library/bikeSchema'
 
 /**
- * Test-only jackshaft downhill bike (not a library bike): the generic
- * downhill seed's high-pivot linkage with its idler replaced by a jackshaft
- * just behind and below the main pivot. The chainring drives a short primary
- * chain to the jackshaft's input sprocket; its output sprocket drives the
- * main chain to the cog.
+ * Test-only jackshaft downhill bike (not a library bike): a high-pivot
+ * downhill linkage with a jackshaft just behind and below the main pivot. The
+ * chainring drives a short primary chain to the jackshaft's input sprocket;
+ * its output sprocket drives the main chain to the cog.
  */
 export const JACKSHAFT_GEOMETRY: Geometry = {
   frame: {
@@ -97,8 +96,7 @@ export const JACKSHAFT_BIKE: BikeFile = {
   category: 'downhill',
   source: {
     url: null,
-    notes:
-      'Test-only fixture: the generic downhill linkage with a jackshaft in place of its idler.',
+    notes: 'Test-only fixture: a high-pivot downhill linkage with a jackshaft.',
   },
   defaultConfiguration: 'frame',
   configurations: [
