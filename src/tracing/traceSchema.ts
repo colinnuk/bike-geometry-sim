@@ -7,8 +7,8 @@
  * Pixel coordinates are the photo's own: origin top-left, x right, y down.
  * Millimetre coordinates are the bike file's: BB at the origin, x forward, y up.
  *
- * Only type imports from the app here (bar the schema module), so Node can run
- * the schema scripts directly with type stripping.
+ * Only type imports from the app here (bar the schema module and the plain-data
+ * templates), so Node can run the schema scripts directly with type stripping.
  */
 import { z } from 'zod'
 import {
@@ -21,6 +21,7 @@ import {
   suspensionFields,
   wheelSchema,
 } from '../library/bikeSchema.ts'
+import { TEMPLATES } from './templates.ts'
 
 export const TRACE_VERSION = 2
 export const TRACE_SCHEMA_URL = '/schema/trace.schema.json'
@@ -186,8 +187,12 @@ export const traceProjectSchema = z
     })
 
     const bodyIds = new Set(p.topology?.bodies.map((b) => b.id))
+    // The template's points not yet placed are its ghosts, still to place.
+    const ghosts = TEMPLATES.find((t) => t.id === p.templateId)?.points ?? {}
     p.topology?.bodies.forEach((body, i) =>
-      body.points.forEach((point, j) => checkPoint(point, ['topology', 'bodies', i, 'points', j])),
+      body.points.forEach((point, j) => {
+        if (!Object.hasOwn(ghosts, point)) checkPoint(point, ['topology', 'bodies', i, 'points', j])
+      }),
     )
     p.outlines.forEach((outline, i) => {
       if (!bodyIds.has(outline.body))

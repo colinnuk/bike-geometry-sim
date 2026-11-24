@@ -141,6 +141,18 @@ describe('parseTraceProject', () => {
     }, 'outlines.0.body: Unknown body "swingarm"')
   })
 
+  it("accepts topology points still to place from the project's template, and no others", () => {
+    const file = traceFile() as Mutable & { templateId?: string }
+    file.templateId = 'horst-4-bar'
+    file.topology.bodies[1]!.points.push('horstPivot')
+    expect(parseTraceProject(file).ok).toBe(true)
+    file.topology.bodies[1]!.points.push('ghost')
+    const result = parseTraceProject(file)
+    expect(result.ok ? [] : result.errors).toEqual([
+      'topology.bodies.1.points.3: Point "ghost" is neither clicked nor typed',
+    ])
+  })
+
   it('rejects an outline with fewer than 3 vertices', () => {
     expectInvalid((f) => {
       f.outlines[0]!.path.pop()

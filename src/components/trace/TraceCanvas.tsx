@@ -19,10 +19,11 @@ export interface Marker {
   at: Point
   label: string
   /**
-   * Landmark, clicked, vertex and midpoint markers can be dragged; typed and
-   * fitted ones show where the fit put them. Dragging a midpoint inserts a vertex.
+   * Landmark, clicked, ghost, vertex and midpoint markers can be dragged; typed
+   * and fitted ones show where the fit put them. Dragging a midpoint inserts a
+   * vertex. A ghost is a point still to place, drawn faded and hollow.
    */
-  kind: 'landmark' | 'clicked' | 'typed' | 'fitted' | 'vertex' | 'midpoint'
+  kind: 'landmark' | 'clicked' | 'ghost' | 'typed' | 'fitted' | 'vertex' | 'midpoint'
   /** A vertex drawn as selected. */
   selected?: boolean
 }
@@ -52,16 +53,21 @@ interface Props {
   /** A marker is grabbed; returns the id to drag from here on (by default the one grabbed). */
   onGrab?: (id: string) => string
   onDrag: (id: string, at: Point) => void
+  /** A marker pressed and let go without moving. */
+  onTap?: (id: string) => void
   /** A drag begins (before `onGrab`) and ends, so its edits can be grouped. */
   onDragStart?: () => void
   onDragEnd?: () => void
 }
 
 const HIT_RADIUS = 8
+/** How much further (CSS px) a ghost can be than the nearest marker and still be grabbed. */
+const GHOST_TIE = 1
 const BUTTON_ZOOM = 1.5
 const COLOURS: Record<Marker['kind'], string> = {
   landmark: '#ea580c',
   clicked: '#2563eb',
+  ghost: '#94a3b8',
   typed: '#7c3aed',
   fitted: '#16a34a',
   vertex: '#0f766e',
@@ -70,13 +76,15 @@ const COLOURS: Record<Marker['kind'], string> = {
 const DRAGGABLE: ReadonlySet<Marker['kind']> = new Set([
   'landmark',
   'clicked',
+  'ghost',
   'vertex',
   'midpoint',
 ])
 const SHAPE_FILL = { idle: 'rgba(51, 65, 85, 0.3)', selected: 'rgba(15, 118, 110, 0.35)' }
 const SHAPE_EDGE = { idle: '#334155', selected: '#0f766e' }
 
-type Gesture = { kind: 'drag'; id: string; grab: Point } | { kind: 'pan'; last: Point }
+type Gesture =
+  { kind: 'drag'; id: string; grab: Point; moved: boolean } | { kind: 'pan'; last: Point }
 
 /** The photo with zoom, pan, point placement and marker dragging. */
 export default function TraceCanvas({
@@ -91,6 +99,7 @@ export default function TraceCanvas({
   onPlace,
   onGrab = (id) => id,
   onDrag,
+  onTap,
   onDragStart,
   onDragEnd,
 }: Props) {
@@ -217,6 +226,11 @@ export default function TraceCanvas({
       } else if (marker.kind === 'midpoint') {
         ctx.arc(x, y, 3, 0, 2 * Math.PI)
         ctx.stroke()
+      } else if (marker.kind === 'ghost') {
+        ctx.setLineDash([3, 3])
+        ctx.arc(x, y, 6, 0, 2 * Math.PI)
+        ctx.stroke()
+        ctx.setLineDash([])
       } else {
         ctx.arc(x, y, 6, 0, 2 * Math.PI)
         ctx.stroke()
@@ -250,12 +264,19 @@ export default function TraceCanvas({
       if (!DRAGGABLE.has(marker.kind)) continue
       const p = toScreen(view, marker.at)
       const distance = Math.hypot(p.x - at.x, p.y - at.y)
-      if (distance <= HIT_RADIUS && (!best || distance < best.distance)) best = { marker, distance }
+      if (distance > HIT_RADIUS) continue
+      // A ghost on top of another marker (the rear axle on its landmark) is grabbed first: it's what's left to place.
+      const closer = !best || distance < best.distance
+      const tie = best && marker.kind === 'ghost' && distance - best.distance < GHOST_TIE
+      if (closer || tie) best = { marker, distance }
     }
     return best?.marker ?? null
   }
   const endGesture = () => {
-    if (gesture?.kind === 'drag') onDragEnd?.()
+    if (gesture?.kind === 'drag') {
+      onDragEnd?.()
+      if (!gesture.moved) onTap?.(gesture.id)
+    }
     setGesture(null)
   }
   const centre = size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 }
@@ -283,6 +304,7 @@ export default function TraceCanvas({
                 kind: 'drag',
                 id: onGrab(marker.id),
                 grab: { x: p.x - at.x, y: p.y - at.y },
+                moved: false,
               })
               return
             }
@@ -297,6 +319,7 @@ export default function TraceCanvas({
           if (!gesture) return
           const at = pointerAt(event)
           if (gesture.kind === 'drag') {
+            if (!gesture.moved) setGesture({ ...gesture, moved: true })
             onDrag(
               gesture.id,
               toPhoto(view, { x: at.x + gesture.grab.x, y: at.y + gesture.grab.y }),

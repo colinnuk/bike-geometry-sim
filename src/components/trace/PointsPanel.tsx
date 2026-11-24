@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Point } from '../../geometry/solve'
 import type { Provenance } from '../../library/bikeSchema'
 import { DEFAULT_CLICK_UNCERTAINTY } from '../../tracing/fit'
+import type { Ghost } from '../../tracing/ghosts'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
 import OptionalNumberInput from '../OptionalNumberInput'
@@ -11,7 +12,14 @@ const SOURCES: Provenance['source'][] = ['photo', 'measured', 'typed', 'estimate
 
 interface Props {
   project: TraceProject
+  /** Every point clicked or typed. */
   names: readonly string[]
+  /** The template's points, placed or not. */
+  fromTemplate: readonly string[]
+  /** The template's points neither clicked nor typed yet. */
+  unplaced: readonly string[]
+  /** Where each unplaced point shows until it's placed. */
+  ghosts: Readonly<Record<string, Ghost>>
   /** Fitted positions, mm; empty until the photo is calibrated. */
   fitted: Readonly<Record<string, Point>>
   armed: string | null
@@ -25,6 +33,9 @@ interface Props {
 export default function PointsPanel({
   project,
   names,
+  fromTemplate,
+  unplaced,
+  ghosts,
   fitted,
   armed,
   onArm,
@@ -70,9 +81,10 @@ export default function PointsPanel({
         </button>
       </div>
       {taken && <p className="text-xs text-amber-700">“{draft}” is already a point.</p>}
-      {names.map((point) => {
+      {[...names, ...unplaced.filter((point) => !names.includes(point))].map((point) => {
         const typed = project.typed[point]
-        const at = fitted[point] ?? typed
+        const isUnplaced = unplaced.includes(point)
+        const at = fitted[point] ?? typed ?? ghosts[point]?.mm
         const provenance: Provenance = project.provenance[point] ?? {
           source: typed ? 'typed' : 'photo',
           uncertainty: typed ? 0 : DEFAULT_CLICK_UNCERTAINTY,
@@ -87,6 +99,12 @@ export default function PointsPanel({
           <fieldset key={point} className="rounded border border-slate-200 p-2">
             <legend className="px-1 text-sm font-medium">
               {point}
+              {fromTemplate.includes(point) &&
+                (isUnplaced ? (
+                  <span className="ml-1 text-xs text-slate-500">unplaced</span>
+                ) : (
+                  <span className="ml-1 text-xs text-green-700">placed</span>
+                ))}
               {typed && <span className="ml-1 text-xs text-violet-700">typed</span>}
             </legend>
             <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-1 text-sm">
@@ -108,37 +126,41 @@ export default function PointsPanel({
                 step={0.1}
                 className={FIELD}
               />
-              <select
-                aria-label={`${point} source`}
-                value={provenance.source}
-                onChange={(e) =>
-                  onProvenance(point, {
-                    ...provenance,
-                    source: e.target.value as Provenance['source'],
-                  })
-                }
-                className={`${FIELD} col-span-2`}
-              >
-                {SOURCES.map((source) => (
-                  <option key={source} value={source}>
-                    {source}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor={`${point}-uncertainty`} className="text-xs">
-                ± mm
-              </label>
-              <NumberInput
-                id={`${point}-uncertainty`}
-                aria-label={`${point} uncertainty`}
-                value={provenance.uncertainty}
-                onChange={(uncertainty) =>
-                  uncertainty >= 0 && onProvenance(point, { ...provenance, uncertainty })
-                }
-                min={0}
-                step={0.5}
-                className={FIELD}
-              />
+              {!isUnplaced && (
+                <>
+                  <select
+                    aria-label={`${point} source`}
+                    value={provenance.source}
+                    onChange={(e) =>
+                      onProvenance(point, {
+                        ...provenance,
+                        source: e.target.value as Provenance['source'],
+                      })
+                    }
+                    className={`${FIELD} col-span-2`}
+                  >
+                    {SOURCES.map((source) => (
+                      <option key={source} value={source}>
+                        {source}
+                      </option>
+                    ))}
+                  </select>
+                  <label htmlFor={`${point}-uncertainty`} className="text-xs">
+                    ± mm
+                  </label>
+                  <NumberInput
+                    id={`${point}-uncertainty`}
+                    aria-label={`${point} uncertainty`}
+                    value={provenance.uncertainty}
+                    onChange={(uncertainty) =>
+                      uncertainty >= 0 && onProvenance(point, { ...provenance, uncertainty })
+                    }
+                    min={0}
+                    step={0.5}
+                    className={FIELD}
+                  />
+                </>
+              )}
             </div>
             <div className="mt-1 flex gap-1">
               <button

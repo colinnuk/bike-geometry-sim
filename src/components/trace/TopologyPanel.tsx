@@ -11,8 +11,6 @@ interface Props {
   /** Every traced point, for the bodies and selects. */
   names: readonly string[]
   linkage: TraceLinkage | null
-  /** Why the last template couldn't be applied. */
-  templateError: string | null
   onTemplate: (id: string) => void
   onChange: (topology: Topology) => void
 }
@@ -47,14 +45,7 @@ function Choice({
 }
 
 /** The linkage: start from a template, then edit its bodies, shock, axle and drivetrain mounts. */
-export default function TopologyPanel({
-  topology,
-  names,
-  linkage,
-  templateError,
-  onTemplate,
-  onChange,
-}: Props) {
+export default function TopologyPanel({ topology, names, linkage, onTemplate, onChange }: Props) {
   const [template, setTemplate] = useState(TEMPLATES[0]!.id)
   const [newBody, setNewBody] = useState('')
 
@@ -88,14 +79,9 @@ export default function TopologyPanel({
         </button>
       </div>
       <p className="text-xs text-slate-500">
-        {TEMPLATES.find((t) => t.id === template)?.description} Its points go where nothing is
-        placed yet.
+        {TEMPLATES.find((t) => t.id === template)?.description} Its points show as ghosts on the
+        photo, lined up on the rear axle: click one to place it, or drag it into place.
       </p>
-      {templateError && (
-        <p role="alert" className="text-sm text-red-700">
-          {templateError}
-        </p>
-      )}
       {!topology && (
         <p className="text-sm text-slate-500">Pick a template, or open a library bike.</p>
       )}

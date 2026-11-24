@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { applyTemplate } from './convert'
+import { applyTemplate, IDENTITY } from './convert'
+import { ghostPoints } from './ghosts'
 import {
   hasWork,
   mobility,
@@ -53,6 +54,13 @@ function blankProject(): TraceProject {
   }
 }
 
+/** The six-bar picked on a trace without a photo, each ghost clicked where it shows. */
+function templated(): TraceProject {
+  const started = applyTemplate(blankProject(), sixBar)
+  const ghosts = Object.entries(ghostPoints(started, IDENTITY))
+  return { ...started, points: Object.fromEntries(ghosts.map(([name, g]) => [name, g.px])) }
+}
+
 function linkageOf(project: TraceProject) {
   const { fit } = traceResults(project)
   if (!fit?.ok) throw new Error('no fit')
@@ -70,9 +78,7 @@ describe('the trace session linkage', () => {
   })
 
   it('sweeps a template traced without a photo, meeting the library rules', () => {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const linkage = linkageOf(started.project)!
+    const linkage = linkageOf(templated())!
 
     expect(linkage.problems).toEqual([])
     if (!linkage.sweep.ok) throw new Error(linkage.sweep.error.message)
@@ -82,10 +88,9 @@ describe('the trace session linkage', () => {
   })
 
   it('reports a body with no pivot to the rest as the wrong mobility', () => {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const { topology } = started.project
-    const broken = traceReducer(started.project, {
+    const started = templated()
+    const { topology } = started
+    const broken = traceReducer(started, {
       type: 'setTopology',
       topology: {
         ...topology!,
@@ -116,9 +121,7 @@ describe('the trace session outlines', () => {
   ]
 
   function outlined() {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const withPath = traceReducer(started.project, {
+    const withPath = traceReducer(templated(), {
       type: 'addOutline',
       body: 'frame',
       path: square,
@@ -201,11 +204,6 @@ describe('the trace session outlines', () => {
 })
 
 describe('editing a traced project stays valid', () => {
-  function templated(): TraceProject {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    return started.project
-  }
   const typedOnly = (): TraceProject =>
     traceReducer(blankProject(), { type: 'setTyped', point: 'bb', at: { x: 0, y: 0 } })
 

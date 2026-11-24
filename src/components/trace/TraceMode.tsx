@@ -12,6 +12,7 @@ import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
+import { ghostPoints, templatePoints, unplacedPoints } from '../../tracing/ghosts'
 import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
@@ -103,7 +104,6 @@ export default function TraceMode({
   const [pendingReplace, setPendingReplace] = useState<(() => void) | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
-  const [templateError, setTemplateError] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [selectedVertex, setSelectedVertex] = useState<VertexRef | null>(null)
   const [heldOutlines, setHeldOutlines] = useState<MmOutline[]>([])
@@ -160,7 +160,14 @@ export default function TraceMode({
   const names = useMemo(() => pointNames(project), [project])
   const fitted = results.fit?.ok ? results.fit.fit.points : NO_POINTS
   const { transform } = results
-  const linkage = useMemo(() => traceLinkage(project, fitted), [project, fitted])
+  const ghosts = useMemo(() => ghostPoints(project, transform), [project, transform])
+  const unplaced = useMemo(() => unplacedPoints(project), [project])
+  const fromTemplate = useMemo(() => templatePoints(project), [project])
+  // Until they're placed, the template's points sweep where their ghosts are.
+  const linkage = useMemo(() => {
+    const ghostMm = Object.fromEntries(Object.entries(ghosts).map(([name, g]) => [name, g.mm]))
+    return traceLinkage(project, { ...ghostMm, ...fitted })
+  }, [project, ghosts, fitted])
   const leverage = useMemo(
     () =>
       linkage?.sweep.ok
@@ -227,6 +234,9 @@ export default function TraceMode({
     for (const [name, at] of Object.entries(project.points)) {
       out.push({ id: `point:${name}`, at, label: name, kind: 'clicked' })
     }
+    for (const [name, { px }] of Object.entries(ghosts)) {
+      out.push({ id: `ghost:${name}`, at: px, label: name, kind: 'ghost' })
+    }
     if (transform) {
       for (const [name, at] of Object.entries(project.typed)) {
         out.push({ id: `typed:${name}`, at: toPx(transform, at), label: name, kind: 'typed' })
@@ -257,6 +267,7 @@ export default function TraceMode({
     project.calibration.landmarks,
     project.points,
     project.typed,
+    ghosts,
     fitted,
     transform,
     editedRings,
@@ -308,16 +319,21 @@ export default function TraceMode({
         dispatch({ type: 'moveOutlineVertex', outline: edited, ring, vertex, at })
     } else if (kind === 'landmark') {
       dispatch({ type: 'placeLandmark', landmark: name as CalibrationLandmark, at })
-    } else if (kind === 'point') {
+    } else if (kind === 'point' || kind === 'ghost') {
+      // A ghost dragged is placed where it's dropped.
       dispatch({ type: 'placePoint', point: name, at })
     }
+  }
+  /** A ghost clicked, not dragged, arms its point. */
+  const tap = (id: string) => {
+    const [kind, name] = id.split(/:(.*)/) as [string, string]
+    if (kind === 'ghost') setArmed({ kind: 'point', name })
   }
 
   /** Replaces the trace; the decoded photo shows only if the new trace is of the same one. */
   const replace = (next: TraceProject) => {
     setArmed(null)
     setEditing(null)
-    setTemplateError(null)
     setHeldOutlines([])
     dispatch({ type: 'replace', project: next })
   }
@@ -333,8 +349,7 @@ export default function TraceMode({
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
-    setTemplateError(applied.ok ? null : applied.error)
-    if (applied.ok) confirmReplace(() => dispatch({ type: 'replace', project: applied.project }))
+    confirmReplace(() => dispatch({ type: 'replace', project: applied }))
   }
 
   const { brand, model, size } = project.bike
@@ -482,6 +497,9 @@ export default function TraceMode({
         <PointsPanel
           project={project}
           names={names}
+          fromTemplate={fromTemplate}
+          unplaced={unplaced}
+          ghosts={ghosts}
           fitted={fitted}
           armed={armed?.kind === 'point' ? armed.name : null}
           onArm={(name) => setArmed(name === null ? null : { kind: 'point', name })}
@@ -505,7 +523,6 @@ export default function TraceMode({
           topology={project.topology}
           names={names}
           linkage={linkage}
-          templateError={templateError}
           onTemplate={pickTemplate}
           onChange={(topology) => dispatch({ type: 'setTopology', topology })}
         />
@@ -580,6 +597,8 @@ export default function TraceMode({
               : null
           }
           problems={problems}
+          unplaced={unplaced}
+          onPlace={(point) => setArmed({ kind: 'point', name: point })}
           onImport={replace}
           confirmReplace={confirmReplace}
         />
@@ -602,6 +621,7 @@ export default function TraceMode({
             onPlace={place}
             onGrab={grab}
             onDrag={drag}
+            onTap={tap}
             onDragStart={() => step({ type: 'beginGroup' })}
             onDragEnd={() => step({ type: 'endGroup' })}
           />

@@ -10,6 +10,10 @@ interface Props {
   library: { label: string; open: () => string[] | null } | null
   /** What the solver can't do with the trace yet, warned of on saving it. */
   problems: readonly string[]
+  /** The template's points still to place, which block the bike file. */
+  unplaced: readonly string[]
+  /** Arms a point to place. */
+  onPlace: (point: string) => void
   onImport: (project: TraceProject) => void
   /** Runs `replace` once the user agrees to lose the current trace (at once if there's nothing to lose). */
   confirmReplace: (replace: () => void) => void
@@ -18,18 +22,31 @@ interface Props {
 type Status =
   | { kind: 'exported'; warnings: string[] }
   | { kind: 'savedProject'; warnings: string[] }
-  | { kind: 'failed'; errors: string[]; warnings: string[] }
+  | { kind: 'failed'; errors: string[]; warnings: string[]; unplaced?: string[] }
   | { kind: 'opened'; message: string }
 
 /** Saving the trace as a bike file or a tracing project, and opening either to resume. */
-export default function FilePanel({ project, library, problems, onImport, confirmReplace }: Props) {
+export default function FilePanel({
+  project,
+  library,
+  problems,
+  unplaced,
+  onPlace,
+  onImport,
+  confirmReplace,
+}: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const { size } = project.bike
 
   const exportBikeFile = () => {
     const result = exportBike(project)
     if (!result.ok) {
-      setStatus({ kind: 'failed', errors: result.errors, warnings: result.warnings })
+      setStatus({
+        kind: 'failed',
+        errors: result.errors,
+        warnings: result.warnings,
+        unplaced: result.unplaced,
+      })
       return
     }
     downloadJson(`${size}.json`, result.bike)
@@ -137,6 +154,15 @@ export default function FilePanel({ project, library, problems, onImport, confir
             <li key={error}>{error}</li>
           ))}
         </ul>
+      )}
+      {status?.kind === 'failed' && status.unplaced && unplaced.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onPlace(unplaced[0]!)}
+          className={`${BUTTON} self-start`}
+        >
+          Place next
+        </button>
       )}
       {warnings.length > 0 && (
         <ul aria-label="Export warnings" className="list-disc pl-5 text-sm text-amber-800">
