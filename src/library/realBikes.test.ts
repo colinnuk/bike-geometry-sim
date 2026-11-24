@@ -677,17 +677,18 @@ describe('Rocky Mountain Altitude L', () => {
     expect(chipCombinations(suspension)).toHaveLength(9)
     expect(checkSuspension(suspension, config.frame)).toEqual([])
 
-    // Rocky's chart: BB drop 34 at Slack, 27 at Neutral, 19 at Steep; the head angle steepens.
+    // Rocky's chart: the head angle steepens 1.1° from Slack to Steep, BB drop 27 at Neutral.
+    // Head angle and BB drop move together here, so the drops spread wider than Rocky's 34 to 19.
     const positions = ride9!.positions.map((p) => atPosition(p.id))
     const drops = positions.map((p) => p.bbDrop)
     drops.slice(1).forEach((drop, i) => expect(drop).toBeLessThan(drops[i]!))
-    expect(Math.abs(drops[0]! - 34)).toBeLessThan(1.5)
+    expect(Math.abs(drops[0]! - 39)).toBeLessThan(1)
     expect(Math.abs(drops[4]! - 27)).toBeLessThan(0.5)
-    expect(Math.abs(drops[8]! - 19)).toBeLessThan(1.5)
+    expect(Math.abs(drops[8]! - 15)).toBeLessThan(1)
     const [slack, steep] = [positions[0]!, positions[8]!]
     expect(steep.bbHeight).toBeGreaterThan(slack.bbHeight + 7)
-    expect(steep.effectiveHeadAngle).toBeGreaterThan(slack.effectiveHeadAngle + 0.4)
-    for (const { travel } of positions) expect(Math.abs(travel - 160)).toBeLessThan(10)
+    expect(steep.effectiveHeadAngle - slack.effectiveHeadAngle).toBeCloseTo(1.1, 1)
+    for (const { travel } of positions) expect(Math.abs(travel - 161)).toBeLessThan(11)
   })
 
   it('draws a silhouette for the frame and every moving body', () => {

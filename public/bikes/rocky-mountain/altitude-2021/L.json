@@ -8,7 +8,7 @@
   "category": "enduro",
   "source": {
     "url": "https://bikes.com/products/altitude-c-frame-22",
-    "notes": "Rocky Mountain Altitude (2021, the previous generation with the shock's body eye on a tab under the top tube; the Carbon 90 Rally Edition build pictured), size L, 29 front and rear. Geometry from Rocky Mountain's 2021 Altitude media kit (https://cdn.zeroridge.co.uk/assets/Document%20Library/bikes/rocky-mountain/2021/Altitude_Presskit_EN.pdf, page 6, \"Geometry shown for Slack, Neutral, and Steep RIDE-9 positions\"), size LG 29, quoted here at RIDE-9 Neutral (position 5), the chip default: reach 480, stack 634, head angle 65, seat angle 76, head tube 110, seat tube 445, top tube 638, rear centre 437 (short axle; 448 long), BB drop 27, wheelbase 1249, standover 816. Slack (position 1): reach 474, stack 638, head 64.4, seat 75.4, BB drop 34, wheelbase 1249. Steep (position 9): reach 486, stack 629, head 65.5, seat 76.5, BB drop 19, wheelbase 1248. Rocky's frameset page (https://bikes.com/products/altitude-c-frame-22) gives the same L 29 table for positions 1 to 4 (BB drop 34, 32, 30, 30; head 64.4, 64.7, 64.8, 64.8). 160 mm rear from a 230x60 FOX Float X2 Factory (air); fork FOX 38 Float 170 mm, offset 44. Drivetrain Shimano XTR 12-speed, 32t ring, 10-51 cassette. Tyres Maxxis Minion DHF 29x2.5 front, Minion DHR II 29x2.4 rear (media kit, page 13). Suspension: Smoothlink, a Horst-link four-bar. The chainstay runs from the main pivot to a pivot just ahead of the rear axle, the seatstay carries the axle and drives a rocker on the seat tube, and the shock runs from the rocker up to a tab under the top tube. RIDE-9 is two interlocking chips around the shock's rocker eye; together they give nine positions, numbered 1 (Slack) to 9 (Steep) with 5 Neutral. It is modelled as one nine-position chip that moves the rocker eye. Points were traced from Rocky Mountain's product photo, which calibrates as an L at Neutral (head tube, BB and both axles; RMS 4.0 mm). See tracing/rocky-mountain/altitude-2021/L.trace.json. ASSUMPTIONS AND ESTIMATES (verify): (1) Rocky Mountain publishes no pivot positions or leverage figures. The media kit's suspension-rate chart (page 5) shows a falling leverage ratio, about 3.0 to 2.5. This file gives 161.5 mm of travel at Neutral, with leverage falling from 2.92 to 2.48 (15% progression). (2) The main pivot is hidden behind the chainring and chainguide and is estimated (+/-10 mm): on the line of the chainstay, about 50 mm above the BB. (3) The photo puts the shock eyes about 222 mm apart against the published 230; the eye-to-eye constraint holds them at 230, mostly by moving the top-tube eye. The rocker's shock eye and seatstay bolt were nudged 4 to 7 mm (within tracing error, and the chips' own offset) for 160 mm of travel. Photo points are +/-4 to 8 mm. (4) RIDE-9 offsets are estimated. Rocky publishes geometry only for positions 1, 5 and 9 (and 1 to 4 on the frameset page), and no chip offsets. The nine eye positions are a 3x3 grid: one chip steps the eye 1.71 mm along the shock, the other 0.69 mm along it and 0.8 mm across it. That reproduces Rocky's BB drops (34, 32, 30, 29, 27, 25, 24, 22, 20 from position 1 to 9; Rocky gives 19 at Steep). The head angle moves 0.65 deg from Slack to Steep, against Rocky's 1.1. The across-shock step is a guess: it gives travel from about 156 mm (position 1) to 167 mm (position 9). (5) The 10 mm chainstay adjustment (two-position axle, 437 or 448) is not modelled; this file is the short setting. (6) Fork axle-to-crown 583 mm is the FOX 38 170 mm 29in figure, not taken from Rocky's documents. With it the solved wheelbase is 1249. Rocky publishes no BB height; this file gives about 347. (7) Springs: the Float X2 and 38 are air; the chambers are the app's approximate defaults (FOX publishes no volumes). (8) Silhouettes: the frame outline is segmented from the photo; the BB area hidden by the chainring and crank is drawn as a rounded shell, and the seat tube behind the rocker is filled in. The chainstay, seatstay and rocker are traced by hand."
+    "notes": "Rocky Mountain Altitude (2021, the previous generation with the shock's body eye on a tab under the top tube; the Carbon 90 Rally Edition build pictured), size L, 29 front and rear. Geometry from Rocky Mountain's 2021 Altitude media kit (https://cdn.zeroridge.co.uk/assets/Document%20Library/bikes/rocky-mountain/2021/Altitude_Presskit_EN.pdf, page 6, \"Geometry shown for Slack, Neutral, and Steep RIDE-9 positions\"), size LG 29, quoted here at RIDE-9 Neutral (position 5), the chip default: reach 480, stack 634, head angle 65, seat angle 76, head tube 110, seat tube 445, top tube 638, rear centre 437 (short axle; 448 long), BB drop 27, wheelbase 1249, standover 816. Slack (position 1): reach 474, stack 638, head 64.4, seat 75.4, BB drop 34, wheelbase 1249. Steep (position 9): reach 486, stack 629, head 65.5, seat 76.5, BB drop 19, wheelbase 1248. Rocky's frameset page (https://bikes.com/products/altitude-c-frame-22) gives the same L 29 table for positions 1 to 4 (BB drop 34, 32, 30, 30; head 64.4, 64.7, 64.8, 64.8). 160 mm rear from a 230x60 FOX Float X2 Factory (air); fork FOX 38 Float 170 mm, offset 44. Drivetrain Shimano XTR 12-speed, 32t ring, 10-51 cassette. Tyres Maxxis Minion DHF 29x2.5 front, Minion DHR II 29x2.4 rear (media kit, page 13). Suspension: Smoothlink, a Horst-link four-bar. The chainstay runs from the main pivot to a pivot just ahead of the rear axle, the seatstay carries the axle and drives a rocker on the seat tube, and the shock runs from the rocker up to a tab under the top tube. RIDE-9 is two interlocking chips around the shock's rocker eye; together they give nine positions, numbered 1 (Slack) to 9 (Steep) with 5 Neutral. It is modelled as one nine-position chip that moves the rocker eye. Points were traced from Rocky Mountain's product photo, which calibrates as an L at Neutral (head tube, BB and both axles; RMS 4.0 mm). See tracing/rocky-mountain/altitude-2021/L.trace.json. ASSUMPTIONS AND ESTIMATES (verify): (1) Rocky Mountain publishes no pivot positions or leverage figures. The media kit's suspension-rate chart (page 5) shows a falling leverage ratio, about 3.0 to 2.5. This file gives 161.5 mm of travel at Neutral, with leverage falling from 2.92 to 2.48 (15% progression). (2) The main pivot is hidden behind the chainring and chainguide and is estimated (+/-10 mm): on the line of the chainstay, about 50 mm above the BB. (3) The photo puts the shock eyes about 222 mm apart against the published 230; the eye-to-eye constraint holds them at 230, mostly by moving the top-tube eye. The rocker's shock eye and seatstay bolt were nudged 4 to 7 mm (within tracing error, and the chips' own offset) for 160 mm of travel. Photo points are +/-4 to 8 mm. (4) RIDE-9 offsets are estimated. Rocky publishes geometry only for positions 1, 5 and 9 (and 1 to 4 on the frameset page), and no chip offsets. The nine eye positions are a 3x3 grid: one chip steps the eye 2.93 mm along the shock, the other 1.18 mm along it and 1.37 mm across it, sized so the head angle moves Rocky's 1.1 deg from Slack (64.2) to Steep (65.3). In this model the head angle and BB drop move together, so the BB drops spread wider than Rocky's: 39, 36, 32, 30, 27, 24, 22, 18, 15 from position 1 to 9, against Rocky's 34 at Slack and 19 at Steep. The across-shock step is a guess: it gives travel from about 152 mm (position 1) to 171 mm (position 9). (5) The 10 mm chainstay adjustment (two-position axle, 437 or 448) is not modelled; this file is the short setting. (6) Fork axle-to-crown 583 mm is the FOX 38 170 mm 29in figure, not taken from Rocky's documents. With it the solved wheelbase is 1249. Rocky publishes no BB height; this file gives about 347. (7) Springs: the Float X2 and 38 are air; the chambers are the app's approximate defaults (FOX publishes no volumes). (8) Silhouettes: the frame outline is segmented from the photo; the BB area hidden by the chainring and crank is drawn as a rounded shell, and the seat tube behind the rocker is filled in. The chainstay, seatstay and rocker are traced by hand."
   },
   "defaultConfiguration": "standard",
   "configurations": [
@@ -135,8 +135,8 @@
                 "label": "1 (Slack)",
                 "points": {
                   "shockRockerEye": {
-                    "x": 55.165,
-                    "y": 261.764
+                    "x": 54.192,
+                    "y": 260.237
                   }
                 }
               },
@@ -145,8 +145,8 @@
                 "label": "2",
                 "points": {
                   "shockRockerEye": {
-                    "x": 55.193,
-                    "y": 262.817
+                    "x": 54.24,
+                    "y": 262.044
                   }
                 }
               },
@@ -155,8 +155,8 @@
                 "label": "3",
                 "points": {
                   "shockRockerEye": {
-                    "x": 55.222,
-                    "y": 263.87
+                    "x": 54.29,
+                    "y": 263.851
                   }
                 }
               },
@@ -165,8 +165,8 @@
                 "label": "4",
                 "points": {
                   "shockRockerEye": {
-                    "x": 56.496,
-                    "y": 262.844
+                    "x": 56.476,
+                    "y": 262.09
                   }
                 }
               },
@@ -180,8 +180,8 @@
                 "label": "6",
                 "points": {
                   "shockRockerEye": {
-                    "x": 56.552,
-                    "y": 264.95
+                    "x": 56.572,
+                    "y": 265.704
                   }
                 }
               },
@@ -190,8 +190,8 @@
                 "label": "7",
                 "points": {
                   "shockRockerEye": {
-                    "x": 57.826,
-                    "y": 263.924
+                    "x": 58.758,
+                    "y": 263.943
                   }
                 }
               },
@@ -200,8 +200,8 @@
                 "label": "8",
                 "points": {
                   "shockRockerEye": {
-                    "x": 57.855,
-                    "y": 264.977
+                    "x": 58.808,
+                    "y": 265.75
                   }
                 }
               },
@@ -210,8 +210,8 @@
                 "label": "9 (Steep)",
                 "points": {
                   "shockRockerEye": {
-                    "x": 57.883,
-                    "y": 266.03
+                    "x": 58.856,
+                    "y": 267.557
                   }
                 }
               }
