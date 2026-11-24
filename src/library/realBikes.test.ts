@@ -3,11 +3,14 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { solve } from '../geometry/solve'
+import { COM_STACK_FACTOR } from '../app/appState'
 import {
+  antiSquat,
   chainGrowth,
   chainRuns,
   checkSuspension,
   chipCombinations,
+  poseAtStroke,
   sweepSuspension,
   withChips,
 } from '../suspension/kinematics'
@@ -830,6 +833,37 @@ describe('Generic Trail M, a Horst 4-bar', () => {
     expect(progression).toBeLessThanOrEqual(22)
     // Never far off the 2.3-2.9 band that most modern trail bikes sit in.
     expect(Math.min(...ratios)).toBeGreaterThan(2.25)
+  })
+
+  it('keeps moderate anti-squat: about 105-155% across the cassette at a third of travel', () => {
+    const result = sweepSuspension(suspension)
+    if (!result.ok) throw new Error(result.error.message)
+    const { sweep } = result
+    // As the app charts it: fork at 20% sag, CoM from the stance at 30% rear sag.
+    const stanceAt = (rearAxle: { x: number; y: number }) => {
+      const solved = solve(config, { rearAxle, forkCompression: 0.2 * config.fork.travel! })
+      if (!solved.ok) throw new Error(solved.error.message)
+      return solved
+    }
+    const sag = poseAtStroke(suspension, sweep, 0.3 * suspension.shock.stroke)
+    if (!sag.ok) throw new Error(sag.error.message)
+    const atSag = stanceAt(sag.pose.rearAxle).derived
+    const com = atSag.bbHeight + COM_STACK_FACTOR * atSag.stack
+    const third = sweep.samples.at(-1)!.wheelTravel / 3
+    const sample = sweep.samples.reduce((best, s) =>
+      Math.abs(s.wheelTravel - third) < Math.abs(best.wheelTravel - third) ? s : best,
+    )
+    const solved = stanceAt(sample.rearAxle)
+    const stance = {
+      toStance: solved.toStance,
+      rearContact: solved.points.rearContact,
+      frontContact: solved.points.frontContact,
+    }
+    const values = suspension.drivetrain!.cogs.map((cog) =>
+      antiSquat(suspension, sample, cog, stance, com)!,
+    )
+    expect(Math.min(...values)).toBeGreaterThan(100)
+    expect(Math.max(...values)).toBeLessThan(160)
   })
 
   it('passes the library rules for every chip combination', () => {

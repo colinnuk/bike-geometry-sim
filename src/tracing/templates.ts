@@ -60,12 +60,12 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
     description: 'Chainstay pivot ahead of the axle; a rocker drives the shock. The generic Trail.',
     points: {
       mainPivot: { x: -55, y: 65 },
-      horstPivot: { x: -400, y: 5.7 },
+      horstPivot: { x: -392, y: 12 },
       rearAxle: { x: -433.964, y: 30 },
-      seatstayPivot: { x: -168.2, y: 314.4 },
-      rockerPivot: { x: -49.5, y: 321 },
-      shockFrameEye: { x: 50, y: 178.9 },
-      shockRockerEye: { x: -20.2, y: 376.8 },
+      seatstayPivot: { x: -148.9, y: 344.8 },
+      rockerPivot: { x: -40, y: 318.5 },
+      shockFrameEye: { x: 131.3, y: 243.9 },
+      shockRockerEye: { x: -29.6, y: 378.9 },
     },
     topology: {
       bodies: [

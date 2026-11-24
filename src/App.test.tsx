@@ -2162,7 +2162,7 @@ describe('Seed library', () => {
 
   it.each([
     { model: 'XC', reach: 450, travel: 109, stroke: 50, fork: 120 },
-    { model: 'Trail', reach: 470, travel: 140, stroke: 55, fork: 150 },
+    { model: 'Trail', reach: 470, travel: 139, stroke: 55, fork: 150 },
   ])(
     'the $model seed loads with both sliders, air springs and charts',
     async ({ model, reach, travel, stroke, fork }) => {
