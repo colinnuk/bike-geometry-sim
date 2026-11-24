@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyTemplate } from './convert'
 import {
+  hasWork,
   mobility,
   outlinesOnPhoto,
   pendingOutlines,
@@ -272,5 +273,35 @@ describe('editing a traced project stays valid', () => {
     })
     const [x, y] = [project.outlines[0]!.path[2]!.x, project.outlines[0]!.path[2]!.y]
     expect([x + 0, y + 0]).toEqual([100, 0])
+  })
+})
+
+describe('whether a trace has work to lose', () => {
+  const photo = { filename: 'a.png', width: 10, height: 10, sha256: 'ab', url: null }
+  const p = { x: 1, y: 2 }
+
+  it('has none when fresh, even with its geometry or calibration dimensions edited', () => {
+    const fresh = blankProject()
+    expect(hasWork(fresh)).toBe(false)
+    const edited = traceReducer(fresh, {
+      type: 'setDimension',
+      dimension: 'chainstay',
+      length: 440,
+    })
+    expect(
+      hasWork(traceReducer(edited, { type: 'setBike', bike: { ...fresh.bike, size: 'XL' } })),
+    ).toBe(false)
+  })
+
+  it.each<[string, (project: TraceProject) => TraceProject]>([
+    ['a photo', (t) => traceReducer(t, { type: 'setPhoto', photo })],
+    ['a landmark', (t) => traceReducer(t, { type: 'placeLandmark', landmark: 'bb', at: p })],
+    ['a clicked point', (t) => traceReducer(t, { type: 'placePoint', point: 'a', at: p })],
+    ['a typed point', (t) => ({ ...t, typed: { a: p } })],
+    ['a constraint', (t) => ({ ...t, constraints: [{ a: 'a', b: 'b', length: 1, tolerance: 1 }] })],
+    ['an outline', (t) => traceReducer(t, { type: 'addOutline', body: 'frame', path: [p, p, p] })],
+    ['a topology', (t) => traceReducer(t, { type: 'setTopology', topology: sixBar.topology })],
+  ])('has work with %s', (_, change) => {
+    expect(hasWork(change(blankProject()))).toBe(true)
   })
 })

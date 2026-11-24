@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { smoothMidpoint } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
+import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
+  hasWork,
   MIN_RING,
   outlinesOnPhoto,
   pendingOutlines,
   pointNames,
   type MmOutline,
+  type TraceAction,
   traceLinkage,
   traceReducer,
   traceResults,
@@ -19,11 +22,12 @@ import { TEMPLATES } from '../../tracing/templates'
 import type { CalibrationLandmark, TraceProject } from '../../tracing/traceSchema'
 import Chart from '../Chart'
 import CalibrationPanel from './CalibrationPanel'
+import ConfirmDialog from './ConfirmDialog'
 import FilePanel from './FilePanel'
 import GeometryPanel from './GeometryPanel'
 import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
-import { FIELD } from './format'
+import { BUTTON, FIELD } from './format'
 import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
@@ -45,15 +49,33 @@ interface Props {
   initial: TraceProject
   /** The bike the main view has selected, which the trace can start from. */
   library: { bike: BikeFile; configurationId: string } | null
+  /** Whether the mode is on screen; its keyboard shortcuts only work while it is. */
+  active?: boolean
   onExit: () => void
 }
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
 
+const traceHistory = withHistory(traceReducer)
+
+/** Focus where the browser's own undo should win: a field being typed in. */
+function isTyping(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
+      null
+  )
+}
+
 /** "Trace a bike": a photo, its calibration, and the points traced on it. */
-export default function TraceMode({ initial, library, onExit }: Props) {
-  const [project, dispatch] = useReducer(traceReducer, initial)
-  const [image, setImage] = useState<ImageBitmap | null>(null)
+export default function TraceMode({ initial, library, active = true, onExit }: Props) {
+  const [history, step] = useReducer(traceHistory, initial, startHistory)
+  const project = history.present
+  const dispatch = useCallback((action: TraceAction) => step({ type: 'do', action }), [])
+  /** The last photo decoded, kept through undo so redoing its load shows it again. */
+  const [decoded, setDecoded] = useState<{ bitmap: ImageBitmap; sha256: string } | null>(null)
+  /** A replace waiting on the user to agree to lose the current trace. */
+  const [pendingReplace, setPendingReplace] = useState<(() => void) | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
   const [templateError, setTemplateError] = useState<string | null>(null)
@@ -62,7 +84,27 @@ export default function TraceMode({ initial, library, onExit }: Props) {
   const [heldOutlines, setHeldOutlines] = useState<MmOutline[]>([])
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
-  useEffect(() => () => image?.close(), [image])
+  useEffect(() => () => decoded?.bitmap.close(), [decoded])
+
+  useEffect(() => {
+    if (!active || pendingReplace) return
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return
+      const key = event.key.toLowerCase()
+      const redo = key === 'y' || (key === 'z' && event.shiftKey)
+      if (key !== 'z' && key !== 'y') return
+      event.preventDefault()
+      step({ type: redo ? 'redo' : 'undo' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, pendingReplace])
+
+  /** Runs `replace` now on a trace with nothing to lose, otherwise once the user agrees. */
+  const confirmReplace = (replace: () => void) => {
+    if (hasWork(project)) setPendingReplace(() => replace)
+    else replace()
+  }
 
   const results = useMemo(() => traceResults(project), [project])
   const targets = useMemo(() => landmarkTargets(project.geometry) ?? {}, [project.geometry])
@@ -88,6 +130,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
   )
 
   const { photo } = project
+  const image = decoded && decoded.sha256 === photo?.sha256 ? decoded.bitmap : null
   const width = photo?.width
   const height = photo?.height
   const sha = photo?.sha256
@@ -210,9 +253,8 @@ export default function TraceMode({ initial, library, onExit }: Props) {
     }
   }
 
-  /** Replaces the trace; the decoded photo goes unless the new trace is of the same one. */
+  /** Replaces the trace; the decoded photo shows only if the new trace is of the same one. */
   const replace = (next: TraceProject) => {
-    if (next.photo?.sha256 !== project.photo?.sha256) setImage(null)
     setArmed(null)
     setEditing(null)
     setTemplateError(null)
@@ -231,8 +273,8 @@ export default function TraceMode({ initial, library, onExit }: Props) {
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
-    if (applied.ok) dispatch({ type: 'replace', project: applied.project })
     setTemplateError(applied.ok ? null : applied.error)
+    if (applied.ok) confirmReplace(() => dispatch({ type: 'replace', project: applied.project }))
   }
 
   const { brand, model, size } = project.bike
@@ -245,6 +287,26 @@ export default function TraceMode({ initial, library, onExit }: Props) {
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Trace a bike</h2>
+          <div className="flex gap-1">
+            <button
+              type="button"
+              disabled={!canUndo(history)}
+              onClick={() => step({ type: 'undo' })}
+              title="Undo (Ctrl+Z)"
+              className={BUTTON}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              disabled={!canRedo(history)}
+              onClick={() => step({ type: 'redo' })}
+              title="Redo (Ctrl+Shift+Z)"
+              className={BUTTON}
+            >
+              Redo
+            </button>
+          </div>
           <button
             type="button"
             onClick={onExit}
@@ -271,7 +333,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
               if (!file) return
               try {
                 const loaded = await readPhoto(file)
-                setImage(loaded.image)
+                setDecoded({ bitmap: loaded.image, sha256: loaded.meta.sha256 })
                 setPhotoError(null)
                 const held = pendingOutlines(project)
                 if (held.length > 0) setHeldOutlines(held)
@@ -316,7 +378,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
               </dd>
             </dl>
           )}
-          {heldOutlines.length > 0 && (
+          {heldOutlines.length > 0 && photo && (
             <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
               <p>
                 {heldOutlines.length} outline{heldOutlines.length === 1 ? '' : 's'} from the opened
@@ -456,6 +518,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
               : null
           }
           onImport={replace}
+          confirmReplace={confirmReplace}
         />
       </aside>
       <main className="flex min-h-[60vh] flex-1 flex-col gap-4 p-4 md:min-h-0">
@@ -476,6 +539,8 @@ export default function TraceMode({ initial, library, onExit }: Props) {
             onPlace={place}
             onGrab={grab}
             onDrag={drag}
+            onDragStart={() => step({ type: 'beginGroup' })}
+            onDragEnd={() => step({ type: 'endGroup' })}
           />
         </div>
         {leverage && (
@@ -489,6 +554,18 @@ export default function TraceMode({ initial, library, onExit }: Props) {
           </section>
         )}
       </main>
+      {pendingReplace && (
+        <ConfirmDialog
+          title="Replace the trace?"
+          message="This replaces your current trace with the one you're opening. Undo brings it back."
+          confirmLabel="Replace"
+          onCancel={() => setPendingReplace(null)}
+          onConfirm={() => {
+            setPendingReplace(null)
+            pendingReplace()
+          }}
+        />
+      )}
     </div>
   )
 }

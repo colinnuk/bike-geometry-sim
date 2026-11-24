@@ -9,6 +9,8 @@ interface Props {
   /** The bike the main view has selected, offered as a starting point. */
   library: { label: string; open: () => string[] | null } | null
   onImport: (project: TraceProject) => void
+  /** Runs `replace` once the user agrees to lose the current trace (at once if there's nothing to lose). */
+  confirmReplace: (replace: () => void) => void
 }
 
 type Status =
@@ -17,7 +19,7 @@ type Status =
   | { kind: 'opened'; message: string }
 
 /** Saving the trace as a bike file or a tracing project, and opening either to resume. */
-export default function FilePanel({ project, library, onImport }: Props) {
+export default function FilePanel({ project, library, onImport, confirmReplace }: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const { size } = project.bike
 
@@ -55,13 +57,15 @@ export default function FilePanel({ project, library, onImport }: Props) {
       setStatus({ kind: 'failed', errors: opened.errors, warnings: [] })
       return
     }
-    onImport(opened.project)
-    setStatus({
-      kind: 'opened',
-      message:
-        opened.kind === 'trace'
-          ? `Opened the tracing project ${file.name}.`
-          : `Opened the bike file ${file.name}: every point typed, no photo.`,
+    confirmReplace(() => {
+      onImport(opened.project)
+      setStatus({
+        kind: 'opened',
+        message:
+          opened.kind === 'trace'
+            ? `Opened the tracing project ${file.name}.`
+            : `Opened the bike file ${file.name}: every point typed, no photo.`,
+      })
     })
   }
 
@@ -98,21 +102,24 @@ export default function FilePanel({ project, library, onImport }: Props) {
       {library && (
         <button
           type="button"
-          onClick={() => {
-            const errors = library.open()
-            setStatus(
-              errors
-                ? { kind: 'failed', errors, warnings: [] }
-                : { kind: 'opened', message: `Opened ${library.label}: every point typed.` },
-            )
-          }}
+          onClick={() =>
+            confirmReplace(() => {
+              const errors = library.open()
+              setStatus(
+                errors
+                  ? { kind: 'failed', errors, warnings: [] }
+                  : { kind: 'opened', message: `Opened ${library.label}: every point typed.` },
+              )
+            })
+          }
           className={`${BUTTON} text-left`}
         >
           Open {library.label} from the library
         </button>
       )}
       <p className="text-xs text-slate-500">
-        Opening replaces the trace. A bike file opens with every point typed and no photo.
+        Opening replaces the trace (Undo brings it back). A bike file opens with every point typed
+        and no photo.
       </p>
 
       {status?.kind === 'exported' && <p className="text-sm text-green-700">Bike file exported.</p>}

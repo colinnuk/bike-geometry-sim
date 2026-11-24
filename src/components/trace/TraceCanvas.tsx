@@ -52,6 +52,9 @@ interface Props {
   /** A marker is grabbed; returns the id to drag from here on (by default the one grabbed). */
   onGrab?: (id: string) => string
   onDrag: (id: string, at: Point) => void
+  /** A drag begins (before `onGrab`) and ends, so its edits can be grouped. */
+  onDragStart?: () => void
+  onDragEnd?: () => void
 }
 
 const HIT_RADIUS = 8
@@ -88,6 +91,8 @@ export default function TraceCanvas({
   onPlace,
   onGrab = (id) => id,
   onDrag,
+  onDragStart,
+  onDragEnd,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -249,6 +254,10 @@ export default function TraceCanvas({
     }
     return best?.marker ?? null
   }
+  const endGesture = () => {
+    if (gesture?.kind === 'drag') onDragEnd?.()
+    setGesture(null)
+  }
   const centre = size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 }
 
   return (
@@ -268,6 +277,7 @@ export default function TraceCanvas({
           if (event.button === 0) {
             const marker = markerAt(at)
             if (marker) {
+              onDragStart?.()
               const p = toScreen(view, marker.at)
               setGesture({
                 kind: 'drag',
@@ -296,8 +306,8 @@ export default function TraceCanvas({
             setGesture({ kind: 'pan', last: at })
           }
         }}
-        onPointerUp={() => setGesture(null)}
-        onPointerCancel={() => setGesture(null)}
+        onPointerUp={endGesture}
+        onPointerCancel={endGesture}
       />
       <div className="absolute top-2 right-2 flex gap-1">
         <button

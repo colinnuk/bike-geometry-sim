@@ -76,6 +76,22 @@ export function newProject(
   }
 }
 
+/**
+ * Whether replacing the trace would lose work: anything placed, typed, drawn or
+ * picked beyond what `newProject` starts with. Edited geometry or dimensions alone aren't.
+ */
+export function hasWork(project: TraceProject): boolean {
+  return (
+    project.photo !== null ||
+    project.topology !== undefined ||
+    Object.keys(project.calibration.landmarks).length > 0 ||
+    Object.keys(project.points).length > 0 ||
+    Object.keys(project.typed).length > 0 ||
+    project.constraints.length > 0 ||
+    project.outlines.length > 0
+  )
+}
+
 export type TraceAction =
   /**
    * The first photo on a trace turns its clicks into typed mm points and drops its

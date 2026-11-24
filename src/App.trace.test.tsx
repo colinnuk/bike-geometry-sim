@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { parseBikeFile } from './library/bikeSchema'
-import { stubLibrary } from './test/library'
+import { LIBRARY, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
 
 const PHOTO_BYTES = 'not really a png'
@@ -86,10 +86,17 @@ function pointField(name: string) {
   return within(panel(/^points$/i)).getByRole('spinbutton', { name })
 }
 
+/** Agrees to replace the trace, if asked because it has work in it. */
+async function replaceIfAsked(user: User) {
+  const dialog = screen.queryByRole('dialog', { name: 'Replace the trace?' })
+  if (dialog) await user.click(within(dialog).getByRole('button', { name: 'Replace' }))
+}
+
 async function pickTemplate(user: User, id: string) {
   const topology = panel(/^topology$/i)
   await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [id])
   await user.click(within(topology).getByRole('button', { name: 'Use template' }))
+  await replaceIfAsked(user)
 }
 
 /** Every file the page saves, in order: the object URL's blob and the link's filename. */
@@ -487,6 +494,7 @@ describe('Trace mode', () => {
       within(file).getByLabelText('Import file'),
       new File([saved], 'M.trace.json', { type: 'application/json' }),
     )
+    await replaceIfAsked(user)
     expect(await within(file).findByText(/Opened the tracing project/)).toBeInTheDocument()
     expect(pointField('mainPivot X')).toHaveValue(-45)
     expect(pointField('mainPivot Y')).toHaveValue(82.1)
@@ -500,6 +508,7 @@ describe('Trace mode', () => {
       within(file).getByLabelText('Import file'),
       new File([await downloads[1]!.blob.text()], 'M.json', { type: 'application/json' }),
     )
+    await replaceIfAsked(user)
     expect(await within(file).findByText(/Opened the bike file/)).toBeInTheDocument()
     expect(pointField('mainPivot X')).toHaveValue(-45)
     expect(
@@ -654,10 +663,169 @@ describe('Trace mode', () => {
         within(file).getByLabelText('Import file'),
         new File([await downloads[0]!.blob.text()], 'M.json', { type: 'application/json' }),
       )
+      await replaceIfAsked(user)
       expect(await within(file).findByText(/Opened the bike file/)).toBeInTheDocument()
       expect(within(outlines).getByRole('listitem', { name: 'Outline 1' })).toHaveTextContent(
         'swingarm: 4 vertices, 1 hole',
       )
+    })
+  })
+
+  describe('undo and redo', () => {
+    const undo = () => screen.getByRole('button', { name: 'Undo' })
+    const redo = () => screen.getByRole('button', { name: 'Redo' })
+    const hasPoint = (name: string) =>
+      within(panel(/^points$/i)).queryByRole('spinbutton', { name: `${name} X` }) !== null
+
+    it('undoes and redoes with the buttons, disabled when there is nothing to do', async () => {
+      const user = await enterTraceMode()
+      expect(undo()).toBeDisabled()
+      expect(redo()).toBeDisabled()
+
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await addPoint(user, 'mainPivot', 1025, 450)
+      expect(undo()).toBeEnabled()
+
+      await user.click(undo())
+      expect(hasPoint('mainPivot')).toBe(false)
+      expect(redo()).toBeEnabled()
+      await user.click(redo())
+      expect(pointField('mainPivot X')).toHaveValue(50)
+      expect(redo()).toBeDisabled()
+    })
+
+    it('takes Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, except while typing in a field', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await addPoint(user, 'mainPivot', 1025, 450)
+
+      const newPoint = within(panel(/^points$/i)).getByRole('textbox', { name: 'New point' })
+      await user.click(newPoint)
+      await user.keyboard('{Control>}z{/Control}')
+      expect(hasPoint('mainPivot')).toBe(true)
+      newPoint.blur()
+
+      await user.keyboard('{Control>}z{/Control}')
+      expect(hasPoint('mainPivot')).toBe(false)
+      await user.keyboard('{Control>}{Shift>}Z{/Shift}{/Control}')
+      expect(hasPoint('mainPivot')).toBe(true)
+      await user.keyboard('{Control>}z{/Control}')
+      expect(hasPoint('mainPivot')).toBe(false)
+      await user.keyboard('{Control>}y{/Control}')
+      expect(hasPoint('mainPivot')).toBe(true)
+    })
+
+    it('leaves the trace alone on Ctrl+Z in the bike view', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await user.click(screen.getByRole('button', { name: 'Back to bike' }))
+      await user.keyboard('{Control>}z{/Control}')
+      await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+      expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
+    })
+
+    it('undoes a whole drag as one step', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await addPoint(user, 'mainPivot', 1025, 450)
+
+      const canvas = photoCanvas()
+      fireEvent.pointerDown(canvas, { button: 0, clientX: 1026, clientY: 451, pointerId: 1 })
+      for (const x of [1031, 1041, 1051]) {
+        fireEvent.pointerMove(canvas, { clientX: x, clientY: 451, pointerId: 1 })
+      }
+      fireEvent.pointerUp(canvas, { clientX: 1051, clientY: 451, pointerId: 1 })
+      expect(pointField('mainPivot X')).toHaveValue(100)
+
+      await user.click(undo())
+      expect(pointField('mainPivot X')).toHaveValue(50)
+      expect(pointField('mainPivot Y')).toHaveValue(300)
+    })
+
+    it('undoes a template pick, restoring the topology and points before it', async () => {
+      const user = await enterTraceMode()
+      await addPoint(user, 'mainPivot', 10, 20)
+      await pickTemplate(user, 'single-pivot')
+      expect(within(panel(/^topology$/i)).getByText(/^Mobility/)).toBeInTheDocument()
+      expect(hasPoint('rearAxle')).toBe(true)
+
+      await user.click(undo())
+      expect(within(panel(/^topology$/i)).queryByText(/^Mobility/)).not.toBeInTheDocument()
+      expect(hasPoint('rearAxle')).toBe(false)
+      expect(hasPoint('mainPivot')).toBe(true)
+    })
+
+    it('restores the photo on redo after undoing past its load', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await user.click(undo())
+      expect(screen.queryByText('2000 × 1200 px')).not.toBeInTheDocument()
+      await user.click(redo())
+      expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
+      expect(screen.queryByText(/Load v10.png again/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('replacing a trace with work', () => {
+    const dialog = () => screen.queryByRole('dialog', { name: 'Replace the trace?' })
+    const openLibrary = (user: User) =>
+      user.click(
+        within(panel(/^export and import$/i)).getByRole('button', {
+          name: /^Open Generic Trail M/,
+        }),
+      )
+    const importBikeFile = async (user: User) => {
+      const bike = JSON.stringify(LIBRARY['generic/trail/M.json'])
+      await user.upload(
+        within(panel(/^export and import$/i)).getByLabelText('Import file'),
+        new File([bike], 'M.json', { type: 'application/json' }),
+      )
+    }
+    const clickTemplate = async (user: User) => {
+      const topology = panel(/^topology$/i)
+      await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [
+        'single-pivot',
+      ])
+      await user.click(within(topology).getByRole('button', { name: 'Use template' }))
+    }
+
+    it.each<[string, (user: User) => Promise<void>]>([
+      ['opening a library bike', openLibrary],
+      ['importing a file', importBikeFile],
+      ['picking a template', clickTemplate],
+    ])('asks before %s, keeping the trace on Cancel', async (_, replace) => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await replace(user)
+
+      const asked = await screen.findByRole('dialog', { name: 'Replace the trace?' })
+      expect(asked).toHaveTextContent(/This replaces your current trace/)
+      await user.click(within(asked).getByRole('button', { name: 'Cancel' }))
+      expect(dialog()).not.toBeInTheDocument()
+      expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
+      expect(within(panel(/^topology$/i)).queryByText(/^Mobility/)).not.toBeInTheDocument()
+
+      await replace(user)
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replace' }),
+      )
+      expect(dialog()).not.toBeInTheDocument()
+      expect(within(panel(/^topology$/i)).getByText(/^Mobility/)).toBeInTheDocument()
+    })
+
+    it.each<[string, (user: User) => Promise<void>]>([
+      ['opening a library bike', openLibrary],
+      ['importing a file', importBikeFile],
+      ['picking a template', clickTemplate],
+    ])('replaces a fresh trace without asking when %s', async (_, replace) => {
+      const user = await enterTraceMode()
+      await replace(user)
+      expect(await within(panel(/^topology$/i)).findByText(/^Mobility/)).toBeInTheDocument()
+      expect(dialog()).not.toBeInTheDocument()
     })
   })
 
