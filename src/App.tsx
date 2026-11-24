@@ -28,16 +28,25 @@ import SagPanel from './components/SagPanel'
 import ShockPanel from './components/ShockPanel'
 import SpringsPanel from './components/SpringsPanel'
 import TravelControls from './components/TravelControls'
-import TraceMode from './components/trace/TraceMode'
+import DraftedTrace from './components/trace/DraftedTrace'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
+import type { DraftStore } from './tracing/drafts'
+import { browserDraftStore } from './tracing/indexedDbDrafts'
 import { newProject } from './tracing/session'
-import type { TraceProject } from './tracing/traceSchema'
 
 const NO_COGS: readonly number[] = []
 
-export default function App() {
+/** Opened on first use, so a page that never traces never touches storage. */
+const BROWSER_DRAFTS = browserDraftStore()
+
+interface Props {
+  /** Where traces are saved as drafts; the browser's IndexedDB by default. */
+  drafts?: DraftStore
+}
+
+export default function App({ drafts = BROWSER_DRAFTS }: Props) {
   const { state, dispatch, select } = useAppState()
   const {
     index,
@@ -54,8 +63,8 @@ export default function App() {
   } = state
   const modified = isModified(state)
   const [tracing, setTracing] = useState(false)
-  /** Started on first entry and kept, so leaving Trace mode doesn't lose the trace. */
-  const [traceStart, setTraceStart] = useState<TraceProject | null>(null)
+  /** Mounted on first entry and kept, so leaving Trace mode keeps its undo history. */
+  const [traced, setTraced] = useState(false)
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
@@ -139,20 +148,19 @@ export default function App() {
   const enterTrace = () => {
     if (!bike || !configurationId || !workingCopy) return
     setPlaying(false)
-    if (!traceStart) {
-      setTraceStart(
-        newProject(bike, configurationId, workingCopy.geometry, workingCopy.suspension?.drivetrain),
-      )
-    }
+    setTraced(true)
     setTracing(true)
   }
+  const newTrace = () =>
+    newProject(bike!, configurationId!, workingCopy!.geometry, workingCopy!.suspension?.drivetrain)
 
   return (
     <>
-      {traceStart && (
+      {traced && (
         <div hidden={!tracing}>
-          <TraceMode
-            initial={traceStart}
+          <DraftedTrace
+            store={drafts}
+            newTrace={newTrace}
             library={bike && configurationId ? { bike, configurationId } : null}
             active={tracing}
             onExit={() => setTracing(false)}

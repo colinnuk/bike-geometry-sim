@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createHash } from 'node:crypto'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { parseBikeFile } from './library/bikeSchema'
 import { LIBRARY, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
+import { memoryDraftStore, type DraftStore } from './tracing/drafts'
+import { indexedDbDraftStore } from './tracing/indexedDbDrafts'
 
 const PHOTO_BYTES = 'not really a png'
 /** The trail bike's rear axle from the BB, mm: (−√(435² − 30²), 30). */
@@ -29,16 +31,22 @@ afterEach(() => {
 
 type User = ReturnType<typeof userEvent.setup>
 
-async function renderApp() {
+async function renderApp(drafts: DraftStore = memoryDraftStore()) {
   const user = userEvent.setup()
-  render(<App />)
+  render(<App drafts={drafts} />)
   await screen.findByRole('slider', { name: 'Stack' })
   return user
 }
 
-async function enterTraceMode() {
-  const user = await renderApp()
+/** Enters Trace mode once it has opened the latest draft or a new trace. */
+async function openTrace(user: User) {
   await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+  await screen.findByRole('region', { name: /^calibration$/i })
+}
+
+async function enterTraceMode(drafts?: DraftStore) {
+  const user = await renderApp(drafts)
+  await openTrace(user)
   return user
 }
 
@@ -149,7 +157,7 @@ describe('Trace mode', () => {
     await user.clear(reach)
     await user.type(reach, '480{Enter}')
 
-    await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+    await openTrace(user)
     expect(screen.getByRole('heading', { name: 'Trace a bike' })).toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: 'Stack' })).not.toBeInTheDocument()
 
@@ -827,6 +835,132 @@ describe('Trace mode', () => {
       expect(await within(panel(/^topology$/i)).findByText(/^Mobility/)).toBeInTheDocument()
       expect(dialog()).not.toBeInTheDocument()
     })
+  })
+
+  describe('drafts', () => {
+    const NAME = 'Generic Trail · M · 29"'
+    const draftsPanel = () => panel(/^drafts$/i)
+    const draft = (name: string) => within(draftsPanel()).getByRole('listitem', { name })
+    /** Waits out the autosave until the store holds `count` drafts. */
+    const saved = (store: DraftStore, count: number) =>
+      waitFor(async () => expect(await store.list()).toHaveLength(count), { timeout: 2000 })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 700))
+
+    it('saves the first change as a draft, and reopens the latest with its photo', async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await settle()
+      expect(await store.list()).toMatchObject([{ name: NAME }])
+      expect(draft(NAME)).toHaveTextContent(/Edited/)
+
+      cleanup()
+      const again = await renderApp(store)
+      await openTrace(again)
+      expect(await screen.findByText('2000 × 1200 px')).toBeInTheDocument()
+      expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText(/Load v10.png again/)).not.toBeInTheDocument())
+      expect(draft(NAME)).toBeInTheDocument()
+    })
+
+    it('creates no draft for a visit that changes nothing', async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await user.click(screen.getByRole('button', { name: 'Back to bike' }))
+      await settle()
+      expect(await store.list()).toEqual([])
+    })
+
+    it('opens, renames and deletes drafts, and starts new traces from the selected bike', async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+      await saved(store, 1)
+
+      await user.click(within(draft(NAME)).getByRole('button', { name: 'Rename' }))
+      const field = within(draftsPanel()).getByRole('textbox', { name: 'Draft name' })
+      await user.clear(field)
+      await user.type(field, 'With photo{Enter}')
+      expect(draft('With photo')).toBeInTheDocument()
+
+      // A new trace of another bike, chosen in the main view.
+      await user.click(screen.getByRole('button', { name: 'Back to bike' }))
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Brand' }), 'Acme')
+      await screen.findByRole('option', { name: 'Ridge 2025', selected: true })
+      await openTrace(user)
+      await user.click(within(draftsPanel()).getByRole('button', { name: 'New trace' }))
+      expect(await screen.findByText(/Calibrating against the Acme Ridge/)).toBeInTheDocument()
+      expect(screen.queryByText('2000 × 1200 px')).not.toBeInTheDocument()
+      await addPoint(user, 'mainPivot', 10, 20)
+      await saved(store, 2)
+      // Further edits keep the user's name for the first draft.
+      expect(draft('With photo')).toBeInTheDocument()
+      const acme = () => within(draftsPanel()).getByRole('listitem', { name: /^Acme Ridge 2025/ })
+      expect(acme()).toHaveTextContent('(open)')
+
+      await user.click(within(draft('With photo')).getByRole('button', { name: 'Open' }))
+      expect(await screen.findByText('2000 × 1200 px')).toBeInTheDocument()
+      expect(screen.getByText(/Calibrating against the Generic Trail/)).toBeInTheDocument()
+
+      expect(acme()).not.toHaveTextContent('(open)')
+      await user.click(within(acme()).getByRole('button', { name: 'Delete' }))
+      const asked = screen.getByRole('dialog', { name: 'Delete the draft?' })
+      await user.click(within(asked).getByRole('button', { name: 'Delete' }))
+      await waitFor(() =>
+        expect(
+          within(draftsPanel())
+            .getAllByRole('listitem')
+            .map((li) => li.getAttribute('aria-label')),
+        ).toEqual(['With photo']),
+      )
+      expect(await store.list()).toMatchObject([{ name: 'With photo' }])
+    })
+
+    it('keeps the trace saved when the photo cannot be stored, and says so', async () => {
+      const store: DraftStore = {
+        ...memoryDraftStore(),
+        putPhoto: () => Promise.reject(new DOMException('Full', 'QuotaExceededError')),
+      }
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+
+      expect(
+        await screen.findByText(/Photo not saved; reload it from file/, {}, { timeout: 2000 }),
+      ).toBeInTheDocument()
+      expect(screen.getByText(/delete old drafts/i)).toBeInTheDocument()
+      expect(await store.list()).toHaveLength(1)
+    })
+
+    it('keeps editing without storage, saying drafts are not being saved', async () => {
+      const user = await enterTraceMode(indexedDbDraftStore(undefined))
+      expect(await screen.findByText(/Drafts aren’t being saved/)).toBeInTheDocument()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
+    })
+  })
+
+  it('exports a tracing project with errors, listing them as warnings', async () => {
+    const downloads = captureDownloads()
+    const user = await enterTraceMode()
+    await loadPhoto(user)
+    const calibration = panel(/^calibration$/i)
+    await user.click(within(calibration).getByRole('button', { name: 'Place bb' }))
+    clickPhoto(1000, 600)
+    await addPoint(user, 'mainPivot', 1025, 450)
+
+    const file = panel(/^export and import$/i)
+    await user.click(within(file).getByRole('button', { name: 'Export tracing project' }))
+    expect(downloads.map((d) => d.filename)).toEqual(['M.trace.json'])
+    expect(JSON.parse(await downloads[0]!.blob.text()).calibration.landmarks).toHaveProperty('bb')
+    expect(within(file).getByRole('list', { name: 'Export warnings' })).toHaveTextContent(
+      /at least 2 landmarks/,
+    )
+
+    await user.click(within(file).getByRole('button', { name: 'Export bike file' }))
+    expect(downloads).toHaveLength(1)
+    expect(within(file).getByRole('alert')).toBeInTheDocument()
   })
 
   it('draws the photo, and each placed point where it was clicked', async () => {

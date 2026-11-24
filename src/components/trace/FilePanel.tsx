@@ -8,6 +8,8 @@ interface Props {
   project: TraceProject
   /** The bike the main view has selected, offered as a starting point. */
   library: { label: string; open: () => string[] | null } | null
+  /** What the solver can't do with the trace yet, warned of on saving it. */
+  problems: readonly string[]
   onImport: (project: TraceProject) => void
   /** Runs `replace` once the user agrees to lose the current trace (at once if there's nothing to lose). */
   confirmReplace: (replace: () => void) => void
@@ -15,11 +17,12 @@ interface Props {
 
 type Status =
   | { kind: 'exported'; warnings: string[] }
+  | { kind: 'savedProject'; warnings: string[] }
   | { kind: 'failed'; errors: string[]; warnings: string[] }
   | { kind: 'opened'; message: string }
 
 /** Saving the trace as a bike file or a tracing project, and opening either to resume. */
-export default function FilePanel({ project, library, onImport, confirmReplace }: Props) {
+export default function FilePanel({ project, library, problems, onImport, confirmReplace }: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const { size } = project.bike
 
@@ -33,15 +36,14 @@ export default function FilePanel({ project, library, onImport, confirmReplace }
     setStatus({ kind: 'exported', warnings: result.warnings })
   }
 
+  // Work in progress is always saved; what's unfinished or invalid is listed to fix.
   const exportProject = () => {
-    // A project that wouldn't reopen isn't saved; the errors say what to fix.
     const checked = parseTraceProject(project)
-    if (!checked.ok) {
-      setStatus({ kind: 'failed', errors: checked.errors, warnings: [] })
-      return
-    }
     downloadJson(`${size}.trace.json`, project)
-    setStatus(null)
+    setStatus({
+      kind: 'savedProject',
+      warnings: [...(checked.ok ? [] : checked.errors), ...problems],
+    })
   }
 
   const open = async (file: File) => {
@@ -123,6 +125,11 @@ export default function FilePanel({ project, library, onImport, confirmReplace }
       </p>
 
       {status?.kind === 'exported' && <p className="text-sm text-green-700">Bike file exported.</p>}
+      {status?.kind === 'savedProject' && (
+        <p className="text-sm text-green-700">
+          Tracing project exported{status.warnings.length > 0 ? ', with what is left to fix:' : '.'}
+        </p>
+      )}
       {status?.kind === 'opened' && <p className="text-sm text-green-700">{status.message}</p>}
       {status?.kind === 'failed' && (
         <ul role="alert" className="list-disc pl-5 text-sm text-red-700">

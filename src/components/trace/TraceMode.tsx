@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { smoothMidpoint } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
@@ -49,8 +57,16 @@ interface Props {
   initial: TraceProject
   /** The bike the main view has selected, which the trace can start from. */
   library: { bike: BikeFile; configurationId: string } | null
+  /** The stored photo of `initial`, decoded to show it. */
+  storedPhoto?: { blob: Blob; sha256: string } | null
   /** Whether the mode is on screen; its keyboard shortcuts only work while it is. */
   active?: boolean
+  /** Each change to the project, from the first one on (not `initial` itself). */
+  onChange?: (project: TraceProject) => void
+  /** A photo file loaded, to be saved with the trace. */
+  onPhotoFile?: (file: Blob, sha256: string) => void
+  /** Shown at the top of the sidebar: the drafts, and any notice about saving them. */
+  drafts?: ReactNode
   onExit: () => void
 }
 
@@ -68,7 +84,16 @@ function isTyping(target: EventTarget | null) {
 }
 
 /** "Trace a bike": a photo, its calibration, and the points traced on it. */
-export default function TraceMode({ initial, library, active = true, onExit }: Props) {
+export default function TraceMode({
+  initial,
+  library,
+  storedPhoto = null,
+  active = true,
+  onChange,
+  onPhotoFile,
+  drafts,
+  onExit,
+}: Props) {
   const [history, step] = useReducer(traceHistory, initial, startHistory)
   const project = history.present
   const dispatch = useCallback((action: TraceAction) => step({ type: 'do', action }), [])
@@ -85,6 +110,30 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
   useEffect(() => () => decoded?.bitmap.close(), [decoded])
+
+  useEffect(() => {
+    if (!storedPhoto) return
+    let cancelled = false
+    createImageBitmap(storedPhoto.blob).then(
+      (bitmap) => {
+        if (cancelled) bitmap.close()
+        else setDecoded((shown) => shown ?? { bitmap, sha256: storedPhoto.sha256 })
+      },
+      // An undecodable stored photo is as good as none: the trace asks for the file again.
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [storedPhoto])
+
+  // Nothing is reported until the project first changes, so a visit alone saves nothing.
+  const changed = useRef(false)
+  useEffect(() => {
+    if (project === initial && !changed.current) return
+    changed.current = true
+    onChange?.(project)
+  }, [project, initial, onChange])
 
   useEffect(() => {
     if (!active || pendingReplace) return
@@ -127,6 +176,17 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
           ]
         : null,
     [linkage],
+  )
+
+  /** Why the trace isn't finished yet, as far as the solver can tell. */
+  const problems = useMemo(
+    () =>
+      [
+        results.calibration?.ok === false && `Calibration: ${results.calibration.error}`,
+        results.fit?.ok === false && `Points: ${results.fit.error}`,
+        linkage?.sweep.ok === false && `Linkage: ${linkage.sweep.error.message}`,
+      ].filter((problem) => typeof problem === 'string'),
+    [results, linkage],
   )
 
   const { photo } = project
@@ -318,6 +378,7 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
         <p className="text-xs text-slate-500">
           Calibrating against the {brand} {model} {size} ({project.configuration.label}) geometry.
         </p>
+        {drafts}
 
         <section aria-labelledby="trace-photo" className="flex flex-col gap-2">
           <h3 id="trace-photo" className="font-medium">
@@ -335,6 +396,7 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
                 const loaded = await readPhoto(file)
                 setDecoded({ bitmap: loaded.image, sha256: loaded.meta.sha256 })
                 setPhotoError(null)
+                onPhotoFile?.(file, loaded.meta.sha256)
                 const held = pendingOutlines(project)
                 if (held.length > 0) setHeldOutlines(held)
                 dispatch({ type: 'setPhoto', photo: { ...loaded.meta, url: photo?.url ?? null } })
@@ -343,7 +405,7 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
               }
             }}
           />
-          <p className="text-xs text-slate-500">The photo stays in this browser tab.</p>
+          <p className="text-xs text-slate-500">The photo stays in this browser.</p>
           {photoError && (
             <p role="alert" className="text-sm text-red-700">
               {photoError}
@@ -517,6 +579,7 @@ export default function TraceMode({ initial, library, active = true, onExit }: P
                 }
               : null
           }
+          problems={problems}
           onImport={replace}
           confirmReplace={confirmReplace}
         />

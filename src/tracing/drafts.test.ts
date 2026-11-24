@@ -98,8 +98,18 @@ describe.each<[string, () => DraftStore]>([
   it('stores a photo once and deletes it only with the last draft using it', async () => {
     const store = makeStore()
     await store.putPhoto(SHA_A, photo('pixels'))
-    await store.save({ id: 'one', name: 'One', renamed: false, project: withPhoto(project(), SHA_A) })
-    await store.save({ id: 'two', name: 'Two', renamed: false, project: withPhoto(project(), SHA_A) })
+    await store.save({
+      id: 'one',
+      name: 'One',
+      renamed: false,
+      project: withPhoto(project(), SHA_A),
+    })
+    await store.save({
+      id: 'two',
+      name: 'Two',
+      renamed: false,
+      project: withPhoto(project(), SHA_A),
+    })
 
     const blob = await store.getPhoto(SHA_A)
     expect(await blob?.text()).toBe('pixels')
@@ -117,9 +127,19 @@ describe.each<[string, () => DraftStore]>([
   it('deletes a photo a draft no longer uses once it is saved with another', async () => {
     const store = makeStore()
     await store.putPhoto(SHA_A, photo('old'))
-    await store.save({ id: 'one', name: 'One', renamed: false, project: withPhoto(project(), SHA_A) })
+    await store.save({
+      id: 'one',
+      name: 'One',
+      renamed: false,
+      project: withPhoto(project(), SHA_A),
+    })
     await store.putPhoto(SHA_B, photo('new'))
-    await store.save({ id: 'one', name: 'One', renamed: false, project: withPhoto(project(), SHA_B) })
+    await store.save({
+      id: 'one',
+      name: 'One',
+      renamed: false,
+      project: withPhoto(project(), SHA_B),
+    })
 
     expect(await store.getPhoto(SHA_A)).toBeNull()
     expect(await (await store.getPhoto(SHA_B))?.text()).toBe('new')
