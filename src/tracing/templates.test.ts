@@ -33,6 +33,17 @@ describe('topology templates', () => {
     },
   )
 
+  it.each(TEMPLATES.map((t) => [t.label, t] as const))(
+    '%s describes every one of its points, and nothing else',
+    (_, template) => {
+      expect(Object.keys(template.pointDescriptions).sort()).toEqual(
+        Object.keys(template.points).sort(),
+      )
+      for (const description of Object.values(template.pointDescriptions))
+        expect(description.trim()).not.toBe('')
+    },
+  )
+
   it('models the idler and the jackshaft where the name says so', () => {
     const byId = Object.fromEntries(TEMPLATES.map((t) => [t.id, t]))
     expect(byId['high-pivot-idler']!.topology.idler).toBeDefined()

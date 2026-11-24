@@ -3,15 +3,19 @@ import type { Point } from '../../geometry/solve'
 import type { Provenance } from '../../library/bikeSchema'
 import { DEFAULT_CLICK_UNCERTAINTY } from '../../tracing/fit'
 import type { Ghost } from '../../tracing/ghosts'
+import type { TopologyTemplate } from '../../tracing/templates'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
 import OptionalNumberInput from '../OptionalNumberInput'
 import { BUTTON, FIELD, tenth } from './format'
+import LinkageDiagram from './LinkageDiagram'
 
 const SOURCES: Provenance['source'][] = ['photo', 'measured', 'typed', 'estimated']
 
 interface Props {
   project: TraceProject
+  /** The template the trace was started on, if any. */
+  template: TopologyTemplate | null
   /** Every point clicked or typed. */
   names: readonly string[]
   /** The template's points, placed or not. */
@@ -32,6 +36,7 @@ interface Props {
 /** Named points: click to place, type mm to override, and say how far each can be trusted. */
 export default function PointsPanel({
   project,
+  template,
   names,
   fromTemplate,
   unplaced,
@@ -89,6 +94,9 @@ export default function PointsPanel({
           source: typed ? 'typed' : 'photo',
           uncertainty: typed ? 0 : DEFAULT_CLICK_UNCERTAINTY,
         }
+        const description = fromTemplate.includes(point)
+          ? template?.pointDescriptions[point]
+          : undefined
         const type = (axis: 'x' | 'y', value: number | null) => {
           if (value === null) return onTyped(point, null)
           const other = axis === 'x' ? 'y' : 'x'
@@ -107,6 +115,14 @@ export default function PointsPanel({
                 ))}
               {typed && <span className="ml-1 text-xs text-violet-700">typed</span>}
             </legend>
+            {template && description && (
+              <div className="mb-1 flex items-center gap-2">
+                <LinkageDiagram template={template} highlight={point} />
+                <p role="note" className="text-xs text-slate-600">
+                  {description}
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-1 text-sm">
               <label htmlFor={`${point}-x`}>X</label>
               <OptionalNumberInput

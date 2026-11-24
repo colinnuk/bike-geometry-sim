@@ -12,7 +12,7 @@ import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
-import { ghostPoints, templatePoints, unplacedPoints } from '../../tracing/ghosts'
+import { ghostPoints, projectTemplate, templatePoints, unplacedPoints } from '../../tracing/ghosts'
 import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
@@ -496,6 +496,7 @@ export default function TraceMode({
         />
         <PointsPanel
           project={project}
+          template={projectTemplate(project)}
           names={names}
           fromTemplate={fromTemplate}
           unplaced={unplaced}

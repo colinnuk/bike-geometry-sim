@@ -427,6 +427,26 @@ describe('Trace mode', () => {
     expect(pointField('mainPivot Y')).toHaveValue(70.1)
   })
 
+  it('describes each template point beside a diagram of the linkage highlighting it', async () => {
+    const user = await enterTraceMode()
+    await addPoint(user, 'myPivot', 100, 100)
+    expect(within(pointEntry('myPivot')).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(pointEntry('myPivot')).queryByRole('note')).not.toBeInTheDocument()
+
+    await pickTemplate(user, 'single-pivot')
+    const entry = within(pointEntry('mainPivot'))
+    expect(entry.getByRole('note')).toHaveTextContent(/swingarm to front triangle/i)
+    const diagram = entry.getByRole('img', {
+      name: 'mainPivot in the Single pivot (flex stay) linkage',
+    })
+    expect(
+      diagram.querySelector('circle[data-highlighted="true"]')?.getAttribute('data-point'),
+    ).toBe('mainPivot')
+    expect(
+      within(pointEntry('rearAxle')).getByRole('img', { name: /^rearAxle in the/ }),
+    ).toBeInTheDocument()
+  })
+
   describe('ghost template points', () => {
     /** The single-pivot template picked on a photo calibrated at 2 mm/px, drawn at half size. */
     async function ghostsOnPhoto() {
