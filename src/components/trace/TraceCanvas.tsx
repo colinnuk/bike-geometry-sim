@@ -336,10 +336,11 @@ export default function TraceCanvas({
     }
     return best?.marker ?? null
   }
-  const endGesture = () => {
+  /** A press let go; a cancelled one (the browser took the pointer) is never a tap. */
+  const endGesture = (cancelled: boolean) => {
     if (gesture?.kind === 'drag') {
       onDragEnd?.()
-      if (!gesture.moved) onTap?.(gesture.id)
+      if (!gesture.moved && !cancelled) onTap?.(gesture.id)
     }
     setGesture(null)
   }
@@ -382,7 +383,9 @@ export default function TraceCanvas({
         }}
         onPointerMove={(event) => {
           const at = pointerAt(event)
-          setHover(at)
+          // Only the loupe needs it, so an idle pointer doesn't redraw the photo on every move.
+          if (armed || gesture?.kind === 'drag') setHover(at)
+          else if (hover) setHover(null)
           if (!gesture) return
           if (gesture.kind === 'drag') {
             if (!gesture.moved) setGesture({ ...gesture, moved: true })
@@ -395,8 +398,8 @@ export default function TraceCanvas({
             setGesture({ kind: 'pan', last: at })
           }
         }}
-        onPointerUp={endGesture}
-        onPointerCancel={endGesture}
+        onPointerUp={() => endGesture(false)}
+        onPointerCancel={() => endGesture(true)}
         onPointerLeave={() => setHover(null)}
       />
       <div className="absolute top-2 right-2 flex gap-1">

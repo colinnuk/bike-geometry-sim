@@ -60,7 +60,12 @@ async function dropUnused(tx: IDBTransaction, sha: string | null) {
 export function indexedDbDraftStore(factory: IDBFactory | undefined): DraftStore {
   let database: Promise<IDBDatabase> | null = null
   let last = 0
-  const db = () => (database ??= open(factory))
+  // A failed open (blocked by another tab, say) is tried again on the next call.
+  const db = () =>
+    (database ??= open(factory).catch((error: unknown) => {
+      database = null
+      throw error
+    }))
 
   /** Runs `body` in one transaction over `stores`, resolving once it commits. */
   const transact = async <T>(
@@ -76,6 +81,12 @@ export function indexedDbDraftStore(factory: IDBFactory | undefined): DraftStore
       return result
     } catch (error) {
       finished.catch(() => {})
+      // Nothing half-written: what `body` queued before failing is rolled back.
+      try {
+        tx.abort()
+      } catch {
+        // Already finished or aborted.
+      }
       throw error
     }
   }

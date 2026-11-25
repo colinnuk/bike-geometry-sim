@@ -148,8 +148,13 @@ export default function TraceMode({
     let cancelled = false
     createImageBitmap(storedPhoto.blob).then(
       (bitmap) => {
-        if (cancelled) bitmap.close()
-        else setDecoded((shown) => shown ?? { bitmap, sha256: storedPhoto.sha256 })
+        if (cancelled) return bitmap.close()
+        setDecoded((shown) => {
+          // A photo loaded meanwhile wins.
+          if (!shown) return { bitmap, sha256: storedPhoto.sha256 }
+          bitmap.close()
+          return shown
+        })
       },
       // An undecodable stored photo is as good as none: the trace asks for the file again.
       () => {},
@@ -407,10 +412,13 @@ export default function TraceMode({
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
-    confirmReplace(() => {
+    const apply = () => {
       dispatch({ type: 'replace', project: applied })
       if (guided) setArmed(armFor(shownStep(applied, nav)))
-    })
+    }
+    // A template replaces only the linkage, so there's nothing to lose until one is picked.
+    if (project.topology) confirmReplace(apply)
+    else apply()
   }
 
   const { brand, model, size } = project.bike

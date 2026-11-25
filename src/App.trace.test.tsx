@@ -199,7 +199,8 @@ function stubResize() {
   return (width: number, height: number) => resize(width, height)
 }
 
-describe('Trace mode', () => {
+// These drive the whole app through many typed fields; several take 4–5 s, near the 5 s default.
+describe('Trace mode', { timeout: 20_000 }, () => {
   it('leaves the bike view as it was', async () => {
     const user = await renderApp()
     const reach = screen.getByRole('spinbutton', { name: 'Reach' })
@@ -1307,18 +1308,15 @@ describe('Trace mode', () => {
         new File([bike], 'M.json', { type: 'application/json' }),
       )
     }
-    const clickTemplate = async (user: User) => {
+    const clickTemplate = async (user: User, id = 'single-pivot') => {
       const topology = panel(/^topology$/i)
-      await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [
-        'single-pivot',
-      ])
+      await user.selectOptions(within(topology).getByRole('combobox', { name: 'Template' }), [id])
       await user.click(within(topology).getByRole('button', { name: 'Use template' }))
     }
 
     it.each<[string, (user: User) => Promise<void>]>([
       ['opening a library bike', openLibrary],
       ['importing a file', importBikeFile],
-      ['picking a template', clickTemplate],
     ])('asks before %s, keeping the trace on Cancel', async (_, replace) => {
       const user = await enterTraceMode()
       await loadPhoto(user)
@@ -1340,10 +1338,32 @@ describe('Trace mode', () => {
       expect(within(panel(/^topology$/i)).getByText(/^Mobility/)).toBeInTheDocument()
     })
 
+    it('asks before picking a template over another, but not over a calibrated photo', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      // Only the linkage is replaced, and there's none yet.
+      await clickTemplate(user)
+      expect(dialog()).not.toBeInTheDocument()
+      expect(pointEntry('flexPivot')).toBeInTheDocument()
+
+      await clickTemplate(user, 'plain-single-pivot')
+      const asked = await screen.findByRole('dialog', { name: 'Replace the trace?' })
+      await user.click(within(asked).getByRole('button', { name: 'Cancel' }))
+      expect(pointEntry('flexPivot')).toBeInTheDocument()
+
+      await clickTemplate(user, 'plain-single-pivot')
+      await user.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replace' }),
+      )
+      expect(() => pointEntry('flexPivot')).toThrow()
+      expect(pointEntry('shockSwingarmEye')).toBeInTheDocument()
+    })
+
     it.each<[string, (user: User) => Promise<void>]>([
       ['opening a library bike', openLibrary],
       ['importing a file', importBikeFile],
-      ['picking a template', clickTemplate],
+      ['picking a template', (user) => clickTemplate(user)],
     ])('replaces a fresh trace without asking when %s', async (_, replace) => {
       const user = await enterTraceMode()
       await replace(user)
@@ -1377,6 +1397,30 @@ describe('Trace mode', () => {
       expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
       await waitFor(() => expect(screen.queryByText(/Load v10.png again/)).not.toBeInTheDocument())
       expect(draft(NAME)).toBeInTheDocument()
+    })
+
+    it("keeps a reopened draft's photo stored when undo brings it back after another", async () => {
+      const store = memoryDraftStore()
+      const first = createHash('sha256').update(PHOTO_BYTES).digest('hex')
+      let user = await enterTraceMode(store)
+      await loadPhoto(user)
+      await saved(store, 1)
+      cleanup()
+
+      user = await renderApp(store)
+      await openTrace(user)
+      await screen.findByText('2000 × 1200 px')
+      await user.upload(
+        screen.getByLabelText('Photo file'),
+        new File(['another photo'], 'other.png', { type: 'image/png' }),
+      )
+      await waitFor(async () => expect(await store.getPhoto(first)).toBeNull(), { timeout: 2000 })
+
+      await user.click(screen.getByRole('button', { name: 'Undo' }))
+      await waitFor(async () => expect(await store.getPhoto(first)).not.toBeNull(), {
+        timeout: 2000,
+      })
+      expect(screen.queryByText(/Photo not saved/)).not.toBeInTheDocument()
     })
 
     it('creates no draft for a visit that changes nothing', async () => {

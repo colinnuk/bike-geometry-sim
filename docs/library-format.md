@@ -331,7 +331,7 @@ Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates 
 - **`outlines`:** per body, a `path` and optional `holes`, in pixels.
 - **`geometry`:** the configuration's `frame`, `fork`, `wheels`, optional `published`, and the suspension `drivetrain`.
 
-The schema checks that every constraint end, provenance key and topology body point is clicked or typed, that constraints join two different points, and that outlines name topology bodies.
+The schema checks that every constraint end, provenance key and topology body point is clicked or typed (bar the points of the project's own `templateId` template still to place), that constraints join two different points, and that outlines name topology bodies.
 
 ### Fitting
 
@@ -363,4 +363,4 @@ Without a topology the export has no suspension block. Importing a bike file ope
 
 ### Templates
 
-`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar (the generic Trail's layout), short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one records its id as `templateId`, sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar (the generic Trail's layout), short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one records its id as `templateId`, sets the project's topology and nothing else, so it works before calibration; the project's drivetrain is kept. Template points not yet clicked or typed show as ghosts at the template's positions, shifted so its rear axle lands on the traced one, and a bike file can't be exported until every one is placed.

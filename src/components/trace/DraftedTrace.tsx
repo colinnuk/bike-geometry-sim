@@ -79,9 +79,10 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
       }
       const sha = project.photo?.sha256 ?? null
       let photoNotSaved = false
-      const blob = sha && sha !== draft.storedSha ? photos.current.get(sha) : undefined
-      if (sha && blob) {
+      if (sha && sha !== draft.storedSha) {
+        const blob = photos.current.get(sha)
         try {
+          if (!blob) throw new Error('Photo file not loaded this session')
           await store.putPhoto(sha, blob)
           draft.storedSha = sha
         } catch {
@@ -148,6 +149,8 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
       if (!parsed.ok) return false
       const sha = parsed.project.photo?.sha256
       const blob = sha ? await store.getPhoto(sha).catch(() => null) : null
+      // Kept so it can be stored again if undo brings it back after another photo replaced it.
+      if (blob && sha) photos.current.set(sha, blob)
       show(
         {
           id: summary.id,
