@@ -4,6 +4,7 @@ import { DEFAULT_DRIVETRAIN } from './convert'
 import {
   applyGeometryTable,
   columnLabel,
+  editCell,
   parseGeometryTable,
   type GeometryTable,
 } from './geometryTable'
@@ -278,5 +279,43 @@ describe('applyGeometryTable', () => {
     expect(geometry.wheels.rear.rim).toBe('27.5')
     expect(geometry.frame.reach).toBe(470)
     expect(geometry.frame.stack).toBe(625)
+  })
+
+  it('uses edited cells, and reads a blank edit as empty', () => {
+    const table = parsed()
+    const reach = table.rows.findIndex((r) => r.field === 'reach')
+    const stack = table.rows.findIndex((r) => r.field === 'stack')
+    const edited = editCell(editCell(table, reach, 2, ' 440 '), stack, 2, '')
+    expect(edited.rows[reach]!.cells[2]).toBe('440')
+    expect(edited.rows[stack]!.cells[2]).toBeNull()
+    expect(table.rows[reach]!.cells[2]).toBe('434')
+    const { geometry } = applyGeometryTable(GEOMETRY, edited, 2)
+    expect(geometry.frame.reach).toBe(440)
+    expect(geometry.frame.stack).toBe(GEOMETRY.frame.stack)
+  })
+
+  it('sets the photographed bike from a separate photo column', () => {
+    const table = parsed()
+    const column = (label: string) =>
+      table.columns.findIndex((_, i) => columnLabel(table, i) === label)
+    const applied = applyGeometryTable(GEOMETRY, table, column('M · 29"'), column('L · 27.5"'))
+    expect(applied.geometry.frame.reach).toBe(434)
+    expect(applied.size).toBe('M')
+    // The traced bike with the photo column's values: frame, fork and wheels only.
+    const { frame, fork, wheels } = applyGeometryTable(
+      applied.geometry,
+      table,
+      column('L · 27.5"'),
+    ).geometry
+    expect(applied.photographed).toEqual({ size: 'L', frame, fork, wheels })
+    expect(applied.photographed?.frame.reach).toBe(452)
+    expect(applied.photographed?.wheels.rear.rim).toBe('27.5')
+  })
+
+  it('leaves the photographed bike unset with the same or no photo column', () => {
+    const table = parsed()
+    expect(applyGeometryTable(GEOMETRY, table, 2).photographed).toBeNull()
+    expect(applyGeometryTable(GEOMETRY, table, 2, null).photographed).toBeNull()
+    expect(applyGeometryTable(GEOMETRY, table, 2, 2).photographed).toBeNull()
   })
 })

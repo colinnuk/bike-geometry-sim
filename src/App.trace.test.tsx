@@ -1102,7 +1102,9 @@ describe('Trace mode', () => {
       expect(within(rowOf(/^Stack/)).getByText('check')).toBeInTheDocument()
       expect(within(rowOf(/^Reach/)).queryByText('check')).not.toBeInTheDocument()
       // The Rise/Drop row shows the drop, positive down.
-      expect(within(rowOf(/^BB drop/)).getAllByRole('cell')[2]).toHaveTextContent('33')
+      expect(
+        within(within(rowOf(/^BB drop/)).getAllByRole('cell')[2]!).getByRole('textbox'),
+      ).toHaveValue('33')
       const unused = within(geometry()).getByRole('list', { name: 'Not used' })
       expect(
         within(unused)
@@ -1129,6 +1131,56 @@ describe('Trace mode', () => {
       await user.click(screen.getByRole('button', { name: 'Undo' }))
       expect(field('Reach')).toHaveValue(before.reach)
       expect(within(geometry()).getByRole('textbox', { name: 'Size' })).toHaveValue(before.size)
+    })
+
+    it('applies edited cells, marking an edited row', async () => {
+      const user = await enterTraceMode()
+      const table = await paste(user)
+      const rowOf = (name: RegExp) => within(table).getByRole('row', { name })
+      await user.selectOptions(
+        within(geometry()).getByRole('combobox', { name: 'Tracing column' }),
+        'M · 29"',
+      )
+      const stack = within(table).getByRole('textbox', { name: 'Stack, M · 29"' })
+      await user.clear(stack)
+      await user.type(stack, '611')
+      expect(within(rowOf(/^Stack/)).getByText('edited')).toBeInTheDocument()
+      // Still highlighted for checking.
+      expect(within(rowOf(/^Stack/)).getByText('check')).toBeInTheDocument()
+      expect(within(rowOf(/^Reach/)).queryByText('edited')).not.toBeInTheDocument()
+
+      await user.click(within(geometry()).getByRole('button', { name: 'Apply table' }))
+      expect(field('Stack')).toHaveValue(611)
+    })
+
+    it('applies a separate Photo shows column to calibration, which can be cleared', async () => {
+      const user = await enterTraceMode()
+      const photographed = () =>
+        within(geometry()).queryByRole('note', { name: 'Photographed bike' })
+      await paste(user)
+      await user.selectOptions(
+        within(geometry()).getByRole('combobox', { name: 'Tracing column' }),
+        'M · 29"',
+      )
+      await user.selectOptions(
+        within(geometry()).getByRole('combobox', { name: 'Photo shows' }),
+        'L · 29"',
+      )
+      await user.click(within(geometry()).getByRole('button', { name: 'Apply table' }))
+      expect(field('Reach')).toHaveValue(434)
+      expect(within(geometry()).getByRole('textbox', { name: 'Size' })).toHaveValue('M')
+      expect(photographed()).toHaveTextContent('Photo shows L · 29"')
+
+      await user.click(
+        within(photographed()!).getByRole('button', { name: 'Clear photographed bike' }),
+      )
+      expect(photographed()).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(photographed()).toHaveTextContent('Photo shows L · 29"')
+      // Applying the whole table was one step.
+      await user.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(photographed()).not.toBeInTheDocument()
+      expect(field('Reach')).not.toHaveValue(434)
     })
 
     it('changes nothing on Cancel', async () => {

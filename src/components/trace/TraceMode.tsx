@@ -643,12 +643,15 @@ export default function TraceMode({
           onBike={(bike) => dispatch({ type: 'setBike', bike })}
           onConfiguration={(configuration) => dispatch({ type: 'setConfiguration', configuration })}
           onGeometry={(geometry) => dispatch({ type: 'setGeometry', geometry })}
-          onApplyTable={(geometry, size) => {
+          photographed={project.calibration.geometry ?? null}
+          onApplyTable={(geometry, size, photographed) => {
             step({ type: 'beginGroup' })
             dispatch({ type: 'setGeometry', geometry })
             dispatch({ type: 'setBike', bike: { ...project.bike, size } })
+            dispatch({ type: 'setPhotographed', geometry: photographed })
             step({ type: 'endGroup' })
           }}
+          onClearPhotographed={() => dispatch({ type: 'setPhotographed', geometry: null })}
         />
         <FilePanel
           project={project}

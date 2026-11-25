@@ -3,6 +3,7 @@ import { FIELDS } from '../../editing/fields'
 import {
   applyGeometryTable,
   columnLabel,
+  editCell,
   parseGeometryTable,
   parseRims,
   type GeometryTable,
@@ -12,6 +13,7 @@ import type { TraceProject } from '../../tracing/traceSchema'
 import { BUTTON, FIELD } from './format'
 
 type Geometry = TraceProject['geometry']
+type Photographed = NonNullable<TraceProject['calibration']['geometry']>
 
 const FIELD_NAMES: Record<TableField, string> = {
   reach: FIELDS.reach.label,
@@ -35,23 +37,30 @@ interface Props {
   geometry: Geometry
   /** The size being traced, to start on its column. */
   size: string
-  onApply: (geometry: Geometry, size: string) => void
+  /** `photographed` is null when the photo shows the traced column. */
+  onApply: (geometry: Geometry, size: string, photographed: Photographed | null) => void
 }
 
 /**
  * "Paste geometry table": a manufacturer's table pasted from its website,
- * previewed as a grid until a column is applied.
+ * previewed as an editable grid until a column is applied.
  */
 export default function PasteTable({ geometry, size, onApply }: Props) {
   const [text, setText] = useState('')
   const [table, setTable] = useState<GeometryTable | null>(null)
   const [column, setColumn] = useState(0)
+  /** Null: the photo shows the traced column. */
+  const [photoColumn, setPhotoColumn] = useState<number | null>(null)
+  /** `row:column` of each cell typed over. */
+  const [edited, setEdited] = useState<ReadonlySet<string>>(new Set())
 
   const read = (pasted: string) => {
     setText(pasted)
     const parsed = parseGeometryTable(pasted)
     const found = parsed && parsed.rows.some((r) => r.field) ? parsed : null
     setTable(found)
+    setPhotoColumn(null)
+    setEdited(new Set())
     if (found) setColumn(Math.max(0, startColumn(found, size, geometry)))
   }
   const close = () => {
@@ -78,7 +87,8 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
       {table && (
         <>
           <p className="text-xs text-slate-500">
-            Highlighted rows had merged cells: check them against the website.
+            Highlighted rows had merged cells: check them against the website. Any cell can be
+            corrected.
           </p>
           <div className="overflow-x-auto">
             <table aria-label="Pasted geometry table" className="text-xs tabular-nums">
@@ -100,13 +110,27 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
                         <th scope="row" title={row.label} className="px-1 text-left font-normal">
                           {FIELD_NAMES[row.field]}
                           {row.uncertain && <span className="ml-1 text-amber-700">check</span>}
+                          {row.cells.some((_, c) => edited.has(`${r}:${c}`)) && (
+                            <span className="ml-1 text-blue-700">edited</span>
+                          )}
                         </th>
                         {row.cells.map((cell, c) => (
-                          <td
-                            key={c}
-                            className={`px-1 text-right ${c === column ? 'bg-blue-50' : ''}`}
-                          >
-                            {cell ?? '—'}
+                          <td key={c} className={`px-0.5 ${c === column ? 'bg-blue-50' : ''}`}>
+                            <input
+                              type="text"
+                              aria-label={`${FIELD_NAMES[row.field!]}, ${columnLabel(table, c)}`}
+                              value={cell ?? ''}
+                              placeholder="—"
+                              onChange={(e) => {
+                                setTable(editCell(table, r, c, e.target.value))
+                                setEdited(new Set(edited).add(`${r}:${c}`))
+                              }}
+                              className={`w-14 rounded border px-1 text-right ${
+                                edited.has(`${r}:${c}`)
+                                  ? 'border-blue-400 font-semibold'
+                                  : 'border-transparent bg-transparent'
+                              }`}
+                            />
                           </td>
                         ))}
                       </tr>
@@ -140,13 +164,31 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
               ))}
             </select>
           </label>
+          <label className="flex items-center gap-2">
+            <span>Photo shows</span>
+            <select
+              aria-label="Photo shows"
+              value={photoColumn ?? ''}
+              onChange={(e) =>
+                setPhotoColumn(e.target.value === '' ? null : Number(e.target.value))
+              }
+              className={FIELD}
+            >
+              <option value="">Same as tracing</option>
+              {table.columns.map((_, i) => (
+                <option key={i} value={i}>
+                  {columnLabel(table, i)}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="flex gap-2">
             <button
               type="button"
               className={BUTTON}
               onClick={() => {
-                const applied = applyGeometryTable(geometry, table, column)
-                onApply(applied.geometry, applied.size)
+                const applied = applyGeometryTable(geometry, table, column, photoColumn)
+                onApply(applied.geometry, applied.size, applied.photographed)
                 close()
               }}
             >

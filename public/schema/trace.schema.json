@@ -231,6 +231,11 @@
           "description": "The photographed bike, when it is not the one traced (another size or wheel setup). Landmarks are placed from it, and outlines anchored in it so they stretch to the traced bike.",
           "type": "object",
           "properties": {
+            "size": {
+              "description": "Its size as the geometry table names it, e.g. \"L\".",
+              "type": "string",
+              "minLength": 1
+            },
             "frame": {
               "type": "object",
               "properties": {

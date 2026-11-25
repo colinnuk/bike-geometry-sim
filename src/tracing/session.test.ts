@@ -214,6 +214,19 @@ describe('editing a traced project stays valid', () => {
     expect(parseTraceProject(cleared).ok).toBe(true)
   })
 
+  it('sets and clears the photographed bike', () => {
+    const project = blankProject()
+    const photographed = { size: 'L', ...project.geometry }
+    delete (photographed as Partial<typeof photographed>).drivetrain
+    delete (photographed as Partial<typeof photographed>).published
+    const set = traceReducer(project, { type: 'setPhotographed', geometry: photographed })
+    expect(set.calibration.geometry).toEqual(photographed)
+    expect(parseTraceProject(set).ok).toBe(true)
+    const cleared = traceReducer(set, { type: 'setPhotographed', geometry: null })
+    expect(cleared.calibration).not.toHaveProperty('geometry')
+    expect(parseTraceProject(cleared).ok).toBe(true)
+  })
+
   it('takes a removed point out of the bodies that held it', () => {
     const project = templated()
     const point = project.topology!.bodies.find((b) => b.id !== 'frame')!.points[0]!

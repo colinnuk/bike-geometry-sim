@@ -92,6 +92,9 @@ export function hasWork(project: TraceProject): boolean {
   )
 }
 
+/** The photographed bike, when it isn't the one traced. */
+export type Photographed = NonNullable<TraceProject['calibration']['geometry']>
+
 export type TraceAction =
   /**
    * The first photo on a trace turns its clicks into typed mm points and drops its
@@ -114,6 +117,8 @@ export type TraceAction =
   | { type: 'replace'; project: TraceProject }
   | { type: 'setTopology'; topology: Topology }
   | { type: 'setGeometry'; geometry: TraceProject['geometry'] }
+  /** The bike in the photo, when it isn't the one traced; null when it is. */
+  | { type: 'setPhotographed'; geometry: Photographed | null }
   | { type: 'setBike'; bike: TraceProject['bike'] }
   | { type: 'setConfiguration'; configuration: TraceProject['configuration'] }
   /** Outlines are in photo pixels; `ring` 0 is an outline's path, 1 on its holes. */
@@ -226,6 +231,11 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
     }
     case 'setGeometry':
       return { ...project, geometry: action.geometry }
+    case 'setPhotographed': {
+      const calibration = without(project.calibration, 'geometry')
+      if (action.geometry) calibration.geometry = action.geometry
+      return { ...project, calibration }
+    }
     case 'setBike':
       return { ...project, bike: action.bike }
     case 'setConfiguration':

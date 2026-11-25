@@ -95,6 +95,11 @@ export const calibrationSchema = z.strictObject({
     ),
   geometry: z
     .strictObject({
+      size: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Its size as the geometry table names it, e.g. "L".'),
       frame: frameSchema,
       fork: forkSchema,
       wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),

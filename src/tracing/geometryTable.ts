@@ -11,6 +11,7 @@ import type { Rim } from '../geometry/solve'
 import type { TraceProject } from './traceSchema'
 
 type Geometry = TraceProject['geometry']
+type Photographed = NonNullable<TraceProject['calibration']['geometry']>
 
 /** Where a row's values go. `rims` sets both wheels; `travel` is the fork's. */
 export type TableField =
@@ -259,15 +260,47 @@ export function parseRims(cell: string | null): { front: Rim; rear: Rim } | null
   return front && rear ? { front, rear } : null
 }
 
+/** The table with one cell changed, as typed; blank is empty. */
+export function editCell(
+  table: GeometryTable,
+  row: number,
+  column: number,
+  text: string,
+): GeometryTable {
+  const cell = text.trim() || null
+  return {
+    ...table,
+    rows: table.rows.map((r, i) =>
+      i === row ? { ...r, cells: r.cells.map((c, j) => (j === column ? cell : c)) } : r,
+    ),
+  }
+}
+
 /**
- * The geometry and bike size with a column's values in place of the project's.
- * Cells that don't read as a sensible number are skipped.
+ * The geometry and bike size with the tracing column's values in place of the
+ * project's. With a different photo column, also the photographed bike: the
+ * traced one with that column's values. Cells that don't read as a sensible
+ * number are skipped.
  */
 export function applyGeometryTable(
   geometry: Geometry,
   table: GeometryTable,
   column: number,
-): { geometry: Geometry; size: string } {
+  photoColumn: number | null = null,
+): { geometry: Geometry; size: string; photographed: Photographed | null } {
+  const traced = applyColumn(geometry, table, column)
+  if (photoColumn === null || photoColumn === column) {
+    return { geometry: traced, size: table.columns[column]!.size, photographed: null }
+  }
+  const { frame, fork, wheels } = applyColumn(traced, table, photoColumn)
+  return {
+    geometry: traced,
+    size: table.columns[column]!.size,
+    photographed: { size: table.columns[photoColumn]!.size, frame, fork, wheels },
+  }
+}
+
+function applyColumn(geometry: Geometry, table: GeometryTable, column: number): Geometry {
   let next: Geometry = geometry
   for (const { field, cells } of table.rows) {
     const cell = cells[column] ?? null
@@ -303,5 +336,5 @@ export function applyGeometryTable(
         next = { ...next, frame: { ...next.frame, [field]: value } }
     }
   }
-  return { geometry: next, size: table.columns[column]!.size }
+  return next
 }

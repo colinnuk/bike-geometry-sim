@@ -4,11 +4,12 @@ import { categorySchema, rimSchema } from '../../library/bikeSchema'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
 import OptionalNumberInput from '../OptionalNumberInput'
-import { FIELD } from './format'
+import { BUTTON, FIELD } from './format'
 import PasteTable from './PasteTable'
 
 type Geometry = TraceProject['geometry']
 type Published = NonNullable<Geometry['published']>
+type Photographed = NonNullable<TraceProject['calibration']['geometry']>
 
 const FRAME_FIELDS: NumericField[] = [
   'stack',
@@ -40,8 +41,11 @@ interface Props {
   onBike: (bike: TraceProject['bike']) => void
   onConfiguration: (configuration: TraceProject['configuration']) => void
   onGeometry: (geometry: Geometry) => void
-  /** A pasted table's column, applied as one change. */
-  onApplyTable: (geometry: Geometry, size: string) => void
+  /** The bike in the photo when it isn't the one traced. */
+  photographed: Photographed | null
+  /** A pasted table's columns, applied as one change. */
+  onApplyTable: (geometry: Geometry, size: string, photographed: Photographed | null) => void
+  onClearPhotographed: () => void
 }
 
 /** The published numbers and bike details the exported file carries. */
@@ -52,7 +56,9 @@ export default function GeometryPanel({
   onBike,
   onConfiguration,
   onGeometry,
+  photographed,
   onApplyTable,
+  onClearPhotographed,
 }: Props) {
   const text = (label: string, value: string, onChange: (value: string) => void) => (
     <label className="contents">
@@ -117,6 +123,21 @@ export default function GeometryPanel({
         The published numbers for the bike being traced. Calibration targets come from them too.
       </p>
       <PasteTable geometry={geometry} size={bike.size} onApply={onApplyTable} />
+      {photographed && (
+        <div
+          role="note"
+          aria-label="Photographed bike"
+          className="flex items-center gap-2 rounded bg-amber-50 p-1 text-xs"
+        >
+          <span className="flex-1">
+            Photo shows {photographedLabel(photographed)}: calibration places its landmarks from
+            that bike, not the one traced.
+          </span>
+          <button type="button" className={BUTTON} onClick={onClearPhotographed}>
+            Clear photographed bike
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-[auto_1fr] items-center gap-1 text-sm">
         {text('Brand', bike.brand, (brand) => onBike({ ...bike, brand }))}
         {text('Model', bike.model, (model) => onBike({ ...bike, model }))}
@@ -267,6 +288,13 @@ function CogsInput({
       className={FIELD}
     />
   )
+}
+
+/** e.g. `L · 29"`, or `L · 29"/27.5"` for mixed wheels; "another bike" without a size. */
+function photographedLabel({ size, wheels }: Photographed): string {
+  const { front, rear } = wheels
+  const rims = front.rim === rear.rim ? `${front.rim}"` : `${front.rim}"/${rear.rim}"`
+  return `${size ?? 'another bike'} · ${rims}`
 }
 
 function without<T extends object>(record: T, key: keyof T): T {
