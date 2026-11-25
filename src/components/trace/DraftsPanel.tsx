@@ -10,11 +10,18 @@ export interface DraftNotices {
   photoNotSaved: boolean
 }
 
+/** A draft that couldn't be opened, and why. */
+export interface OpenFailure {
+  name: string
+  errors: string[]
+}
+
 interface Props {
   drafts: readonly DraftSummary[]
   /** The open trace's draft; null until its first change saves it. */
   currentId: string | null
   notices: DraftNotices
+  openFailure: OpenFailure | null
   getPhoto: (sha: string) => Promise<Blob | null>
   onOpen: (id: string) => void
   onRename: (id: string, name: string) => void
@@ -29,6 +36,7 @@ export default function DraftsPanel({
   drafts,
   currentId,
   notices,
+  openFailure,
   getPhoto,
   onOpen,
   onRename,
@@ -59,6 +67,16 @@ export default function DraftsPanel({
           Photo not saved; reload it from file when you come back. The trace itself is saved. To
           make room, delete old drafts below.
         </p>
+      )}
+      {openFailure && (
+        <div role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm">
+          <p>Couldn’t open “{openFailure.name}”:</p>
+          <ul className="list-disc pl-5 text-xs break-words">
+            {openFailure.errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {currentId === null && !notices.unavailable && (
         <p className="text-xs text-slate-500">

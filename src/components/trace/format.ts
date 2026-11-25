@@ -1,3 +1,10 @@
+import { z } from 'zod'
+
+/** Empty, or a URL the trace format accepts. */
+export const urlOrEmpty = (text: string) =>
+  text.trim() === '' || z.url().safeParse(text.trim()).success
+export const notEmpty = (text: string) => text !== ''
+
 /** A length in mm to 0.1, signed with a true minus (or a plus) so the direction reads. */
 export function signedMm(value: number) {
   const rounded = Math.round(value * 10) / 10

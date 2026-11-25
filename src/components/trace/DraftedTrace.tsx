@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { BikeFile } from '../../library/bikeSchema'
 import { draftName, type DraftStore, type DraftSummary } from '../../tracing/drafts'
 import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
-import DraftsPanel, { type DraftNotices } from './DraftsPanel'
+import DraftsPanel, { type DraftNotices, type OpenFailure } from './DraftsPanel'
 import TraceMode from './TraceMode'
 
 /** How long editing pauses before the draft is saved. */
@@ -52,6 +52,8 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
     unavailable: false,
     photoNotSaved: false,
   })
+  /** The last draft that couldn't be opened, and why. */
+  const [openFailure, setOpenFailure] = useState<OpenFailure | null>(null)
   const keys = useRef(0)
   /** Photo files loaded this session, until they are stored. */
   const photos = useRef(new Map<string, Blob>())
@@ -142,11 +144,15 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
 
   const startNew = () => show({ id: null, name: null, renamed: false, storedSha: null }, newTrace())
 
-  /** Opens a stored draft; false if it can't be read. */
+  /** Opens a stored draft; false if it can't be read, saying why. */
   const load = async (summary: DraftSummary) => {
     try {
       const parsed = parseTraceProject(await store.load(summary.id))
-      if (!parsed.ok) return false
+      if (!parsed.ok) {
+        setOpenFailure({ name: summary.name, errors: parsed.errors })
+        return false
+      }
+      setOpenFailure(null)
       const sha = parsed.project.photo?.sha256
       const blob = sha ? await store.getPhoto(sha).catch(() => null) : null
       // Kept so it can be stored again if undo brings it back after another photo replaced it.
@@ -162,7 +168,8 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
         blob && sha ? { blob, sha256: sha } : null,
       )
       return true
-    } catch {
+    } catch (error) {
+      setOpenFailure({ name: summary.name, errors: [(error as Error).message] })
       return false
     }
   }
@@ -255,6 +262,7 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
           drafts={drafts}
           currentId={currentId}
           notices={notices}
+          openFailure={openFailure}
           getPhoto={getPhoto}
           onOpen={(id) => void open(id)}
           onRename={(id, name) => void rename(id, name)}

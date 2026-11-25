@@ -39,13 +39,14 @@ import { TEMPLATES } from '../../tracing/templates'
 import type { CalibrationLandmark, TraceProject } from '../../tracing/traceSchema'
 import Chart from '../Chart'
 import CalibrationPanel from './CalibrationPanel'
+import CheckedText from './CheckedText'
 import ConfirmDialog from './ConfirmDialog'
 import FilePanel from './FilePanel'
 import GeometryPanel from './GeometryPanel'
 import GuideBar from './GuideBar'
 import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
-import { BUTTON, FIELD, FILE_INPUT } from './format'
+import { BUTTON, FILE_INPUT, urlOrEmpty } from './format'
 import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
@@ -520,15 +521,14 @@ export default function TraceMode({
                 <label htmlFor="trace-photo-url">Source URL</label>
               </dt>
               <dd>
-                <input
+                <CheckedText
                   id="trace-photo-url"
                   type="url"
                   value={photo.url ?? ''}
                   placeholder="https://…"
-                  onChange={(e) =>
-                    dispatch({ type: 'setPhotoUrl', url: e.target.value.trim() || null })
-                  }
-                  className={FIELD}
+                  valid={urlOrEmpty}
+                  hint="A full URL, starting https://"
+                  onChange={(url) => dispatch({ type: 'setPhotoUrl', url: url.trim() || null })}
                 />
               </dd>
             </dl>

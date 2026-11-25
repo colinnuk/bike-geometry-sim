@@ -4,7 +4,8 @@ import { categorySchema, rimSchema } from '../../library/bikeSchema'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
 import OptionalNumberInput from '../OptionalNumberInput'
-import { BUTTON, FIELD } from './format'
+import CheckedText from './CheckedText'
+import { BUTTON, FIELD, notEmpty, urlOrEmpty } from './format'
 import PasteTable from './PasteTable'
 
 type Geometry = TraceProject['geometry']
@@ -60,17 +61,27 @@ export default function GeometryPanel({
   onApplyTable,
   onClearPhotographed,
 }: Props) {
-  const text = (label: string, value: string, onChange: (value: string) => void) => (
+  const text = (
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    check?: { valid: (text: string) => boolean; hint: string },
+  ) => (
     <label className="contents">
       <span>{label}</span>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={FIELD}
-      />
+      {check ? (
+        <CheckedText value={value} onChange={onChange} {...check} />
+      ) : (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={FIELD}
+        />
+      )}
     </label>
   )
+  const required = { valid: notEmpty, hint: 'Required' }
   const number = (field: NumericField) => (
     <label key={field} className="contents">
       <span>
@@ -139,8 +150,8 @@ export default function GeometryPanel({
         </div>
       )}
       <div className="grid grid-cols-[auto_1fr] items-center gap-1 text-sm">
-        {text('Brand', bike.brand, (brand) => onBike({ ...bike, brand }))}
-        {text('Model', bike.model, (model) => onBike({ ...bike, model }))}
+        {text('Brand', bike.brand, (brand) => onBike({ ...bike, brand }), required)}
+        {text('Model', bike.model, (model) => onBike({ ...bike, model }), required)}
         <label className="contents">
           <span>Year</span>
           <OptionalNumberInput
@@ -153,7 +164,7 @@ export default function GeometryPanel({
             className={FIELD}
           />
         </label>
-        {text('Size', bike.size, (size) => onBike({ ...bike, size }))}
+        {text('Size', bike.size, (size) => onBike({ ...bike, size }), required)}
         <label className="contents">
           <span>Category</span>
           <select
@@ -169,17 +180,26 @@ export default function GeometryPanel({
             ))}
           </select>
         </label>
-        {text('Geometry source URL', bike.source.url ?? '', (url) =>
-          onBike({ ...bike, source: { ...bike.source, url: url.trim() || null } }),
+        {text(
+          'Geometry source URL',
+          bike.source.url ?? '',
+          (url) => onBike({ ...bike, source: { ...bike.source, url: url.trim() || null } }),
+          { valid: urlOrEmpty, hint: 'A full URL, starting https://' },
         )}
         {text('Notes', bike.source.notes ?? '', (notes) =>
           onBike({ ...bike, source: { ...bike.source, notes: notes || null } }),
         )}
-        {text('Configuration id', configuration.id, (id) =>
-          onConfiguration({ ...configuration, id }),
+        {text(
+          'Configuration id',
+          configuration.id,
+          (id) => onConfiguration({ ...configuration, id }),
+          required,
         )}
-        {text('Configuration label', configuration.label, (label) =>
-          onConfiguration({ ...configuration, label }),
+        {text(
+          'Configuration label',
+          configuration.label,
+          (label) => onConfiguration({ ...configuration, label }),
+          required,
         )}
 
         {FRAME_FIELDS.map(number)}

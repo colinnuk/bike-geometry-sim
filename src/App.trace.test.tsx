@@ -9,6 +9,7 @@ import { recordingContext } from './test/recordingContext'
 import { memoryDraftStore, type DraftStore } from './tracing/drafts'
 import type { Point } from './geometry/solve'
 import { indexedDbDraftStore } from './tracing/indexedDbDrafts'
+import { parseTraceProject, type TraceProject } from './tracing/traceSchema'
 
 const PHOTO_BYTES = 'not really a png'
 /** The trail bike's rear axle from the BB, mm: (−√(435² − 30²), 30). */
@@ -1524,6 +1525,57 @@ describe('Trace mode', { timeout: 20_000 }, () => {
         ).toEqual(['With photo']),
       )
       expect(await store.list()).toMatchObject([{ name: 'With photo' }])
+    })
+
+    it('keeps a half-typed URL or a cleared name out of the draft, so it still opens', async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+      const photoUrl = within(panel(/^photo$/i)).getByRole('textbox', { name: 'Source URL' })
+      await user.type(photoUrl, 'www.norco.com')
+      expect(photoUrl).toHaveValue('www.norco.com')
+      expect(photoUrl).toHaveAttribute('aria-invalid', 'true')
+      const geometry = panel(/^geometry$/i)
+      const brand = within(geometry).getByRole('textbox', { name: 'Brand' })
+      await user.clear(brand)
+      expect(brand).toHaveAttribute('aria-invalid', 'true')
+      await user.type(within(geometry).getByRole('textbox', { name: 'Geometry source URL' }), 'n')
+      await settle()
+
+      const [saved] = await store.list()
+      const stored = (await store.load(saved!.id)) as TraceProject
+      expect(parseTraceProject(stored).ok).toBe(true)
+      expect(stored.photo?.url).toBeNull()
+      expect(stored.bike.brand).toBe('Generic')
+
+      cleanup()
+      const again = await renderApp(store)
+      await openTrace(again)
+      expect(await screen.findByText('2000 × 1200 px')).toBeInTheDocument()
+    })
+
+    it("says why a draft can't be opened, keeping the trace that's open", async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+      await saved(store, 1)
+      const [first] = await store.list()
+      const project = (await store.load(first!.id)) as TraceProject
+      await store.save({
+        id: 'broken',
+        name: 'Broken',
+        renamed: true,
+        project: { ...project, provenance: { ghostPivot: { source: 'photo', uncertainty: 1 } } },
+      })
+      // The next save lists it.
+      await calibrateAtTwoMmPerPixel(user)
+      await waitFor(() => expect(draft('Broken')).toBeInTheDocument(), { timeout: 2000 })
+
+      await user.click(within(draft('Broken')).getByRole('button', { name: 'Open' }))
+      const alert = await within(draftsPanel()).findByRole('alert')
+      expect(alert).toHaveTextContent(/Couldn’t open “Broken”/)
+      expect(alert).toHaveTextContent(/provenance\.ghostPivot: Point "ghostPivot" is neither/)
+      expect(within(draft(NAME)).getByRole('button', { name: 'Open' })).toBeDisabled()
     })
 
     it('keeps the trace saved when the photo cannot be stored, and says so', async () => {
