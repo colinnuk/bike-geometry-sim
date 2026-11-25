@@ -5,6 +5,7 @@ import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
 import OptionalNumberInput from '../OptionalNumberInput'
 import { FIELD } from './format'
+import PasteTable from './PasteTable'
 
 type Geometry = TraceProject['geometry']
 type Published = NonNullable<Geometry['published']>
@@ -39,6 +40,8 @@ interface Props {
   onBike: (bike: TraceProject['bike']) => void
   onConfiguration: (configuration: TraceProject['configuration']) => void
   onGeometry: (geometry: Geometry) => void
+  /** A pasted table's column, applied as one change. */
+  onApplyTable: (geometry: Geometry, size: string) => void
 }
 
 /** The published numbers and bike details the exported file carries. */
@@ -49,6 +52,7 @@ export default function GeometryPanel({
   onBike,
   onConfiguration,
   onGeometry,
+  onApplyTable,
 }: Props) {
   const text = (label: string, value: string, onChange: (value: string) => void) => (
     <label className="contents">
@@ -112,6 +116,7 @@ export default function GeometryPanel({
       <p className="text-xs text-slate-500">
         The published numbers for the bike being traced. Calibration targets come from them too.
       </p>
+      <PasteTable geometry={geometry} size={bike.size} onApply={onApplyTable} />
       <div className="grid grid-cols-[auto_1fr] items-center gap-1 text-sm">
         {text('Brand', bike.brand, (brand) => onBike({ ...bike, brand }))}
         {text('Model', bike.model, (model) => onBike({ ...bike, model }))}

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { parseBikeFile } from './library/bikeSchema'
+import { PASTED_TABLE } from './test/geometryTable'
 import { LIBRARY, stubLibrary } from './test/library'
 import { recordingContext } from './test/recordingContext'
 import { memoryDraftStore, type DraftStore } from './tracing/drafts'
@@ -1059,6 +1060,85 @@ describe('Trace mode', () => {
       expect(loupe).not.toBeNull()
       expect(loupe!.screenAt.x).toBeCloseTo(350)
       expect(loupe!.screenAt.y).toBeCloseTo(320)
+    })
+  })
+
+  describe('pasting a geometry table', () => {
+    const geometry = () => panel(/^geometry$/i)
+    const field = (name: string) => within(geometry()).getByRole('spinbutton', { name })
+    const grid = () => within(geometry()).queryByRole('table', { name: 'Pasted geometry table' })
+
+    async function paste(user: User) {
+      await user.click(within(geometry()).getByRole('textbox', { name: 'Paste geometry table' }))
+      await user.paste(PASTED_TABLE)
+      return grid()!
+    }
+
+    it('previews the table, then applies the chosen column as one undoable step', async () => {
+      const user = await enterTraceMode()
+      const before = {
+        reach: (field('Reach') as HTMLInputElement).valueAsNumber,
+        size: (within(geometry()).getByRole('textbox', { name: 'Size' }) as HTMLInputElement).value,
+      }
+      expect(before).not.toEqual({ reach: 434, size: 'M' })
+      const table = await paste(user)
+
+      expect(
+        within(table)
+          .getAllByRole('columnheader')
+          .map((h) => h.textContent),
+      ).toEqual([
+        'Field',
+        'XS',
+        'S',
+        'M · 29"',
+        'M · 27.5"',
+        'L · 29"',
+        'L · 27.5"',
+        'XL · 29"',
+        'XL · 27.5"',
+      ])
+      const rowOf = (name: RegExp) => within(table).getByRole('row', { name })
+      expect(within(rowOf(/^Stack/)).getByText('check')).toBeInTheDocument()
+      expect(within(rowOf(/^Reach/)).queryByText('check')).not.toBeInTheDocument()
+      // The Rise/Drop row shows the drop, positive down.
+      expect(within(rowOf(/^BB drop/)).getAllByRole('cell')[2]).toHaveTextContent('33')
+      const unused = within(geometry()).getByRole('list', { name: 'Not used' })
+      expect(
+        within(unused)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent),
+      ).toEqual(['Travel (mm front/mm rear): rear', 'SOH Standover', 'Stem Length', 'Crank Length'])
+      // Nothing changes until Apply.
+      expect(field('Reach')).toHaveValue(before.reach)
+
+      await user.selectOptions(
+        within(geometry()).getByRole('combobox', { name: 'Tracing column' }),
+        'M · 29"',
+      )
+      await user.click(within(geometry()).getByRole('button', { name: 'Apply table' }))
+      expect(grid()).not.toBeInTheDocument()
+      expect(field('Reach')).toHaveValue(434)
+      expect(field('BB drop')).toHaveValue(33)
+      expect(field('Axle to crown')).toHaveValue(569)
+      expect(field('Fork travel')).toHaveValue(160)
+      expect(field('Published wheelbase')).toHaveValue(1188)
+      expect(within(geometry()).getByRole('textbox', { name: 'Size' })).toHaveValue('M')
+      expect(within(geometry()).getByRole('combobox', { name: 'Front rim' })).toHaveValue('29')
+
+      await user.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(field('Reach')).toHaveValue(before.reach)
+      expect(within(geometry()).getByRole('textbox', { name: 'Size' })).toHaveValue(before.size)
+    })
+
+    it('changes nothing on Cancel', async () => {
+      const user = await enterTraceMode()
+      const reach = (field('Reach') as HTMLInputElement).valueAsNumber
+      await paste(user)
+      await user.click(within(geometry()).getByRole('button', { name: 'Cancel' }))
+      expect(grid()).not.toBeInTheDocument()
+      expect(field('Reach')).toHaveValue(reach)
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
     })
   })
 

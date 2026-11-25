@@ -643,6 +643,12 @@ export default function TraceMode({
           onBike={(bike) => dispatch({ type: 'setBike', bike })}
           onConfiguration={(configuration) => dispatch({ type: 'setConfiguration', configuration })}
           onGeometry={(geometry) => dispatch({ type: 'setGeometry', geometry })}
+          onApplyTable={(geometry, size) => {
+            step({ type: 'beginGroup' })
+            dispatch({ type: 'setGeometry', geometry })
+            dispatch({ type: 'setBike', bike: { ...project.bike, size } })
+            step({ type: 'endGroup' })
+          }}
         />
         <FilePanel
           project={project}
