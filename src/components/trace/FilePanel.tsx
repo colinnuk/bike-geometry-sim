@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { exportBike, importFile } from '../../tracing/convert'
 import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
 import { downloadJson } from './download'
-import { BUTTON } from './format'
+import { BUTTON, FILE_INPUT } from './format'
 
 interface Props {
   project: TraceProject
@@ -109,7 +109,7 @@ export default function FilePanel({
           type="file"
           accept=".json,application/json"
           aria-label="Import file"
-          className="text-sm"
+          className={FILE_INPUT}
           onChange={async (e) => {
             const input = e.target
             const file = input.files?.[0]

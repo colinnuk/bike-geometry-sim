@@ -17,3 +17,6 @@ export const FIELD =
   'w-full rounded border border-slate-300 px-1 py-0.5 text-sm tabular-nums disabled:bg-slate-100'
 export const BUTTON =
   'rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50 aria-pressed:bg-blue-100 aria-pressed:border-blue-400'
+/** A file input whose "Choose File" part looks like the other buttons, so it reads as clickable. */
+export const FILE_INPUT =
+  'text-sm text-slate-600 file:mr-2 file:cursor-pointer file:rounded file:border file:border-slate-300 file:bg-white file:px-2 file:py-0.5 file:text-sm file:text-slate-900 hover:file:bg-slate-100'

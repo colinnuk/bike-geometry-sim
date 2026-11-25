@@ -45,7 +45,7 @@ import GeometryPanel from './GeometryPanel'
 import GuideBar from './GuideBar'
 import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
-import { BUTTON, FIELD } from './format'
+import { BUTTON, FIELD, FILE_INPUT } from './format'
 import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
@@ -473,7 +473,7 @@ export default function TraceMode({
             type="file"
             accept="image/*"
             aria-label="Photo file"
-            className="text-sm"
+            className={FILE_INPUT}
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (!file) return
