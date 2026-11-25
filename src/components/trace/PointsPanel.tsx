@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Point } from '../../geometry/solve'
 import type { Provenance } from '../../library/bikeSchema'
 import { DEFAULT_CLICK_UNCERTAINTY } from '../../tracing/fit'
-import type { Ghost } from '../../tracing/ghosts'
+import { requiredPoints, type Ghost } from '../../tracing/ghosts'
 import type { TopologyTemplate } from '../../tracing/templates'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
@@ -51,6 +51,7 @@ export default function PointsPanel({
   const [name, setName] = useState('')
   const draft = name.trim()
   const taken = names.includes(draft)
+  const required = project.topology ? requiredPoints(project.topology) : []
   // A new name being placed is cleared once its click lands.
   const [placing, setPlacing] = useState<string | null>(null)
   if (placing !== null && names.includes(placing)) {
@@ -86,6 +87,12 @@ export default function PointsPanel({
         </button>
       </div>
       {taken && <p className="text-xs text-amber-700">“{draft}” is already a point.</p>}
+      {unplaced.length > 0 && (
+        <p className="text-xs text-slate-500">
+          Unplaced points show as ghosts where the template expects them. Drag a ghost, or arm its
+          point and click the photo, to place it.
+        </p>
+      )}
       {[...names, ...unplaced.filter((point) => !names.includes(point))].map((point) => {
         const typed = project.typed[point]
         const isUnplaced = unplaced.includes(point)
@@ -192,9 +199,12 @@ export default function PointsPanel({
                   Clear typed
                 </button>
               )}
-              <button type="button" onClick={() => onRemove(point)} className={BUTTON}>
-                Remove {point}
-              </button>
+              {/* An unplaced ghost the linkage needs has nothing to remove. */}
+              {!(isUnplaced && required.includes(point)) && (
+                <button type="button" onClick={() => onRemove(point)} className={BUTTON}>
+                  Remove {point}
+                </button>
+              )}
             </div>
           </fieldset>
         )

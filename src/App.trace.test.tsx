@@ -1360,6 +1360,26 @@ describe('Trace mode', { timeout: 20_000 }, () => {
       expect(pointEntry('shockSwingarmEye')).toBeInTheDocument()
     })
 
+    it('starts the linkage again when the same template is picked over it', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await clickTemplate(user)
+      await user.clear(pointField('mainPivot X'))
+      await user.type(pointField('mainPivot X'), '-45{Enter}')
+      expect(pointEntry('mainPivot')).toHaveTextContent('placed')
+
+      await clickTemplate(user)
+      const asked = await screen.findByRole('dialog', { name: 'Replace the trace?' })
+      expect(asked).toHaveTextContent(/starts the linkage again/)
+      await user.click(within(asked).getByRole('button', { name: 'Replace' }))
+      expect(pointEntry('mainPivot')).toHaveTextContent('unplaced')
+      expect(pointField('mainPivot X')).not.toHaveValue(-45)
+
+      await user.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(pointField('mainPivot X')).toHaveValue(-45)
+    })
+
     it.each<[string, (user: User) => Promise<void>]>([
       ['opening a library bike', openLibrary],
       ['importing a file', importBikeFile],
@@ -1369,6 +1389,36 @@ describe('Trace mode', { timeout: 20_000 }, () => {
       await replace(user)
       expect(await within(panel(/^topology$/i)).findByText(/^Mobility/)).toBeInTheDocument()
       expect(dialog()).not.toBeInTheDocument()
+    })
+  })
+
+  describe('removing a point', () => {
+    it("offers no Remove on a ghost the linkage needs, but clears it once it's placed", async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await pickTemplate(user, 'single-pivot')
+      const remove = () =>
+        within(pointEntry('rearAxle')).queryByRole('button', { name: 'Remove rearAxle' })
+      expect(remove()).not.toBeInTheDocument()
+
+      await user.clear(pointField('rearAxle X'))
+      await user.type(pointField('rearAxle X'), '-420{Enter}')
+      expect(pointEntry('rearAxle')).toHaveTextContent('placed')
+      await user.click(remove()!)
+      expect(pointEntry('rearAxle')).toHaveTextContent('unplaced')
+      expect(remove()).not.toBeInTheDocument()
+    })
+
+    it('drops an unplaced pivot from the linkage', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await pickTemplate(user, 'single-pivot')
+      await user.click(
+        within(pointEntry('mainPivot')).getByRole('button', { name: 'Remove mainPivot' }),
+      )
+      expect(() => pointEntry('mainPivot')).toThrow()
     })
   })
 

@@ -412,6 +412,18 @@ describe('applyTemplate', () => {
     expect(applied.geometry.drivetrain).toEqual(project.geometry.drivetrain)
   })
 
+  it('starts an existing linkage again, clearing its points, typed values and constraints', () => {
+    const project = syntheticProject()
+    project.typed = { mainPivot: { x: 1, y: 2 } }
+    project.constraints = [{ a: 'mainPivot', b: 'rearAxle', length: 400, tolerance: 1 }]
+    const applied = applyTemplate(project, horst)
+    expect(applied.points).toEqual({})
+    expect(applied.typed).toEqual({})
+    expect(applied.provenance).toEqual({})
+    expect(applied.constraints).toEqual([])
+    expect(applied.calibration).toEqual(project.calibration)
+  })
+
   it('remembers the template picked, through a saved and re-opened project', () => {
     const applied = applyTemplate(syntheticProject(), horst)
     expect(applied.templateId).toBe('horst-4-bar')
@@ -425,6 +437,8 @@ describe('exporting a bike file from a template', () => {
     const project = syntheticProject()
     project.outlines = []
     project.provenance = {}
+    // A first pick, so the points placed before it are kept.
+    delete project.topology
     const { horstPivot, rockerPivot, ...placed } = project.points
     const started = applyTemplate({ ...project, points: placed }, horst)
 

@@ -85,6 +85,11 @@ const NO_POINTS: Readonly<Record<string, Point>> = {}
 
 const START: GuideNav = { skipped: [], visiting: null }
 
+const REPLACE_TRACE =
+  "This replaces your current trace with the one you're opening. Undo brings it back."
+const REPLACE_LINKAGE =
+  'This starts the linkage again on the template, clearing its placed points, typed values and constraints. Undo brings them back.'
+
 /** What the canvas is armed with for a walkthrough step: nothing for the photo or template. */
 function armFor(step: GuideStep | null): Armed | null {
   if (step?.kind === 'landmark') return { kind: 'landmark', name: step.landmark, guided: true }
@@ -131,7 +136,10 @@ export default function TraceMode({
   /** The last photo decoded, kept through undo so redoing its load shows it again. */
   const [decoded, setDecoded] = useState<{ bitmap: ImageBitmap; sha256: string } | null>(null)
   /** A replace waiting on the user to agree to lose the current trace. */
-  const [pendingReplace, setPendingReplace] = useState<(() => void) | null>(null)
+  const [pendingReplace, setPendingReplace] = useState<{
+    run: () => void
+    message: string
+  } | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
@@ -187,8 +195,8 @@ export default function TraceMode({
   }, [active, pendingReplace])
 
   /** Runs `replace` now on a trace with nothing to lose, otherwise once the user agrees. */
-  const confirmReplace = (replace: () => void) => {
-    if (hasWork(project)) setPendingReplace(() => replace)
+  const confirmReplace = (replace: () => void, message = REPLACE_TRACE) => {
+    if (hasWork(project)) setPendingReplace({ run: replace, message })
     else replace()
   }
 
@@ -417,7 +425,7 @@ export default function TraceMode({
       if (guided) setArmed(armFor(shownStep(applied, nav)))
     }
     // A template replaces only the linkage, so there's nothing to lose until one is picked.
-    if (project.topology) confirmReplace(apply)
+    if (project.topology) confirmReplace(apply, REPLACE_LINKAGE)
     else apply()
   }
 
@@ -737,12 +745,12 @@ export default function TraceMode({
       {pendingReplace && (
         <ConfirmDialog
           title="Replace the trace?"
-          message="This replaces your current trace with the one you're opening. Undo brings it back."
+          message={pendingReplace.message}
           confirmLabel="Replace"
           onCancel={() => setPendingReplace(null)}
           onConfirm={() => {
             setPendingReplace(null)
-            pendingReplace()
+            pendingReplace.run()
           }}
         />
       )}

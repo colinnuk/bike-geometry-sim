@@ -411,16 +411,20 @@ export function importFile(json: unknown): ImportFileResult {
 }
 
 /**
- * Starts a project on a template: its id and its topology, and nothing else.
- * Its points not yet placed show as ghosts (see `ghostPoints`). The project's
- * drivetrain is kept.
+ * Starts a project on a template: its id and its topology. Its points not yet
+ * placed show as ghosts (see `ghostPoints`). The project's drivetrain is kept.
+ * Over an existing linkage it starts the linkage again, so the old one's
+ * points, typed values and constraints go too; a first pick keeps points
+ * placed before it.
  */
 export function applyTemplate(project: TraceProject, template: TopologyTemplate): TraceProject {
   const bodies = new Set(template.topology.bodies.map((b) => b.id))
-  return {
+  const started = {
     ...project,
     templateId: template.id,
     topology: template.topology,
     outlines: project.outlines.filter((o) => bodies.has(o.body)),
   }
+  if (!project.topology) return started
+  return { ...started, points: {}, typed: {}, provenance: {}, constraints: [] }
 }

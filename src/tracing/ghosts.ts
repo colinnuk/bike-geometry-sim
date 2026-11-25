@@ -13,16 +13,23 @@ export function projectTemplate(project: TraceProject): TopologyTemplate | null 
   return TEMPLATES.find((t) => t.id === project.templateId) ?? null
 }
 
-/** Every point the linkage names. */
-function linkagePoints(topology: Topology): Set<string> {
-  return new Set([
-    ...topology.bodies.flatMap((b) => b.points),
+/**
+ * The points the linkage can't do without: the shock eyes, rear axle, idler
+ * and jackshaft. Removing one only clears where it was placed.
+ */
+export function requiredPoints(topology: Topology): string[] {
+  return [
     topology.shock.bodyEye,
     topology.shock.shaftEye,
     topology.rearAxle,
     ...(topology.idler ? [topology.idler.point] : []),
     ...(topology.jackshaft ? [topology.jackshaft.point] : []),
-  ])
+  ]
+}
+
+/** Every point the linkage names. */
+function linkagePoints(topology: Topology): Set<string> {
+  return new Set([...topology.bodies.flatMap((b) => b.points), ...requiredPoints(topology)])
 }
 
 /** The template's points still in the linkage, in template order. */
