@@ -80,11 +80,28 @@ const DRAGGABLE: ReadonlySet<Marker['kind']> = new Set([
   'vertex',
   'midpoint',
 ])
+/** The magnifier shown while placing or dragging: its zoom over the view, size and offset from the cursor (CSS px). */
+const LOUPE_ZOOM = 3.5
+const LOUPE_RADIUS = 60
+const LOUPE_OFFSET = 80
+/** The crosshair stops short of the centre, so the pixel under it stays visible. */
+const CROSSHAIR_GAP = 4
 const SHAPE_FILL = { idle: 'rgba(51, 65, 85, 0.3)', selected: 'rgba(15, 118, 110, 0.35)' }
 const SHAPE_EDGE = { idle: '#334155', selected: '#0f766e' }
 
 type Gesture =
   { kind: 'drag'; id: string; grab: Point; moved: boolean } | { kind: 'pan'; last: Point }
+
+/** Up and right of the cursor, flipped to whichever side keeps the loupe on the canvas. */
+function loupeCentre(cursor: Point, canvas: { width: number; height: number }): Point {
+  const fits = (v: number, max: number) => v - LOUPE_RADIUS >= 0 && v + LOUPE_RADIUS <= max
+  const x = cursor.x + LOUPE_OFFSET
+  const y = cursor.y - LOUPE_OFFSET
+  return {
+    x: fits(x, canvas.width) ? x : cursor.x - LOUPE_OFFSET,
+    y: fits(y, canvas.height) ? y : cursor.y + LOUPE_OFFSET,
+  }
+}
 
 /** The photo with zoom, pan, point placement and marker dragging. */
 export default function TraceCanvas({
@@ -108,6 +125,8 @@ export default function TraceCanvas({
   const [size, setSize] = useState<{ width: number; height: number; dpr: number } | null>(null)
   const [view, setView] = useState<PhotoView>(UNIT_VIEW)
   const [gesture, setGesture] = useState<Gesture | null>(null)
+  /** The pointer over the canvas, in CSS px, or null once it leaves. */
+  const [hover, setHover] = useState<Point | null>(null)
   const [fittedFor, setFittedFor] = useState<Props['photoSize']>(null)
 
   useEffect(() => {
@@ -237,7 +256,52 @@ export default function TraceCanvas({
       }
       if (marker.label && marker.kind !== 'fitted') ctx.fillText(marker.label, x + 9, y - 7)
     }
-  }, [image, markers, links, shapes, draft, size, view])
+
+    // The loupe magnifies where a click or drag would put the point.
+    const dragging = gesture?.kind === 'drag' ? gesture : null
+    if (image && hover && (armed || dragging)) {
+      const at = dragging ? { x: hover.x + dragging.grab.x, y: hover.y + dragging.grab.y } : hover
+      const focus = toPhoto(view, at)
+      const centre = loupeCentre(at, size)
+      const scale = view.scale * LOUPE_ZOOM
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(centre.x, centre.y, LOUPE_RADIUS, 0, 2 * Math.PI)
+      ctx.clip()
+      ctx.fillStyle = '#e2e8f0'
+      ctx.fill()
+      ctx.setTransform(
+        dpr * scale,
+        0,
+        0,
+        dpr * scale,
+        dpr * (centre.x - focus.x * scale),
+        dpr * (centre.y - focus.y * scale),
+      )
+      ctx.drawImage(image, 0, 0)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.restore()
+
+      ctx.lineWidth = 1
+      ctx.strokeStyle = '#dc2626'
+      ctx.beginPath()
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        ctx.moveTo(centre.x + dx * CROSSHAIR_GAP, centre.y + dy * CROSSHAIR_GAP)
+        ctx.lineTo(centre.x + dx * LOUPE_RADIUS, centre.y + dy * LOUPE_RADIUS)
+      }
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = '#334155'
+      ctx.beginPath()
+      ctx.arc(centre.x, centre.y, LOUPE_RADIUS, 0, 2 * Math.PI)
+      ctx.stroke()
+    }
+  }, [image, markers, links, shapes, draft, size, view, armed, gesture, hover])
 
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {
@@ -294,6 +358,7 @@ export default function TraceCanvas({
         }}
         onPointerDown={(event) => {
           const at = pointerAt(event)
+          setHover(at)
           event.currentTarget.setPointerCapture?.(event.pointerId)
           if (event.button === 0) {
             const marker = markerAt(at)
@@ -316,8 +381,9 @@ export default function TraceCanvas({
           setGesture({ kind: 'pan', last: at })
         }}
         onPointerMove={(event) => {
-          if (!gesture) return
           const at = pointerAt(event)
+          setHover(at)
+          if (!gesture) return
           if (gesture.kind === 'drag') {
             if (!gesture.moved) setGesture({ ...gesture, moved: true })
             onDrag(
@@ -331,6 +397,7 @@ export default function TraceCanvas({
         }}
         onPointerUp={endGesture}
         onPointerCancel={endGesture}
+        onPointerLeave={() => setHover(null)}
       />
       <div className="absolute top-2 right-2 flex gap-1">
         <button

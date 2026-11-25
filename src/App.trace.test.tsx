@@ -939,6 +939,129 @@ describe('Trace mode', () => {
     })
   })
 
+  describe('zoom loupe', () => {
+    /** The calls of the canvas's last full redraw, which starts by filling the background. */
+    function lastFrame() {
+      const starts = ctx.calls.flatMap((c, i) =>
+        c.name === 'fillRect' && c.args[0] === 0 && c.args[1] === 0 ? [i] : [],
+      )
+      return ctx.calls.slice(starts.at(-1) ?? 0)
+    }
+
+    /**
+     * The loupe in the last frame, if drawn: its centre, and the photo position
+     * at that centre, checked to be magnified ~3.5× from the main view.
+     */
+    function drawnLoupe() {
+      const frame = lastFrame()
+      const clip = frame.findIndex((c) => c.name === 'clip')
+      if (clip < 0) return null
+      const circle = frame
+        .slice(0, clip)
+        .filter((c) => c.name === 'arc')
+        .at(-1)!
+      const [cx, cy] = circle.args as number[]
+      const imageTransforms = frame
+        .filter((c, i) => c.name === 'setTransform' && frame[i + 1]?.name === 'drawImage')
+        .map((c) => c.args as number[])
+      expect(imageTransforms).toHaveLength(2)
+      const [main, zoomed] = imageTransforms as [number[], number[]]
+      expect(zoomed[0]! / main[0]!).toBeCloseTo(3.5)
+      const photo = { x: (cx! - zoomed[4]!) / zoomed[0]!, y: (cy! - zoomed[5]!) / zoomed[3]! }
+      // Where that photo position is on the main view.
+      const screenAt = { x: main[4]! + photo.x * main[0]!, y: main[5]! + photo.y * main[3]! }
+      return { centre: { x: cx!, y: cy! }, screenAt }
+    }
+
+    /** True if strokes cross at a point, horizontally and vertically. */
+    function crosshairAt(at: Point) {
+      const segments = ctx.strokedPaths().flatMap((p) => p.segments)
+      const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
+      const horizontal = segments.some(([p, q]) => near(p.y, at.y) && near(q.y, at.y))
+      const vertical = segments.some(([p, q]) => near(p.x, at.x) && near(q.x, at.x))
+      return horizontal && vertical
+    }
+
+    function hover(x: number, y: number) {
+      fireEvent.pointerMove(photoCanvas(), { clientX: x, clientY: y, pointerId: 1 })
+    }
+
+    async function photoOnSizedCanvas() {
+      const resize = stubResize()
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      act(() => resize(1000, 600))
+      return user
+    }
+
+    it('magnifies the photo under the cursor, with a crosshair, while a landmark is armed', async () => {
+      const user = await photoOnSizedCanvas()
+      await user.click(within(panel(/^calibration$/i)).getByRole('button', { name: 'Place bb' }))
+      ctx.calls.length = 0
+      hover(400, 300)
+
+      const loupe = drawnLoupe()
+      expect(loupe).not.toBeNull()
+      expect(loupe!.screenAt.x).toBeCloseTo(400)
+      expect(loupe!.screenAt.y).toBeCloseTo(300)
+      expect(Math.hypot(loupe!.centre.x - 400, loupe!.centre.y - 300)).toBeLessThan(150)
+      expect(crosshairAt(loupe!.centre)).toBe(true)
+
+      // Gone once the pointer leaves the canvas.
+      fireEvent.pointerLeave(photoCanvas(), { pointerId: 1 })
+      expect(drawnLoupe()).toBeNull()
+    })
+
+    it('shows nothing while nothing is armed or dragged', async () => {
+      const user = await photoOnSizedCanvas()
+      hover(400, 300)
+      expect(drawnLoupe()).toBeNull()
+
+      // Placing the armed landmark disarms it, and the loupe goes.
+      await user.click(within(panel(/^calibration$/i)).getByRole('button', { name: 'Place bb' }))
+      hover(400, 300)
+      expect(drawnLoupe()).not.toBeNull()
+      clickPhoto(400, 300)
+      hover(410, 300)
+      expect(drawnLoupe()).toBeNull()
+    })
+
+    it('follows a marker being dragged, and goes when it is let go', async () => {
+      const user = await photoOnSizedCanvas()
+      await user.click(within(panel(/^calibration$/i)).getByRole('button', { name: 'Place bb' }))
+      clickPhoto(400, 300)
+      const bb = drawnAt('bb')
+
+      const canvas = photoCanvas()
+      fireEvent.pointerDown(canvas, { button: 0, clientX: bb.x, clientY: bb.y, pointerId: 1 })
+      fireEvent.pointerMove(canvas, { clientX: bb.x + 30, clientY: bb.y + 20, pointerId: 1 })
+      const loupe = drawnLoupe()
+      expect(loupe).not.toBeNull()
+      expect(loupe!.screenAt.x).toBeCloseTo(bb.x + 30)
+      expect(loupe!.screenAt.y).toBeCloseTo(bb.y + 20)
+
+      fireEvent.pointerUp(canvas, { clientX: bb.x + 30, clientY: bb.y + 20, pointerId: 1 })
+      expect(drawnLoupe()).toBeNull()
+    })
+
+    it('shows while clicking out outline vertices', async () => {
+      const user = await photoOnSizedCanvas()
+      await pickTemplate(user, 'single-pivot')
+      const outlines = panel(/^outlines$/i)
+      await user.selectOptions(within(outlines).getByRole('combobox', { name: 'Outline body' }), [
+        'swingarm',
+      ])
+      await user.click(within(outlines).getByRole('button', { name: 'Draw outline' }))
+      clickPhoto(300, 300)
+      hover(350, 320)
+
+      const loupe = drawnLoupe()
+      expect(loupe).not.toBeNull()
+      expect(loupe!.screenAt.x).toBeCloseTo(350)
+      expect(loupe!.screenAt.y).toBeCloseTo(320)
+    })
+  })
+
   describe('undo and redo', () => {
     const undo = () => screen.getByRole('button', { name: 'Undo' })
     const redo = () => screen.getByRole('button', { name: 'Redo' })
