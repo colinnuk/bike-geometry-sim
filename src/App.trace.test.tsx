@@ -447,6 +447,96 @@ describe('Trace mode', () => {
     ).toBeInTheDocument()
   })
 
+  describe('Next step bar', () => {
+    const bar = () => within(screen.getByRole('region', { name: 'Next step' }))
+    const armedFor = (name: string) =>
+      screen.queryByText(new RegExp(`Click the photo to place ${name}\\.`))
+
+    it('shows the current step and arms the canvas for it, moving on as each is placed', async () => {
+      const user = await enterTraceMode()
+      expect(bar().getByText('Load a side-on photo of the bike.')).toBeInTheDocument()
+
+      await loadPhoto(user)
+      expect(bar().getByText('Click the centre of the rear axle.')).toBeInTheDocument()
+      await user.click(bar().getByRole('button', { name: 'Place rearAxle' }))
+      expect(armedFor('rearAxle')).toBeInTheDocument()
+
+      clickPhoto(500, 600)
+      const calibration = panel(/^calibration$/i)
+      expect(
+        within(calibration).getByRole('button', { name: 'Clear rearAxle' }),
+      ).toBeInTheDocument()
+      expect(bar().getByText('Click the centre of the front axle.')).toBeInTheDocument()
+      expect(armedFor('frontAxle')).toBeInTheDocument()
+
+      clickPhoto(1500, 600)
+      expect(
+        within(calibration).getByRole('button', { name: 'Clear frontAxle' }),
+      ).toBeInTheDocument()
+      expect(bar().getByText('Click the centre of the bottom bracket.')).toBeInTheDocument()
+    })
+
+    it('skips and goes back, and follows what is placed through the panels', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+
+      // The panels work as before, and the bar follows them.
+      const calibration = panel(/^calibration$/i)
+      await user.click(within(calibration).getByRole('button', { name: 'Place rearAxle' }))
+      clickPhoto(500, 600)
+      expect(bar().getByText('Click the centre of the front axle.')).toBeInTheDocument()
+      expect(armedFor('frontAxle')).not.toBeInTheDocument()
+
+      await user.click(bar().getByRole('button', { name: 'Skip' }))
+      expect(bar().getByText('Click the centre of the bottom bracket.')).toBeInTheDocument()
+      expect(armedFor('bb')).toBeInTheDocument()
+      await user.click(bar().getByRole('button', { name: 'Back' }))
+      expect(bar().getByText('Click the centre of the front axle.')).toBeInTheDocument()
+      expect(armedFor('frontAxle')).toBeInTheDocument()
+      // Steps already done can be gone back to.
+      await user.click(bar().getByRole('button', { name: 'Back' }))
+      expect(bar().getByText('Click the centre of the rear axle.')).toBeInTheDocument()
+      expect(armedFor('rearAxle')).toBeInTheDocument()
+      await user.click(bar().getByRole('button', { name: 'Back' }))
+      expect(bar().getByText('Load a side-on photo of the bike.')).toBeInTheDocument()
+      expect(bar().getByRole('button', { name: 'Back' })).toBeDisabled()
+      await user.click(bar().getByRole('button', { name: 'Skip' }))
+      expect(bar().getByText('Click the centre of the rear axle.')).toBeInTheDocument()
+      await user.click(bar().getByRole('button', { name: 'Skip' }))
+      expect(bar().getByText('Click the centre of the front axle.')).toBeInTheDocument()
+    })
+
+    it('offers the template, then shows each template point with its description and diagram', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      for (let i = 0; i < 8; i++) await user.click(bar().getByRole('button', { name: 'Skip' }))
+      expect(
+        bar().getByText('Click where the rear tyre meets the ground, below the axle.'),
+      ).toBeInTheDocument()
+      expect(bar().getByText('optional')).toBeInTheDocument()
+      await user.click(bar().getByRole('button', { name: 'Skip' }))
+
+      expect(bar().getByText('Pick the template closest to its linkage.')).toBeInTheDocument()
+      await user.selectOptions(bar().getByRole('combobox', { name: 'Template' }), ['horst-4-bar'])
+      await user.click(bar().getByRole('button', { name: 'Use template' }))
+      await replaceIfAsked(user)
+
+      expect(bar().getByText('Place mainPivot.')).toBeInTheDocument()
+      expect(armedFor('mainPivot')).toBeInTheDocument()
+      expect(bar().getByRole('note')).toHaveTextContent(
+        'chainstay to front triangle, just above and behind the BB',
+      )
+      const diagram = bar().getByRole('img', { name: 'mainPivot in the Horst 4-bar linkage' })
+      expect(
+        diagram.querySelector('circle[data-highlighted="true"]')?.getAttribute('data-point'),
+      ).toBe('mainPivot')
+
+      // A typed point counts as placed.
+      await user.type(pointField('mainPivot X'), '-50{Enter}')
+      expect(bar().getByText('Place horstPivot.')).toBeInTheDocument()
+    })
+  })
+
   describe('ghost template points', () => {
     /** The single-pivot template picked on a photo calibrated at 2 mm/px, drawn at half size. */
     async function ghostsOnPhoto() {

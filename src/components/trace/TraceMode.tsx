@@ -13,6 +13,14 @@ import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
 import { ghostPoints, projectTemplate, templatePoints, unplacedPoints } from '../../tracing/ghosts'
+import {
+  backStep,
+  guideSteps,
+  shownStep,
+  skipStep,
+  type GuideNav,
+  type GuideStep,
+} from '../../tracing/guide'
 import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
@@ -34,6 +42,7 @@ import CalibrationPanel from './CalibrationPanel'
 import ConfirmDialog from './ConfirmDialog'
 import FilePanel from './FilePanel'
 import GeometryPanel from './GeometryPanel'
+import GuideBar from './GuideBar'
 import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
 import { BUTTON, FIELD } from './format'
@@ -41,9 +50,10 @@ import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
 
+/** `guided`: armed by the Next step bar, which arms the following step once this one is placed. */
 type Armed =
-  | { kind: 'landmark'; name: CalibrationLandmark }
-  | { kind: 'point'; name: string }
+  | { kind: 'landmark'; name: CalibrationLandmark; guided?: boolean }
+  | { kind: 'point'; name: string; guided?: boolean }
   /** Clicking out a new outline's path on `body`, or (with `outline`) a hole in that outline. */
   | { kind: 'outline'; body: string; outline: number | null; ring: Point[] }
 
@@ -72,6 +82,26 @@ interface Props {
 }
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
+
+const START: GuideNav = { skipped: [], visiting: null }
+
+/** What the canvas is armed with for a walkthrough step: nothing for the photo or template. */
+function armFor(step: GuideStep | null): Armed | null {
+  if (step?.kind === 'landmark') return { kind: 'landmark', name: step.landmark, guided: true }
+  if (step?.kind === 'point') return { kind: 'point', name: step.point, guided: true }
+  return null
+}
+
+/** Whether two armings place the same landmark or point. */
+function sameTarget(a: Armed | null, b: Armed | null) {
+  return (
+    a !== null &&
+    b !== null &&
+    a.kind === b.kind &&
+    a.kind !== 'outline' &&
+    a.name === (b as typeof a).name
+  )
+}
 
 const traceHistory = withHistory(traceReducer)
 
@@ -107,6 +137,8 @@ export default function TraceMode({
   const [editing, setEditing] = useState<number | null>(null)
   const [selectedVertex, setSelectedVertex] = useState<VertexRef | null>(null)
   const [heldOutlines, setHeldOutlines] = useState<MmOutline[]>([])
+  const [nav, setNav] = useState<GuideNav>(START)
+  const photoInput = useRef<HTMLInputElement>(null)
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
   useEffect(() => () => decoded?.bitmap.close(), [decoded])
@@ -154,6 +186,12 @@ export default function TraceMode({
     if (hasWork(project)) setPendingReplace(() => replace)
     else replace()
   }
+
+  const guide = useMemo(() => {
+    const steps = guideSteps(project, nav.skipped)
+    const shown = shownStep(project, nav)
+    return { steps, shown, position: shown ? steps.findIndex((s) => s.id === shown.id) : -1 }
+  }, [project, nav])
 
   const results = useMemo(() => traceResults(project), [project])
   const targets = useMemo(() => landmarkTargets(project.geometry) ?? {}, [project.geometry])
@@ -293,9 +331,27 @@ export default function TraceMode({
       setArmed({ ...armed, ring: [...armed.ring, at] })
       return
     }
-    if (armed.kind === 'landmark') dispatch({ type: 'placeLandmark', landmark: armed.name, at })
-    else dispatch({ type: 'placePoint', point: armed.name, at })
-    setArmed(null)
+    const action: TraceAction =
+      armed.kind === 'landmark'
+        ? { type: 'placeLandmark', landmark: armed.name, at }
+        : { type: 'placePoint', point: armed.name, at }
+    dispatch(action)
+    // Placing the bar's step moves the walkthrough on, armed for the next.
+    if (armed.guided && sameTarget(armed, armFor(guide.shown))) {
+      const next = traceReducer(project, action)
+      const moved = nav.visiting === null ? nav : skipStep(next, nav)
+      setNav(moved)
+      setArmed(armFor(shownStep(next, moved)))
+    } else {
+      setArmed(null)
+    }
+  }
+  /** Moves the walkthrough, arming the canvas for the step it lands on. */
+  const walk = (move: (project: TraceProject, nav: GuideNav) => GuideNav) => {
+    const moved = move(project, nav)
+    setNav(moved)
+    setEditing(null)
+    setArmed(armFor(shownStep(project, moved)))
   }
   /** Grabbing a midpoint inserts a vertex there, which is dragged instead. */
   const grab = (id: string) => {
@@ -335,6 +391,7 @@ export default function TraceMode({
     setArmed(null)
     setEditing(null)
     setHeldOutlines([])
+    setNav(START)
     dispatch({ type: 'replace', project: next })
   }
 
@@ -345,11 +402,15 @@ export default function TraceMode({
     return `${bike.brand} ${bike.model} ${bike.size} (${config?.label ?? configurationId})`
   }, [library])
 
-  const pickTemplate = (id: string) => {
+  /** Starts the linkage on a template; from the bar, arms the walkthrough's next step. */
+  const pickTemplate = (id: string, guided = false) => {
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
-    confirmReplace(() => dispatch({ type: 'replace', project: applied }))
+    confirmReplace(() => {
+      dispatch({ type: 'replace', project: applied })
+      if (guided) setArmed(armFor(shownStep(applied, nav)))
+    })
   }
 
   const { brand, model, size } = project.bike
@@ -400,6 +461,7 @@ export default function TraceMode({
             Photo
           </h3>
           <input
+            ref={photoInput}
             type="file"
             accept="image/*"
             aria-label="Photo file"
@@ -605,6 +667,23 @@ export default function TraceMode({
         />
       </aside>
       <main className="flex min-h-[60vh] flex-1 flex-col gap-4 p-4 md:min-h-0">
+        <GuideBar
+          step={guide.shown}
+          position={guide.position + 1}
+          total={guide.steps.length}
+          armed={sameTarget(armed, armFor(guide.shown))}
+          template={projectTemplate(project)}
+          canBack={guide.position !== 0}
+          onArm={() => {
+            const next = armFor(guide.shown)
+            setEditing(null)
+            setArmed(sameTarget(armed, next) ? null : next)
+          }}
+          onPhoto={() => photoInput.current?.click()}
+          onTemplate={(id) => pickTemplate(id, true)}
+          onSkip={() => walk(skipStep)}
+          onBack={() => walk(backStep)}
+        />
         <div className="flex min-h-[50vh] flex-1 md:min-h-0">
           <TraceCanvas
             image={image}
