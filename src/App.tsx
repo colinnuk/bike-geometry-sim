@@ -13,6 +13,7 @@ import {
   useAppState,
   type AppAction,
 } from './app/appState'
+import { openFile } from './app/openFile'
 import { usePlayback } from './app/usePlayback'
 import BikeCanvas from './components/BikeCanvas'
 import ChartPanel from './components/ChartPanel'
@@ -32,13 +33,19 @@ import TraceMode from './components/trace/TraceMode'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
+import type { Selection } from './library/selection'
 import { newProject } from './tracing/session'
 import type { TraceProject } from './tracing/traceSchema'
 
 const NO_COGS: readonly number[] = []
 
+/** The canvas refits per size file, library or loaded. */
+function fitKey(selection: Selection): string {
+  return selection.source === 'library' ? selection.path : `loaded:${selection.key}`
+}
+
 export default function App() {
-  const { state, dispatch, select } = useAppState()
+  const { state, dispatch, select, addLoaded } = useAppState()
   const {
     index,
     selection,
@@ -56,6 +63,8 @@ export default function App() {
   const [tracing, setTracing] = useState(false)
   /** Started on first entry and kept, so leaving Trace mode doesn't lose the trace. */
   const [traceStart, setTraceStart] = useState<TraceProject | null>(null)
+  /** Why the last opened file wasn't loaded; the current bike stays. */
+  const [openErrors, setOpenErrors] = useState<string[] | null>(null)
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
@@ -147,6 +156,17 @@ export default function App() {
     setTracing(true)
   }
 
+  const open = async (file: File) => {
+    const opened = openFile(file.name, await file.text())
+    if (!opened.ok) {
+      setOpenErrors(opened.errors)
+      return
+    }
+    setOpenErrors(null)
+    setPlaying(false)
+    addLoaded(opened.bike)
+  }
+
   return (
     <>
       {traceStart && (
@@ -185,10 +205,24 @@ export default function App() {
               {loadError}
             </p>
           )}
+          {openErrors && (
+            <div
+              role="alert"
+              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
+            >
+              <p>The file wasn’t opened.</p>
+              <ul className="list-disc pl-5">
+                {openErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {index && selection && bike && configurationId && (
             <LibraryPicker
               index={index}
               selection={selection}
+              loaded={state.loaded}
               bike={bike}
               configurationId={configurationId}
               onSelect={(request) => {
@@ -198,6 +232,21 @@ export default function App() {
               onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}
             />
           )}
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
+            Open a bike file
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="Open file"
+              className="w-40 text-sm"
+              onChange={async (e) => {
+                const input = e.target
+                const file = input.files?.[0]
+                if (file) await open(file)
+                input.value = ''
+              }}
+            />
+          </label>
           {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
           {workingCopy && (
             <>
@@ -307,7 +356,7 @@ export default function App() {
                 points={pose.points}
                 linkage={pose.linkage}
                 bounds={bounds ?? undefined}
-                fitKey={selection?.path}
+                fitKey={selection && fitKey(selection)}
                 handles={handles}
                 onDrag={dragPivot}
               >

@@ -1892,6 +1892,143 @@ describe('Load errors', () => {
   })
 })
 
+describe('Opening a bike file', () => {
+  /** Acme Ridge L, edited so it's told apart from the library copy: reach 505 in Low. */
+  function ridgeFile(): BikeFile {
+    const ridge = structuredClone(LIBRARY['acme/ridge-2025/L.json']) as BikeFile
+    ridge.configurations[1]!.frame.reach = 505
+    return ridge
+  }
+
+  async function openFile(contents: unknown, name = 'L.json') {
+    const user = userEvent.setup()
+    const text = typeof contents === 'string' ? contents : JSON.stringify(contents)
+    await user.upload(
+      screen.getByLabelText('Open file'),
+      new File([text], name, { type: 'application/json' }),
+    )
+    return user
+  }
+
+  it('the picker has no Loaded bikes group until a file is opened', async () => {
+    await renderApp()
+
+    expect(optionLabels(picker('Brand'))).toEqual(['Acme', 'Generic'])
+    expect(within(picker('Brand')).queryAllByRole('group')).toHaveLength(0)
+  })
+
+  it('opens a bike file under Loaded bikes, with all its configurations', async () => {
+    await renderApp()
+
+    await openFile(ridgeFile())
+
+    await waitForInput('Reach', 505)
+    expect(screen.getByRole('option', { name: 'Loaded bikes', selected: true })).toBeInTheDocument()
+    expect(optionLabels(picker('Model'))).toEqual(['Acme Ridge 2025'])
+    expect(optionLabels(picker('Size'))).toEqual(['L'])
+    expect(optionLabels(picker('Configuration'))).toEqual(['High', 'Low'])
+    expect(screen.getByRole('option', { name: 'Low', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /derived geometry/i })).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.selectOptions(picker('Configuration'), 'High')
+    expect(inputValue('Reach')).toBe(500)
+  })
+
+  it('selecting a loaded bike again comes from memory, and Reset returns to the file', async () => {
+    const fetchMock = stubLibrary()
+    await renderApp()
+    const user = await openFile(ridgeFile())
+    await waitForInput('Reach', 505)
+
+    await user.selectOptions(picker('Brand'), 'Generic')
+    await waitForInput('Reach', 460)
+    expect(picker('Model')).toHaveValue('generic/hardtail')
+    const fetches = fetchMock.mock.calls.length
+    await user.selectOptions(picker('Brand'), 'Loaded bikes')
+    await waitForInput('Reach', 505)
+    expect(fetchMock.mock.calls.length).toBe(fetches)
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Reach' }), { target: { value: '520' } })
+    await user.click(screen.getByRole('button', { name: /reset to selected/i }))
+    expect(inputValue('Reach')).toBe(505)
+  })
+
+  it('a loaded copy of a library bike leaves the library entry alone', async () => {
+    await renderApp()
+    const user = await openFile(ridgeFile())
+    await waitForInput('Reach', 505)
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    await user.selectOptions(picker('Size'), 'L')
+
+    await waitForInput('Reach', 495)
+    expect(optionLabels(picker('Model'))).toEqual(['Ridge 2025'])
+  })
+
+  it('re-opening a bike file with the same brand, model, year and size replaces it', async () => {
+    await renderApp()
+    await openFile(ridgeFile())
+    await waitForInput('Reach', 505)
+    const edited = ridgeFile()
+    edited.configurations[1]!.frame.reach = 510
+    const small = structuredClone(LIBRARY['acme/ridge-2025/S.json'])
+
+    await openFile(edited)
+    await waitForInput('Reach', 510)
+    await openFile(small, 'S.json')
+    await waitForInput('Reach', 430)
+
+    expect(optionLabels(picker('Model'))).toEqual(['Acme Ridge 2025'])
+    // In the order they were opened.
+    expect(optionLabels(picker('Size'))).toEqual(['L', 'S'])
+    const user = userEvent.setup()
+    await user.selectOptions(picker('Size'), 'L')
+    await waitForInput('Reach', 510)
+  })
+
+  it('a file that isn’t a bike file shows an alert and keeps the current bike', async () => {
+    await renderApp()
+
+    await openFile({ hello: 1 }, 'other.json')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/other\.json.*Not a bike file/)
+    expect(inputValue('Reach')).toBe(470)
+    expect(picker('Brand')).toHaveValue('Generic')
+  })
+
+  it('an invalid bike file lists its errors and keeps the current bike', async () => {
+    await renderApp()
+
+    await openFile({ ...ridgeFile(), schemaVersion: 2 })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/schemaVersion/)
+    expect(inputValue('Reach')).toBe(470)
+    expect(within(picker('Brand')).queryByRole('option', { name: 'Loaded bikes' })).toBeNull()
+  })
+
+  it('a file that isn’t JSON shows an alert, cleared by a good file', async () => {
+    await renderApp()
+
+    await openFile('{not json', 'broken.json')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/broken\.json.*valid JSON/)
+
+    await openFile(ridgeFile())
+    await waitForInput('Reach', 505)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('a tracing project isn’t opened in the main view yet', async () => {
+    await renderApp()
+
+    await openFile({ traceVersion: 1 }, 'L.trace.json')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tracing project/i)
+    expect(inputValue('Reach')).toBe(470)
+  })
+})
+
 describe('Drawing', () => {
   let ctx: ReturnType<typeof recordingContext>
   let resize: (width: number, height: number) => void
