@@ -1,5 +1,5 @@
 import type { Point } from '../../geometry/solve'
-import type { CalibrationResult } from '../../tracing/fit'
+import { tyreDiameter, type CalibrationResult } from '../../tracing/fit'
 import {
   CALIBRATION_LANDMARKS,
   DIMENSION_ENDS,
@@ -11,14 +11,19 @@ import OptionalNumberInput from '../OptionalNumberInput'
 import { BUTTON, FIELD, mm, signedMm } from './format'
 
 const DIMENSION_LABELS: Record<Dimension, string> = {
-  wheelbase: 'Wheelbase',
   chainstay: 'Chainstay',
   eyeToEye: 'Eye to eye',
-  wheelDiameter: 'Wheel diameter',
+  frontTyreDiameter: 'Front tyre outer diameter',
+  rearTyreDiameter: 'Rear tyre outer diameter',
+}
+
+const TYRES: Partial<Record<Dimension, 'front' | 'rear'>> = {
+  frontTyreDiameter: 'front',
+  rearTyreDiameter: 'rear',
 }
 
 interface Props {
-  calibration: TraceProject['calibration']
+  project: TraceProject
   /** Where each landmark sits on the bike, mm; the rest only enter through dimensions. */
   targets: Partial<Record<CalibrationLandmark, Point>>
   result: CalibrationResult | null
@@ -30,7 +35,7 @@ interface Props {
 
 /** Landmarks to click and known dimensions, and how well the photo fits them. */
 export default function CalibrationPanel({
-  calibration,
+  project,
   targets,
   result,
   armed,
@@ -38,9 +43,19 @@ export default function CalibrationPanel({
   onRemove,
   onDimension,
 }: Props) {
+  const { calibration } = project
   const fit = result?.ok ? result.fit : null
   const landmarkResidual = (name: string) => fit?.landmarks.find((l) => l.name === name)?.residual
   const dimensionResidual = (name: string) => fit?.distances.find((d) => d.name === name)?.residual
+  const residualCell = (name: string) => {
+    const residual = dimensionResidual(name)
+    return (
+      <td className="pl-2 text-right tabular-nums">
+        {residual !== undefined ? signedMm(residual) : ''}
+      </td>
+    )
+  }
+  const wheelbase = project.geometry.published?.wheelbase
 
   return (
     <section aria-labelledby="trace-calibration" className="flex flex-col gap-2">
@@ -92,27 +107,46 @@ export default function CalibrationPanel({
       </table>
       <table className="text-sm">
         <tbody>
+          <tr>
+            <th scope="row" className="pr-2 text-left font-normal" title="rearAxle to frontAxle">
+              Wheelbase
+            </th>
+            <td className="w-24 tabular-nums">
+              {wheelbase !== undefined ? mm(wheelbase) : 'not set'}
+              <span className="block text-xs text-slate-500">
+                edit in Geometry → Published wheelbase
+              </span>
+            </td>
+            {residualCell('wheelbase')}
+          </tr>
           {(Object.keys(DIMENSION_ENDS) as Dimension[]).map((dimension) => {
-            const residual = dimensionResidual(dimension)
             const [a, b] = DIMENSION_ENDS[dimension]
+            const tyre = TYRES[dimension]
+            const effective = tyre ? tyreDiameter(project, tyre) : null
             return (
               <tr key={dimension}>
                 <th scope="row" className="pr-2 text-left font-normal" title={`${a} to ${b}`}>
                   {DIMENSION_LABELS[dimension]}
+                  {tyre && (
+                    <span className="block text-xs text-slate-500">
+                      Ground to the top of the tyre, not the rim size.
+                    </span>
+                  )}
                 </th>
                 <td className="w-24">
                   <OptionalNumberInput
                     aria-label={DIMENSION_LABELS[dimension]}
-                    value={calibration.dimensions[dimension] ?? null}
+                    value={effective?.length ?? calibration.dimensions[dimension] ?? null}
                     onChange={(length) => onDimension(dimension, length)}
                     min={0}
                     step={0.1}
                     className={FIELD}
                   />
+                  {effective?.estimated && (
+                    <span className="block text-xs text-slate-500">estimate</span>
+                  )}
                 </td>
-                <td className="pl-2 text-right tabular-nums">
-                  {residual !== undefined ? signedMm(residual) : ''}
-                </td>
+                {residualCell(dimension)}
               </tr>
             )
           })}

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../geometry/solve'
 import { FRAME_BODY } from '../library/bikeSchema'
-import { applyTemplate, exportBike, IDENTITY, nominalLandmarks } from './convert'
+import { applyTemplate, exportBike, IDENTITY, nominalLandmarks, projectTransform } from './convert'
 import { landmarkTargets, toMm, toPx, type Similarity } from './fit'
 import { guessOutlines } from './guess'
 import { traceReducer } from './session'
@@ -36,7 +36,7 @@ function blankProject(template: TopologyTemplate, photo: boolean): TraceProject 
   const targets = landmarkTargets(geometry)!
   const px = (p: Point) => toPx(truth, p)
   return {
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Generic',
       model: 'Traced',
@@ -69,11 +69,21 @@ function blankProject(template: TopologyTemplate, photo: boolean): TraceProject 
   }
 }
 
-/** A project started on `template`. */
+/** A project started on `template`, with each of its points placed where the template has it. */
 function traced(template: TopologyTemplate, photo = true): TraceProject {
-  const applied = applyTemplate(blankProject(template, photo), template)
-  if (!applied.ok) throw new Error(applied.error)
-  return applied.project
+  const project = applyTemplate(blankProject(template, photo), template)
+  const mapped = projectTransform(project)
+  if (!mapped.ok) throw new Error(mapped.error)
+  const placed = Object.entries(template.points).filter(
+    ([name]) => !Object.hasOwn(project.points, name) && !Object.hasOwn(project.typed, name),
+  )
+  return {
+    ...project,
+    points: {
+      ...project.points,
+      ...Object.fromEntries(placed.map(([name, mm]) => [name, toPx(mapped.transform, mm)])),
+    },
+  }
 }
 
 function guessed(project: TraceProject) {

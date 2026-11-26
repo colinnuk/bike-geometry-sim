@@ -1,17 +1,38 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { smoothMidpoint } from '../../drawing/draw'
 import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
+import { ghostPoints, projectTemplate, templatePoints, unplacedPoints } from '../../tracing/ghosts'
+import { linkedPairs } from '../../tracing/linked'
+import {
+  backStep,
+  guideSteps,
+  shownStep,
+  skipStep,
+  type GuideNav,
+  type GuideStep,
+} from '../../tracing/guide'
 import { guessOutlines } from '../../tracing/guess'
+import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
+  hasWork,
   MIN_RING,
   outlinesOnPhoto,
   pendingOutlines,
   pointNames,
   type MmOutline,
+  type TraceAction,
   traceLinkage,
   traceReducer,
   traceResults,
@@ -20,18 +41,22 @@ import { TEMPLATES } from '../../tracing/templates'
 import type { CalibrationLandmark, TraceProject } from '../../tracing/traceSchema'
 import Chart from '../Chart'
 import CalibrationPanel from './CalibrationPanel'
+import CheckedText from './CheckedText'
+import ConfirmDialog from './ConfirmDialog'
 import FilePanel from './FilePanel'
 import GeometryPanel from './GeometryPanel'
+import GuideBar from './GuideBar'
 import OutlinesPanel from './OutlinesPanel'
 import ConstraintsPanel from './ConstraintsPanel'
-import { FIELD } from './format'
+import { BUTTON, FILE_INPUT, urlOrEmpty } from './format'
 import PointsPanel from './PointsPanel'
 import TopologyPanel from './TopologyPanel'
 import TraceCanvas, { type Marker, type Shape } from './TraceCanvas'
 
+/** `guided`: armed by the Next step bar, which arms the following step once this one is placed. */
 type Armed =
-  | { kind: 'landmark'; name: CalibrationLandmark }
-  | { kind: 'point'; name: string }
+  | { kind: 'landmark'; name: CalibrationLandmark; guided?: boolean }
+  | { kind: 'point'; name: string; guided?: boolean }
   /** Clicking out a new outline's path on `body`, or (with `outline`) a hole in that outline. */
   | { kind: 'outline'; body: string; outline: number | null; ring: Point[] }
 
@@ -46,6 +71,16 @@ interface Props {
   initial: TraceProject
   /** The bike the main view has selected, which the trace can start from. */
   library: { bike: BikeFile; configurationId: string } | null
+  /** The stored photo of `initial`, decoded to show it. */
+  storedPhoto?: { blob: Blob; sha256: string } | null
+  /** Whether the mode is on screen; its keyboard shortcuts only work while it is. */
+  active?: boolean
+  /** Each change to the project, from the first one on (not `initial` itself). */
+  onChange?: (project: TraceProject) => void
+  /** A photo file loaded, to be saved with the trace. */
+  onPhotoFile?: (file: Blob, sha256: string) => void
+  /** Shown at the top of the sidebar: the drafts, and any notice about saving them. */
+  drafts?: ReactNode
   onExit: () => void
   /** Takes the exported trace to the main view as a loaded bike. */
   onSend: (bike: BikeFile) => void
@@ -53,19 +88,129 @@ interface Props {
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
 
+const START: GuideNav = { skipped: [], visiting: null }
+
+const REPLACE_TRACE =
+  "This replaces your current trace with the one you're opening. Undo brings it back."
+const REPLACE_LINKAGE =
+  'This starts the linkage again on the template, clearing its placed points, typed values and constraints. Undo brings them back.'
+
+/** What the canvas is armed with for a walkthrough step: nothing for the photo or template. */
+function armFor(step: GuideStep | null): Armed | null {
+  if (step?.kind === 'landmark') return { kind: 'landmark', name: step.landmark, guided: true }
+  if (step?.kind === 'point') return { kind: 'point', name: step.point, guided: true }
+  return null
+}
+
+/** Whether two armings place the same landmark or point. */
+function sameTarget(a: Armed | null, b: Armed | null) {
+  return (
+    a !== null &&
+    b !== null &&
+    a.kind === b.kind &&
+    a.kind !== 'outline' &&
+    a.name === (b as typeof a).name
+  )
+}
+
+const traceHistory = withHistory(traceReducer)
+
+/** Focus where the browser's own undo should win: a field being typed in. */
+function isTyping(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !==
+      null
+  )
+}
+
 /** "Trace a bike": a photo, its calibration, and the points traced on it. */
-export default function TraceMode({ initial, library, onExit, onSend }: Props) {
-  const [project, dispatch] = useReducer(traceReducer, initial)
-  const [image, setImage] = useState<ImageBitmap | null>(null)
+export default function TraceMode({
+  initial,
+  library,
+  storedPhoto = null,
+  active = true,
+  onChange,
+  onPhotoFile,
+  drafts,
+  onExit,
+  onSend,
+}: Props) {
+  const [history, step] = useReducer(traceHistory, initial, startHistory)
+  const project = history.present
+  const dispatch = useCallback((action: TraceAction) => step({ type: 'do', action }), [])
+  /** The last photo decoded, kept through undo so redoing its load shows it again. */
+  const [decoded, setDecoded] = useState<{ bitmap: ImageBitmap; sha256: string } | null>(null)
+  /** A replace waiting on the user to agree to lose the current trace. */
+  const [pendingReplace, setPendingReplace] = useState<{
+    run: () => void
+    message: string
+  } | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)
-  const [templateError, setTemplateError] = useState<string | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [selectedVertex, setSelectedVertex] = useState<VertexRef | null>(null)
   const [heldOutlines, setHeldOutlines] = useState<MmOutline[]>([])
+  const [nav, setNav] = useState<GuideNav>(START)
+  const photoInput = useRef<HTMLInputElement>(null)
 
   // The decoded photo is freed when another replaces it or the mode unmounts.
-  useEffect(() => () => image?.close(), [image])
+  useEffect(() => () => decoded?.bitmap.close(), [decoded])
+
+  useEffect(() => {
+    if (!storedPhoto) return
+    let cancelled = false
+    createImageBitmap(storedPhoto.blob).then(
+      (bitmap) => {
+        if (cancelled) return bitmap.close()
+        setDecoded((shown) => {
+          // A photo loaded meanwhile wins.
+          if (!shown) return { bitmap, sha256: storedPhoto.sha256 }
+          bitmap.close()
+          return shown
+        })
+      },
+      // An undecodable stored photo is as good as none: the trace asks for the file again.
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [storedPhoto])
+
+  // Nothing is reported until the project first changes, so a visit alone saves nothing.
+  const changed = useRef(false)
+  useEffect(() => {
+    if (project === initial && !changed.current) return
+    changed.current = true
+    onChange?.(project)
+  }, [project, initial, onChange])
+
+  useEffect(() => {
+    if (!active || pendingReplace) return
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return
+      const key = event.key.toLowerCase()
+      const redo = key === 'y' || (key === 'z' && event.shiftKey)
+      if (key !== 'z' && key !== 'y') return
+      event.preventDefault()
+      step({ type: redo ? 'redo' : 'undo' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, pendingReplace])
+
+  /** Runs `replace` now on a trace with nothing to lose, otherwise once the user agrees. */
+  const confirmReplace = (replace: () => void, message = REPLACE_TRACE) => {
+    if (hasWork(project)) setPendingReplace({ run: replace, message })
+    else replace()
+  }
+
+  const guide = useMemo(() => {
+    const steps = guideSteps(project, nav.skipped)
+    const shown = shownStep(project, nav)
+    return { steps, shown, position: shown ? steps.findIndex((s) => s.id === shown.id) : -1 }
+  }, [project, nav])
 
   const results = useMemo(() => traceResults(project), [project])
   const guess = useMemo(() => guessOutlines(project), [project])
@@ -73,7 +218,14 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
   const names = useMemo(() => pointNames(project), [project])
   const fitted = results.fit?.ok ? results.fit.fit.points : NO_POINTS
   const { transform } = results
-  const linkage = useMemo(() => traceLinkage(project, fitted), [project, fitted])
+  const ghosts = useMemo(() => ghostPoints(project, transform), [project, transform])
+  const unplaced = useMemo(() => unplacedPoints(project), [project])
+  const fromTemplate = useMemo(() => templatePoints(project), [project])
+  // Until they're placed, the template's points sweep where their ghosts are.
+  const linkage = useMemo(() => {
+    const ghostMm = Object.fromEntries(Object.entries(ghosts).map(([name, g]) => [name, g.mm]))
+    return traceLinkage(project, { ...ghostMm, ...fitted })
+  }, [project, ghosts, fitted])
   const leverage = useMemo(
     () =>
       linkage?.sweep.ok
@@ -91,7 +243,19 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
     [linkage],
   )
 
+  /** Why the trace isn't finished yet, as far as the solver can tell. */
+  const problems = useMemo(
+    () =>
+      [
+        results.calibration?.ok === false && `Calibration: ${results.calibration.error}`,
+        results.fit?.ok === false && `Points: ${results.fit.error}`,
+        linkage?.sweep.ok === false && `Linkage: ${linkage.sweep.error.message}`,
+      ].filter((problem) => typeof problem === 'string'),
+    [results, linkage],
+  )
+
   const { photo } = project
+  const image = decoded && decoded.sha256 === photo?.sha256 ? decoded.bitmap : null
   const width = photo?.width
   const height = photo?.height
   const sha = photo?.sha256
@@ -125,8 +289,17 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
     for (const [name, at] of Object.entries(project.calibration.landmarks)) {
       out.push({ id: `landmark:${name}`, at, label: name, kind: 'landmark' })
     }
+    // A point that is also a landmark is drawn (and dragged) as the landmark.
+    const shared = new Set(
+      linkedPairs(project.topology)
+        .filter(([landmark]) => Object.hasOwn(project.calibration.landmarks, landmark))
+        .map(([, point]) => point),
+    )
     for (const [name, at] of Object.entries(project.points)) {
-      out.push({ id: `point:${name}`, at, label: name, kind: 'clicked' })
+      if (!shared.has(name)) out.push({ id: `point:${name}`, at, label: name, kind: 'clicked' })
+    }
+    for (const [name, { px }] of Object.entries(ghosts)) {
+      out.push({ id: `ghost:${name}`, at: px, label: name, kind: 'ghost' })
     }
     if (transform) {
       for (const [name, at] of Object.entries(project.typed)) {
@@ -158,6 +331,8 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
     project.calibration.landmarks,
     project.points,
     project.typed,
+    project.topology,
+    ghosts,
     fitted,
     transform,
     editedRings,
@@ -183,9 +358,27 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
       setArmed({ ...armed, ring: [...armed.ring, at] })
       return
     }
-    if (armed.kind === 'landmark') dispatch({ type: 'placeLandmark', landmark: armed.name, at })
-    else dispatch({ type: 'placePoint', point: armed.name, at })
-    setArmed(null)
+    const action: TraceAction =
+      armed.kind === 'landmark'
+        ? { type: 'placeLandmark', landmark: armed.name, at }
+        : { type: 'placePoint', point: armed.name, at }
+    dispatch(action)
+    // Placing the bar's step moves the walkthrough on, armed for the next.
+    if (armed.guided && sameTarget(armed, armFor(guide.shown))) {
+      const next = traceReducer(project, action)
+      const moved = nav.visiting === null ? nav : skipStep(next, nav)
+      setNav(moved)
+      setArmed(armFor(shownStep(next, moved)))
+    } else {
+      setArmed(null)
+    }
+  }
+  /** Moves the walkthrough, arming the canvas for the step it lands on. */
+  const walk = (move: (project: TraceProject, nav: GuideNav) => GuideNav) => {
+    const moved = move(project, nav)
+    setNav(moved)
+    setEditing(null)
+    setArmed(armFor(shownStep(project, moved)))
   }
   /** Grabbing a midpoint inserts a vertex there, which is dragged instead. */
   const grab = (id: string) => {
@@ -209,18 +402,23 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
         dispatch({ type: 'moveOutlineVertex', outline: edited, ring, vertex, at })
     } else if (kind === 'landmark') {
       dispatch({ type: 'placeLandmark', landmark: name as CalibrationLandmark, at })
-    } else if (kind === 'point') {
+    } else if (kind === 'point' || kind === 'ghost') {
+      // A ghost dragged is placed where it's dropped.
       dispatch({ type: 'placePoint', point: name, at })
     }
   }
+  /** A ghost clicked, not dragged, arms its point. */
+  const tap = (id: string) => {
+    const [kind, name] = id.split(/:(.*)/) as [string, string]
+    if (kind === 'ghost') setArmed({ kind: 'point', name })
+  }
 
-  /** Replaces the trace; the decoded photo goes unless the new trace is of the same one. */
+  /** Replaces the trace; the decoded photo shows only if the new trace is of the same one. */
   const replace = (next: TraceProject) => {
-    if (next.photo?.sha256 !== project.photo?.sha256) setImage(null)
     setArmed(null)
     setEditing(null)
-    setTemplateError(null)
     setHeldOutlines([])
+    setNav(START)
     dispatch({ type: 'replace', project: next })
   }
 
@@ -231,12 +429,18 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
     return `${bike.brand} ${bike.model} ${bike.size} (${config?.label ?? configurationId})`
   }, [library])
 
-  const pickTemplate = (id: string) => {
+  /** Starts the linkage on a template; from the bar, arms the walkthrough's next step. */
+  const pickTemplate = (id: string, guided = false) => {
     const template = TEMPLATES.find((t) => t.id === id)
     if (!template) return
     const applied = applyTemplate(project, template)
-    if (applied.ok) dispatch({ type: 'replace', project: applied.project })
-    setTemplateError(applied.ok ? null : applied.error)
+    const apply = () => {
+      dispatch({ type: 'replace', project: applied })
+      if (guided) setArmed(armFor(shownStep(applied, nav)))
+    }
+    // A template replaces only the linkage, so there's nothing to lose until one is picked.
+    if (project.topology) confirmReplace(apply, REPLACE_LINKAGE)
+    else apply()
   }
 
   const { brand, model, size } = project.bike
@@ -249,6 +453,26 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Trace a bike</h2>
+          <div className="flex gap-1">
+            <button
+              type="button"
+              disabled={!canUndo(history)}
+              onClick={() => step({ type: 'undo' })}
+              title="Undo (Ctrl+Z)"
+              className={BUTTON}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              disabled={!canRedo(history)}
+              onClick={() => step({ type: 'redo' })}
+              title="Redo (Ctrl+Shift+Z)"
+              className={BUTTON}
+            >
+              Redo
+            </button>
+          </div>
           <button
             type="button"
             onClick={onExit}
@@ -260,23 +484,26 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
         <p className="text-xs text-slate-500">
           Calibrating against the {brand} {model} {size} ({project.configuration.label}) geometry.
         </p>
+        {drafts}
 
         <section aria-labelledby="trace-photo" className="flex flex-col gap-2">
           <h3 id="trace-photo" className="font-medium">
             Photo
           </h3>
           <input
+            ref={photoInput}
             type="file"
             accept="image/*"
             aria-label="Photo file"
-            className="text-sm"
+            className={FILE_INPUT}
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (!file) return
               try {
                 const loaded = await readPhoto(file)
-                setImage(loaded.image)
+                setDecoded({ bitmap: loaded.image, sha256: loaded.meta.sha256 })
                 setPhotoError(null)
+                onPhotoFile?.(file, loaded.meta.sha256)
                 const held = pendingOutlines(project)
                 if (held.length > 0) setHeldOutlines(held)
                 dispatch({ type: 'setPhoto', photo: { ...loaded.meta, url: photo?.url ?? null } })
@@ -285,7 +512,7 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
               }
             }}
           />
-          <p className="text-xs text-slate-500">The photo stays in this browser tab.</p>
+          <p className="text-xs text-slate-500">The photo stays in this browser.</p>
           {photoError && (
             <p role="alert" className="text-sm text-red-700">
               {photoError}
@@ -307,20 +534,19 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
                 <label htmlFor="trace-photo-url">Source URL</label>
               </dt>
               <dd>
-                <input
+                <CheckedText
                   id="trace-photo-url"
                   type="url"
                   value={photo.url ?? ''}
                   placeholder="https://…"
-                  onChange={(e) =>
-                    dispatch({ type: 'setPhotoUrl', url: e.target.value.trim() || null })
-                  }
-                  className={FIELD}
+                  valid={urlOrEmpty}
+                  hint="A full URL, starting https://"
+                  onChange={(url) => dispatch({ type: 'setPhotoUrl', url: url.trim() || null })}
                 />
               </dd>
             </dl>
           )}
-          {heldOutlines.length > 0 && (
+          {heldOutlines.length > 0 && photo && (
             <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
               <p>
                 {heldOutlines.length} outline{heldOutlines.length === 1 ? '' : 's'} from the opened
@@ -351,7 +577,7 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
         </section>
 
         <CalibrationPanel
-          calibration={project.calibration}
+          project={project}
           targets={targets}
           result={results.calibration}
           armed={armed?.kind === 'landmark' ? armed.name : null}
@@ -361,7 +587,11 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
         />
         <PointsPanel
           project={project}
+          template={projectTemplate(project)}
           names={names}
+          fromTemplate={fromTemplate}
+          unplaced={unplaced}
+          ghosts={ghosts}
           fitted={fitted}
           armed={armed?.kind === 'point' ? armed.name : null}
           onArm={(name) => setArmed(name === null ? null : { kind: 'point', name })}
@@ -385,7 +615,6 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
           topology={project.topology}
           names={names}
           linkage={linkage}
-          templateError={templateError}
           onTemplate={pickTemplate}
           onChange={(topology) => dispatch({ type: 'setTopology', topology })}
         />
@@ -447,6 +676,15 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
           onBike={(bike) => dispatch({ type: 'setBike', bike })}
           onConfiguration={(configuration) => dispatch({ type: 'setConfiguration', configuration })}
           onGeometry={(geometry) => dispatch({ type: 'setGeometry', geometry })}
+          photographed={project.calibration.geometry ?? null}
+          onApplyTable={(geometry, size, photographed) => {
+            step({ type: 'beginGroup' })
+            dispatch({ type: 'setGeometry', geometry })
+            dispatch({ type: 'setBike', bike: { ...project.bike, size } })
+            dispatch({ type: 'setPhotographed', geometry: photographed })
+            step({ type: 'endGroup' })
+          }}
+          onClearPhotographed={() => dispatch({ type: 'setPhotographed', geometry: null })}
         />
         <FilePanel
           project={project}
@@ -463,11 +701,32 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
                 }
               : null
           }
+          problems={problems}
+          unplaced={unplaced}
+          onPlace={(point) => setArmed({ kind: 'point', name: point })}
           onImport={replace}
           onSend={onSend}
+          confirmReplace={confirmReplace}
         />
       </aside>
       <main className="flex min-h-[60vh] flex-1 flex-col gap-4 p-4 md:min-h-0">
+        <GuideBar
+          step={guide.shown}
+          position={guide.position + 1}
+          total={guide.steps.length}
+          armed={sameTarget(armed, armFor(guide.shown))}
+          template={projectTemplate(project)}
+          canBack={guide.position !== 0}
+          onArm={() => {
+            const next = armFor(guide.shown)
+            setEditing(null)
+            setArmed(sameTarget(armed, next) ? null : next)
+          }}
+          onPhoto={() => photoInput.current?.click()}
+          onTemplate={(id) => pickTemplate(id, true)}
+          onSkip={() => walk(skipStep)}
+          onBack={() => walk(backStep)}
+        />
         <div className="flex min-h-[50vh] flex-1 md:min-h-0">
           <TraceCanvas
             image={image}
@@ -485,6 +744,9 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
             onPlace={place}
             onGrab={grab}
             onDrag={drag}
+            onTap={tap}
+            onDragStart={() => step({ type: 'beginGroup' })}
+            onDragEnd={() => step({ type: 'endGroup' })}
           />
         </div>
         {leverage && (
@@ -498,6 +760,18 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
           </section>
         )}
       </main>
+      {pendingReplace && (
+        <ConfirmDialog
+          title="Replace the trace?"
+          message={pendingReplace.message}
+          confirmLabel="Replace"
+          onCancel={() => setPendingReplace(null)}
+          onConfirm={() => {
+            setPendingReplace(null)
+            pendingReplace.run()
+          }}
+        />
+      )}
     </div>
   )
 }

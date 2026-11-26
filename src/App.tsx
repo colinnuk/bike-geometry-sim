@@ -29,13 +29,14 @@ import SagPanel from './components/SagPanel'
 import ShockPanel from './components/ShockPanel'
 import SpringsPanel from './components/SpringsPanel'
 import TravelControls from './components/TravelControls'
-import TraceMode from './components/trace/TraceMode'
+import DraftedTrace from './components/trace/DraftedTrace'
 import { envelopeBounds } from './drawing/viewport'
 import { chipOverlays, chipsLocked, type WorkingCopyAction } from './editing/workingCopy'
 import type { Point } from './geometry/solve'
 import type { Selection } from './library/selection'
+import type { DraftStore } from './tracing/drafts'
+import { browserDraftStore } from './tracing/indexedDbDrafts'
 import { newProject } from './tracing/session'
-import type { TraceProject } from './tracing/traceSchema'
 
 const NO_COGS: readonly number[] = []
 
@@ -44,7 +45,15 @@ function fitKey(selection: Selection): string {
   return selection.source === 'library' ? selection.path : `loaded:${selection.key}`
 }
 
-export default function App() {
+/** Opened on first use, so a page that never traces never touches storage. */
+const BROWSER_DRAFTS = browserDraftStore()
+
+interface Props {
+  /** Where traces are saved as drafts; the browser's IndexedDB by default. */
+  drafts?: DraftStore
+}
+
+export default function App({ drafts = BROWSER_DRAFTS }: Props) {
   const { state, dispatch, select, addLoaded } = useAppState()
   const {
     index,
@@ -61,8 +70,8 @@ export default function App() {
   } = state
   const modified = isModified(state)
   const [tracing, setTracing] = useState(false)
-  /** Started on first entry and kept, so leaving Trace mode doesn't lose the trace. */
-  const [traceStart, setTraceStart] = useState<TraceProject | null>(null)
+  /** Mounted on first entry and kept, so leaving Trace mode keeps its undo history. */
+  const [traced, setTraced] = useState(false)
   /** Why the last opened file wasn't loaded (the current bike stays), and its export warnings. */
   const [openStatus, setOpenStatus] = useState<{ errors: string[]; warnings: string[] } | null>(
     null,
@@ -150,13 +159,11 @@ export default function App() {
   const enterTrace = () => {
     if (!bike || !configurationId || !workingCopy) return
     setPlaying(false)
-    if (!traceStart) {
-      setTraceStart(
-        newProject(bike, configurationId, workingCopy.geometry, workingCopy.suspension?.drivetrain),
-      )
-    }
+    setTraced(true)
     setTracing(true)
   }
+  const newTrace = () =>
+    newProject(bike!, configurationId!, workingCopy!.geometry, workingCopy!.suspension?.drivetrain)
 
   const open = async (file: File) => {
     const opened = openFile(file.name, await file.text())
@@ -168,11 +175,13 @@ export default function App() {
 
   return (
     <>
-      {traceStart && (
+      {traced && (
         <div hidden={!tracing}>
-          <TraceMode
-            initial={traceStart}
+          <DraftedTrace
+            store={drafts}
+            newTrace={newTrace}
             library={bike && configurationId ? { bike, configurationId } : null}
+            active={tracing}
             onExit={() => setTracing(false)}
             onSend={(sent) => {
               setOpenStatus(null)

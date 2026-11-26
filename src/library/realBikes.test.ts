@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { solve } from '../geometry/solve'
@@ -16,7 +16,7 @@ import {
 } from '../suspension/kinematics'
 import { exportBike } from '../tracing/convert'
 import { calibrateProject } from '../tracing/fit'
-import { parseTraceProject } from '../tracing/traceSchema'
+import { parseTraceProject, TRACE_VERSION } from '../tracing/traceSchema'
 import { parseBikeFile, type BikeFile } from './bikeSchema'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -27,6 +27,19 @@ function bikeAt(path: string): BikeFile {
   if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
   return parsed.bike
 }
+
+describe('committed tracing projects', () => {
+  const traces = readdirSync(resolve(root, 'tracing'), { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.trace.json'))
+    .map((path) => `tracing/${path.replaceAll('\\', '/')}`)
+
+  it.each(traces)('%s is stored at the current version', (path) => {
+    const stored = json(path) as { traceVersion: unknown }
+    expect(stored.traceVersion).toBe(TRACE_VERSION)
+    const parsed = parseTraceProject(stored)
+    expect(parsed.ok && parsed.project).toEqual(stored)
+  })
+})
 
 describe('Santa Cruz V10 XL', () => {
   const BIKE = 'public/bikes/santa-cruz/v10-2027/XL.json'

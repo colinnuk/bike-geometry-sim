@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { applyTemplate } from './convert'
+import { applyTemplate, IDENTITY } from './convert'
+import { ghostPoints } from './ghosts'
 import {
+  hasWork,
   mobility,
   outlinesOnPhoto,
   pendingOutlines,
@@ -18,7 +20,7 @@ const sixBar = byId['six-bar']!
 function blankProject(): TraceProject {
   const { rearAxle } = sixBar
   return {
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Test',
       model: 'Six',
@@ -52,11 +54,61 @@ function blankProject(): TraceProject {
   }
 }
 
+/** The six-bar picked on a trace without a photo, each ghost clicked where it shows. */
+function templated(): TraceProject {
+  const started = applyTemplate(blankProject(), sixBar)
+  const ghosts = Object.entries(ghostPoints(started, IDENTITY))
+  return { ...started, points: Object.fromEntries(ghosts.map(([name, g]) => [name, g.px])) }
+}
+
 function linkageOf(project: TraceProject) {
   const { fit } = traceResults(project)
   if (!fit?.ok) throw new Error('no fit')
   return traceLinkage(project, fit.fit.points)
 }
+
+describe('landmarks that are also linkage points', () => {
+  const started = () => applyTemplate(blankProject(), sixBar)
+  const { rearAxle, shock } = sixBar.topology
+
+  it('places the rear axle from its landmark when the template is picked', () => {
+    const at = { x: 10, y: 20 }
+    const placed = traceReducer(blankProject(), {
+      type: 'placeLandmark',
+      landmark: 'rearAxle',
+      at,
+    })
+    expect(applyTemplate(placed, sixBar).points[rearAxle]).toEqual(at)
+  })
+
+  it('moves the point with its landmark, and the landmark with its point', () => {
+    const a = { x: 1, y: 2 }
+    const b = { x: 3, y: 4 }
+    const moved = traceReducer(started(), {
+      type: 'placeLandmark',
+      landmark: 'shockBodyEye',
+      at: a,
+    })
+    expect(moved.points[shock.bodyEye]).toEqual(a)
+    const back = traceReducer(moved, { type: 'placePoint', point: shock.bodyEye, at: b })
+    expect(back.calibration.landmarks.shockBodyEye).toEqual(b)
+    expect(back.points[shock.bodyEye]).toEqual(b)
+    expect(parseTraceProject(back).ok).toBe(true)
+  })
+
+  it('removes both together, keeping the point in its bodies to place again', () => {
+    const placed = traceReducer(started(), {
+      type: 'placePoint',
+      point: rearAxle,
+      at: { x: 1, y: 2 },
+    })
+    const removed = traceReducer(placed, { type: 'removePoint', point: rearAxle })
+    expect(removed.calibration.landmarks.rearAxle).toBeUndefined()
+    expect(removed.points[rearAxle]).toBeUndefined()
+    expect(removed.topology).toEqual(sixBar.topology)
+    expect(parseTraceProject(removed).ok).toBe(true)
+  })
+})
 
 describe('the trace session linkage', () => {
   it('counts Grübler mobility from the bodies sharing each point', () => {
@@ -69,9 +121,7 @@ describe('the trace session linkage', () => {
   })
 
   it('sweeps a template traced without a photo, meeting the library rules', () => {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const linkage = linkageOf(started.project)!
+    const linkage = linkageOf(templated())!
 
     expect(linkage.problems).toEqual([])
     if (!linkage.sweep.ok) throw new Error(linkage.sweep.error.message)
@@ -81,10 +131,9 @@ describe('the trace session linkage', () => {
   })
 
   it('reports a body with no pivot to the rest as the wrong mobility', () => {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const { topology } = started.project
-    const broken = traceReducer(started.project, {
+    const started = templated()
+    const { topology } = started
+    const broken = traceReducer(started, {
       type: 'setTopology',
       topology: {
         ...topology!,
@@ -115,9 +164,7 @@ describe('the trace session outlines', () => {
   ]
 
   function outlined() {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    const withPath = traceReducer(started.project, {
+    const withPath = traceReducer(templated(), {
       type: 'addOutline',
       body: 'frame',
       path: square,
@@ -200,11 +247,6 @@ describe('the trace session outlines', () => {
 })
 
 describe('editing a traced project stays valid', () => {
-  function templated(): TraceProject {
-    const started = applyTemplate(blankProject(), sixBar)
-    if (!started.ok) throw new Error(started.error)
-    return started.project
-  }
   const typedOnly = (): TraceProject =>
     traceReducer(blankProject(), { type: 'setTyped', point: 'bb', at: { x: 0, y: 0 } })
 
@@ -212,6 +254,19 @@ describe('editing a traced project stays valid', () => {
     const project = typedOnly()
     const cleared = traceReducer(project, { type: 'setTyped', point: 'bb', at: null })
     expect(cleared).toBe(project)
+    expect(parseTraceProject(cleared).ok).toBe(true)
+  })
+
+  it('sets and clears the photographed bike', () => {
+    const project = blankProject()
+    const photographed = { size: 'L', ...project.geometry }
+    delete (photographed as Partial<typeof photographed>).drivetrain
+    delete (photographed as Partial<typeof photographed>).published
+    const set = traceReducer(project, { type: 'setPhotographed', geometry: photographed })
+    expect(set.calibration.geometry).toEqual(photographed)
+    expect(parseTraceProject(set).ok).toBe(true)
+    const cleared = traceReducer(set, { type: 'setPhotographed', geometry: null })
+    expect(cleared.calibration).not.toHaveProperty('geometry')
     expect(parseTraceProject(cleared).ok).toBe(true)
   })
 
@@ -272,5 +327,35 @@ describe('editing a traced project stays valid', () => {
     })
     const [x, y] = [project.outlines[0]!.path[2]!.x, project.outlines[0]!.path[2]!.y]
     expect([x + 0, y + 0]).toEqual([100, 0])
+  })
+})
+
+describe('whether a trace has work to lose', () => {
+  const photo = { filename: 'a.png', width: 10, height: 10, sha256: 'ab', url: null }
+  const p = { x: 1, y: 2 }
+
+  it('has none when fresh, even with its geometry or calibration dimensions edited', () => {
+    const fresh = blankProject()
+    expect(hasWork(fresh)).toBe(false)
+    const edited = traceReducer(fresh, {
+      type: 'setDimension',
+      dimension: 'chainstay',
+      length: 440,
+    })
+    expect(
+      hasWork(traceReducer(edited, { type: 'setBike', bike: { ...fresh.bike, size: 'XL' } })),
+    ).toBe(false)
+  })
+
+  it.each<[string, (project: TraceProject) => TraceProject]>([
+    ['a photo', (t) => traceReducer(t, { type: 'setPhoto', photo })],
+    ['a landmark', (t) => traceReducer(t, { type: 'placeLandmark', landmark: 'bb', at: p })],
+    ['a clicked point', (t) => traceReducer(t, { type: 'placePoint', point: 'a', at: p })],
+    ['a typed point', (t) => ({ ...t, typed: { a: p } })],
+    ['a constraint', (t) => ({ ...t, constraints: [{ a: 'a', b: 'b', length: 1, tolerance: 1 }] })],
+    ['an outline', (t) => traceReducer(t, { type: 'addOutline', body: 'frame', path: [p, p, p] })],
+    ['a topology', (t) => traceReducer(t, { type: 'setTopology', topology: sixBar.topology })],
+  ])('has work with %s', (_, change) => {
+    expect(hasWork(change(blankProject()))).toBe(true)
   })
 })

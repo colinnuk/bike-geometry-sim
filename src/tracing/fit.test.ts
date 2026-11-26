@@ -8,6 +8,7 @@ import {
   landmarkTargets,
   toMm,
   toPx,
+  tyreDiameter,
   type Correspondence,
   type Similarity,
 } from './fit'
@@ -211,7 +212,7 @@ const project = (): TraceProject => {
     Object.entries(targets).map(([name, mm]) => [name, toPx(truth, mm)]),
   )
   const parsed = parseTraceProject({
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Generic',
       model: 'Traced',
@@ -290,5 +291,101 @@ describe('project calibration and fit', () => {
     if (!calibrated.ok) throw new Error(calibrated.error)
     expect(calibrated.fit.transform.scale).toBeCloseTo(truth.scale, 6)
     expect(calibrated.fit.rms).toBeLessThan(1e-6)
+  })
+})
+
+describe('calibration dimensions', () => {
+  const distances = (p: TraceProject) => {
+    const calibrated = calibrateProject(p)
+    if (!calibrated.ok) throw new Error(calibrated.error)
+    return Object.fromEntries(calibrated.fit.distances.map((d) => [d.name, d.residual]))
+  }
+  const withPublished = (p: TraceProject, wheelbase: number): TraceProject => ({
+    ...p,
+    geometry: { ...p.geometry, published: { wheelbase } },
+  })
+  /** Tyre top and bottom 750 mm apart, straight above the axle, in the photo's pixels. */
+  const tyre = (p: TraceProject, end: 'front' | 'rear') => {
+    const axle = landmarkTargets(p.geometry)![`${end}Axle`]!
+    return {
+      [`${end}TyreTop`]: toPx(truth, { x: axle.x, y: axle.y + 375 }),
+      [`${end}TyreBottom`]: toPx(truth, { x: axle.x, y: axle.y - 375 }),
+    }
+  }
+  const withLandmarks = (p: TraceProject, extra: object): TraceProject => ({
+    ...p,
+    calibration: { ...p.calibration, landmarks: { ...p.calibration.landmarks, ...extra } },
+  })
+
+  it('measures the axles against the published wheelbase', () => {
+    const p = project()
+    const targets = landmarkTargets(p.geometry)!
+    const traced = Math.hypot(
+      targets.frontAxle!.x - targets.rearAxle!.x,
+      targets.frontAxle!.y - targets.rearAxle!.y,
+    )
+    expect(distances(withPublished(p, traced)).wheelbase).toBeCloseTo(0, 6)
+    // A shorter published wheelbase pulls the scale down, but not all the way.
+    const short = withPublished(p, traced - 10)
+    const residual = distances(short).wheelbase!
+    expect(residual).toBeGreaterThan(0)
+    expect(residual).toBeLessThan(10)
+    const calibrated = calibrateProject(short)
+    expect(calibrated.ok && calibrated.fit.transform.scale).toBeLessThan(truth.scale)
+  })
+
+  it('has no wheelbase term without a published wheelbase', () => {
+    expect(distances(project())).toEqual({})
+  })
+
+  it('has no wheelbase term without both axles', () => {
+    const p = withPublished(project(), 1200)
+    const landmarks = { ...p.calibration.landmarks }
+    delete landmarks.frontAxle
+    expect(distances({ ...p, calibration: { ...p.calibration, landmarks } })).toEqual({})
+  })
+
+  it('leaves the wheelbase out when the photo shows another bike', () => {
+    const p = withPublished(project(), 1200)
+    expect(distances({ ...p, calibration: { ...p.calibration, geometry: p.geometry } })).toEqual({})
+  })
+
+  it('measures each tyre against its own diameter', () => {
+    const p = withLandmarks(project(), { ...tyre(project(), 'front'), ...tyre(project(), 'rear') })
+    const both = distances({
+      ...p,
+      calibration: {
+        ...p.calibration,
+        dimensions: { frontTyreDiameter: 740, rearTyreDiameter: 760 },
+      },
+    })
+    expect(both.frontTyreDiameter).toBeCloseTo(10, 6)
+    expect(both.rearTyreDiameter).toBeCloseTo(-10, 6)
+  })
+
+  it('measures a tyre against its estimate while no diameter is stored', () => {
+    // 29" rim, 62 mm tyre: 622 + 2 × 62 = 746.
+    const p = withLandmarks(project(), tyre(project(), 'rear'))
+    const measured = (dimensions: TraceProject['calibration']['dimensions']) =>
+      calibrateProject({ ...p, calibration: { ...p.calibration, dimensions } })
+    expect(measured({})).toEqual(measured({ rearTyreDiameter: 746 }))
+    expect(measured({})).not.toEqual(measured({ rearTyreDiameter: 750 }))
+    expect(Object.keys(distances(p))).toEqual(['rearTyreDiameter'])
+  })
+
+  it('estimates a tyre from its rim and width, unless a diameter is stored', () => {
+    const p = project()
+    const geometry = {
+      ...p.geometry,
+      wheels: { front: { rim: '27.5', tyreWidth: 60 }, rear: { rim: '26', tyreWidth: 58 } },
+    } as const
+    const q = { ...p, geometry }
+    expect(tyreDiameter(q, 'front')).toEqual({ length: 704, estimated: true })
+    expect(tyreDiameter(q, 'rear')).toEqual({ length: 675, estimated: true })
+    const stored = {
+      ...q,
+      calibration: { ...q.calibration, dimensions: { rearTyreDiameter: 690 } },
+    }
+    expect(tyreDiameter(stored, 'rear')).toEqual({ length: 690, estimated: false })
   })
 })

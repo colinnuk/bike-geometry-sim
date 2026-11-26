@@ -15,6 +15,8 @@ export interface TopologyTemplate {
   topology: Topology
   /** Default positions in mm (BB at the origin, y up), at top-out. */
   points: Record<string, Point>
+  /** One line per point: what it joins and where to look for it on the bike. */
+  pointDescriptions: Record<string, string>
   /** Where `points` put the rear axle, as the frame numbers that match it. */
   rearAxle: { chainstayLength: number; bbDrop: number }
   drivetrain: Suspension['drivetrain']
@@ -40,6 +42,16 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       shockYokeEye: { x: 4.5, y: 289.6 },
       rearAxle: { x: -438, y: 42 },
     },
+    pointDescriptions: {
+      mainPivot: 'swingarm to front triangle, just above and behind the BB',
+      shockFrameEye: 'shock body to front triangle, on the underside of the top tube',
+      flexPivot: 'where the seatstay flexes into the chainstay, just ahead of the dropout',
+      rockerFrame: 'rocker link to front triangle, on the seat tube',
+      rockerYoke: 'rocker link to the seatstay yoke, behind the seat tube',
+      yokeSeatstay: 'where the seatstay yoke bends forward past the seat tube',
+      shockYokeEye: 'shock shaft to the seatstay yoke, just ahead of the seat tube',
+      rearAxle: 'centre of the rear hub',
+    },
     topology: {
       bodies: [
         { id: 'frame', points: ['mainPivot', 'rockerFrame', 'shockFrameEye'] },
@@ -63,6 +75,12 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rearAxle: { x: -439.289, y: 25 },
       shockSwingarmEye: { x: -40, y: 260 },
       shockFrameEye: { x: 186.506, y: 299.939 },
+    },
+    pointDescriptions: {
+      mainPivot: 'swingarm to front triangle, just above and behind the BB',
+      rearAxle: 'centre of the rear hub',
+      shockSwingarmEye: 'shock shaft to the swingarm, on its upright beside the seat tube',
+      shockFrameEye: 'shock body to front triangle, on the top tube or down tube',
     },
     topology: {
       bodies: [
@@ -88,6 +106,15 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rockerPivot: { x: -40, y: 318.5 },
       shockFrameEye: { x: 131.3, y: 243.9 },
       shockRockerEye: { x: -29.6, y: 378.9 },
+    },
+    pointDescriptions: {
+      mainPivot: 'chainstay to front triangle, just above and behind the BB',
+      horstPivot: 'chainstay to seatstay, on the chainstay just ahead of and below the axle',
+      rearAxle: 'centre of the rear hub',
+      seatstayPivot: 'seatstay to rocker, at the top of the seatstay beside the seat tube',
+      rockerPivot: 'rocker to front triangle, on the seat tube',
+      shockFrameEye: 'shock body to front triangle, on the down tube or top tube',
+      shockRockerEye: 'shock shaft to rocker, at the rocker’s front tip',
     },
     topology: {
       bodies: [
@@ -115,6 +142,15 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rearAxle: { x: -439.836, y: 12 },
       shockLinkEye: { x: 3.1, y: 280.1 },
       shockFrameEye: { x: 56.011, y: 56.269 },
+    },
+    pointDescriptions: {
+      lowerLinkFrame: 'lower link to front triangle, at or just ahead of the BB',
+      lowerLinkRear: 'lower link to rear triangle, just behind the BB',
+      upperLinkFrame: 'upper link to front triangle, on the seat tube',
+      upperLinkRear: 'upper link to rear triangle, at the top of the seatstays',
+      rearAxle: 'centre of the rear hub',
+      shockLinkEye: 'shock shaft to the upper link, beside the seat tube',
+      shockFrameEye: 'shock body to front triangle, low on the down tube near the BB',
     },
     topology: {
       bodies: [
@@ -146,6 +182,18 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       shockLinkEye: { x: 16.8, y: 351.7 },
       shockFrameEye: { x: 165.502, y: 210.587 },
     },
+    pointDescriptions: {
+      mainPivot: 'chainstay to front triangle, just above and behind the BB',
+      horstPivot: 'chainstay to seatstay, on the chainstay just ahead of and below the axle',
+      rearAxle: 'centre of the rear hub',
+      seatstayPivot: 'seatstay to rocker, at the top of the seatstay beside the seat tube',
+      rockerPivot: 'rocker to front triangle, on the seat tube',
+      rockerDrive: 'rocker to the drop link, at the top of the rocker',
+      dropLinkLower: 'drop link to the shock link, ahead of the seat tube',
+      shockLinkPivot: 'shock link to front triangle, on the seat tube below the rocker',
+      shockLinkEye: 'shock shaft to the shock link, ahead of the seat tube',
+      shockFrameEye: 'shock body to front triangle, on the down tube',
+    },
     topology: {
       bodies: [
         { id: 'frame', points: ['mainPivot', 'rockerPivot', 'shockLinkPivot', 'shockFrameEye'] },
@@ -176,6 +224,16 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       shockRockerEye: { x: 43.6, y: 405.2 },
       shockFrameEye: { x: 95.7, y: 160.7 },
     },
+    pointDescriptions: {
+      mainPivot: 'swingarm to front triangle, high on the seat tube above the chainring',
+      idler: 'centre of the chain idler pulley, beside the main pivot',
+      rearAxle: 'centre of the rear hub',
+      swingarmLink: 'swingarm to the link, on top of the swingarm behind the main pivot',
+      rockerPivot: 'rocker to front triangle, on the seat tube above the main pivot',
+      rockerLink: 'rocker to the link, at the rocker’s rear tip',
+      shockRockerEye: 'shock shaft to rocker, at the rocker’s front tip',
+      shockFrameEye: 'shock body to front triangle, low on the down tube',
+    },
     topology: {
       bodies: [
         { id: 'frame', points: ['mainPivot', 'idler', 'rockerPivot', 'shockFrameEye'] },
@@ -205,6 +263,16 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rockerLink: { x: -113.4, y: 324.1 },
       shockRockerEye: { x: 43.6, y: 405.2 },
       shockFrameEye: { x: 95.7, y: 160.7 },
+    },
+    pointDescriptions: {
+      mainPivot: 'swingarm to front triangle, high on the seat tube above the chainring',
+      jackshaft: 'centre of the jackshaft sprocket, on the frame between the BB and main pivot',
+      rearAxle: 'centre of the rear hub',
+      swingarmLink: 'swingarm to the link, on top of the swingarm behind the main pivot',
+      rockerPivot: 'rocker to front triangle, on the seat tube above the main pivot',
+      rockerLink: 'rocker to the link, at the rocker’s rear tip',
+      shockRockerEye: 'shock shaft to rocker, at the rocker’s front tip',
+      shockFrameEye: 'shock body to front triangle, low on the down tube',
     },
     topology: {
       bodies: [
