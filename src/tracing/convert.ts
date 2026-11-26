@@ -38,6 +38,7 @@ import {
   type Similarity,
 } from './fit'
 import { unplacedPoints } from './ghosts'
+import { seedLinkedPoints } from './linked'
 import type { TopologyTemplate } from './templates'
 import {
   parseTraceProject,
@@ -415,7 +416,8 @@ export function importFile(json: unknown): ImportFileResult {
  * placed show as ghosts (see `ghostPoints`). The project's drivetrain is kept.
  * Over an existing linkage it starts the linkage again, so the old one's
  * points, typed values and constraints go too; a first pick keeps points
- * placed before it.
+ * placed before it. The rear axle and shock eyes are placed from their
+ * calibration landmarks, if those are.
  */
 export function applyTemplate(project: TraceProject, template: TopologyTemplate): TraceProject {
   const bodies = new Set(template.topology.bodies.map((b) => b.id))
@@ -425,6 +427,6 @@ export function applyTemplate(project: TraceProject, template: TopologyTemplate)
     topology: template.topology,
     outlines: project.outlines.filter((o) => bodies.has(o.body)),
   }
-  if (!project.topology) return started
-  return { ...started, points: {}, typed: {}, provenance: {}, constraints: [] }
+  if (!project.topology) return seedLinkedPoints(started)
+  return seedLinkedPoints({ ...started, points: {}, typed: {}, provenance: {}, constraints: [] })
 }

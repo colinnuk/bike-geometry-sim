@@ -13,6 +13,7 @@ import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
 import { ghostPoints, projectTemplate, templatePoints, unplacedPoints } from '../../tracing/ghosts'
+import { linkedPairs } from '../../tracing/linked'
 import {
   backStep,
   guideSteps,
@@ -283,8 +284,14 @@ export default function TraceMode({
     for (const [name, at] of Object.entries(project.calibration.landmarks)) {
       out.push({ id: `landmark:${name}`, at, label: name, kind: 'landmark' })
     }
+    // A point that is also a landmark is drawn (and dragged) as the landmark.
+    const shared = new Set(
+      linkedPairs(project.topology)
+        .filter(([landmark]) => Object.hasOwn(project.calibration.landmarks, landmark))
+        .map(([, point]) => point),
+    )
     for (const [name, at] of Object.entries(project.points)) {
-      out.push({ id: `point:${name}`, at, label: name, kind: 'clicked' })
+      if (!shared.has(name)) out.push({ id: `point:${name}`, at, label: name, kind: 'clicked' })
     }
     for (const [name, { px }] of Object.entries(ghosts)) {
       out.push({ id: `ghost:${name}`, at: px, label: name, kind: 'ghost' })
@@ -319,6 +326,7 @@ export default function TraceMode({
     project.calibration.landmarks,
     project.points,
     project.typed,
+    project.topology,
     ghosts,
     fitted,
     transform,

@@ -417,9 +417,11 @@ describe('applyTemplate', () => {
     project.typed = { mainPivot: { x: 1, y: 2 } }
     project.constraints = [{ a: 'mainPivot', b: 'rearAxle', length: 400, tolerance: 1 }]
     const applied = applyTemplate(project, horst)
-    expect(applied.points).toEqual({})
+    // Bar the rear axle, placed again from its calibration landmark.
+    const rearAxle = project.calibration.landmarks.rearAxle!
+    expect(applied.points).toEqual({ rearAxle })
     expect(applied.typed).toEqual({})
-    expect(applied.provenance).toEqual({})
+    expect(Object.keys(applied.provenance)).toEqual(['rearAxle'])
     expect(applied.constraints).toEqual([])
     expect(applied.calibration).toEqual(project.calibration)
   })

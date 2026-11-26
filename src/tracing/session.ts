@@ -25,6 +25,8 @@ import {
   type PointFitResult,
   type Similarity,
 } from './fit'
+import { requiredPoints } from './ghosts'
+import { linkedLandmark, linkedPoint, seedLinkedPoints, withPoint } from './linked'
 import {
   TRACE_SCHEMA_URL,
   TRACE_VERSION,
@@ -130,9 +132,6 @@ export type TraceAction =
   | { type: 'insertOutlineVertex'; outline: number; ring: number; index: number; at: Point }
   | { type: 'removeOutlineVertex'; outline: number; ring: number; vertex: number }
 
-/** Provenance given to a point when it's first clicked. */
-const CLICKED: Provenance = { source: 'photo', uncertainty: DEFAULT_CLICK_UNCERTAINTY }
-
 export function traceReducer(project: TraceProject, action: TraceAction): TraceProject {
   switch (action.type) {
     case 'setPhoto': {
@@ -159,44 +158,66 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
     }
     case 'setPhotoUrl':
       return project.photo ? { ...project, photo: { ...project.photo, url: action.url } } : project
-    case 'placeLandmark':
-      return {
+    case 'placeLandmark': {
+      const placed = {
         ...project,
         calibration: {
           ...project.calibration,
           landmarks: { ...project.calibration.landmarks, [action.landmark]: action.at },
         },
       }
+      // The linkage point it also is moves with it.
+      const point = linkedPoint(project, action.landmark)
+      return point ? withPoint(placed, point, action.at) : placed
+    }
     case 'removeLandmark': {
       const landmarks = without(project.calibration.landmarks, action.landmark)
-      return { ...project, calibration: { ...project.calibration, landmarks } }
+      const removed = { ...project, calibration: { ...project.calibration, landmarks } }
+      const point = linkedPoint(project, action.landmark)
+      if (!point) return removed
+      // Its point goes back to a ghost, but a typed position stays.
+      const provenance = Object.hasOwn(project.typed, point)
+        ? project.provenance
+        : without(project.provenance, point)
+      return { ...removed, points: without(project.points, point), provenance }
     }
     case 'setDimension': {
       const dimensions = without(project.calibration.dimensions, action.dimension)
       if (action.length !== null) dimensions[action.dimension] = action.length
       return { ...project, calibration: { ...project.calibration, dimensions } }
     }
-    case 'placePoint':
-      return {
-        ...project,
-        points: { ...project.points, [action.point]: action.at },
-        provenance: { [action.point]: CLICKED, ...project.provenance },
-      }
+    case 'placePoint': {
+      const landmark = linkedLandmark(project, action.point)
+      // Placing a landmark's point places the landmark, and so the point too.
+      return landmark
+        ? traceReducer(project, { type: 'placeLandmark', landmark, at: action.at })
+        : withPoint(project, action.point, action.at)
+    }
     case 'removePoint': {
-      const points = without(project.points, action.point)
-      const typed = without(project.typed, action.point)
-      const provenance = without(project.provenance, action.point)
-      const constraints = project.constraints.filter(
+      const landmark = linkedLandmark(project, action.point)
+      // A shared spot comes off the photo once; a typed position goes too.
+      const base =
+        landmark && Object.hasOwn(project.calibration.landmarks, landmark)
+          ? traceReducer(project, { type: 'removeLandmark', landmark })
+          : project
+      const points = without(base.points, action.point)
+      const typed = without(base.typed, action.point)
+      const provenance = without(base.provenance, action.point)
+      const constraints = base.constraints.filter(
         (c) => c.a !== action.point && c.b !== action.point,
       )
-      const topology = project.topology && {
-        ...project.topology,
-        bodies: project.topology.bodies.map((b) => ({
-          ...b,
-          points: b.points.filter((p) => p !== action.point),
-        })),
-      }
-      return { ...project, points, typed, provenance, constraints, topology }
+      // A point the linkage can't do without stays in its bodies, to be placed again.
+      const topology =
+        base.topology && !requiredPoints(base.topology).includes(action.point)
+          ? {
+              ...base.topology,
+              bodies: base.topology.bodies.map((b) => ({
+                ...b,
+                points: b.points.filter((p) => p !== action.point),
+              })),
+            }
+          : base.topology
+      return { ...base, points, typed, provenance, constraints, topology }
     }
     case 'setTyped': {
       // A point that was never clicked has nothing to fall back on; Remove deletes it instead.
@@ -227,7 +248,7 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
       // An outline can't outlive its body.
       const bodies = new Set(action.topology.bodies.map((b) => b.id))
       const outlines = project.outlines.filter((o) => bodies.has(o.body))
-      return { ...project, topology: action.topology, outlines }
+      return seedLinkedPoints({ ...project, topology: action.topology, outlines })
     }
     case 'setGeometry':
       return { ...project, geometry: action.geometry }

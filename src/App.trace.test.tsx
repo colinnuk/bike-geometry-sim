@@ -411,6 +411,27 @@ describe('Trace mode', { timeout: 20_000 }, () => {
     expect(pointField('mainPivot Y')).toHaveValue(300)
   })
 
+  it('pans the photo dragged while placing, placing only on a click', async () => {
+    const user = await enterTraceMode()
+    await loadPhoto(user)
+    await calibrateAtTwoMmPerPixel(user)
+    const points = panel(/^points$/i)
+    await user.type(within(points).getByRole('textbox', { name: 'New point' }), 'mainPivot')
+    await user.click(within(points).getByRole('button', { name: 'Place new point' }))
+
+    const canvas = photoCanvas()
+    fireEvent.pointerDown(canvas, { button: 0, clientX: 800, clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(canvas, { clientX: 850, clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(canvas, { clientX: 850, clientY: 300, pointerId: 1 })
+    expect(within(points).queryByRole('spinbutton', { name: 'mainPivot X' })).toBeNull()
+    expect(screen.getByText(/Click the photo to place mainPivot/)).toBeInTheDocument()
+
+    // The photo moved 50 px right under the pointer, so the same click lands 50 px further left.
+    clickPhoto(1075, 450)
+    expect(pointField('mainPivot X')).toHaveValue(50)
+    expect(pointField('mainPivot Y')).toHaveValue(300)
+  })
+
   it('starts a linkage from a template and shows its live leverage curve with nothing placed', async () => {
     const user = await enterTraceMode()
     expect(screen.queryByRole('figure', { name: 'Leverage ratio' })).not.toBeInTheDocument()
@@ -597,7 +618,7 @@ describe('Trace mode', { timeout: 20_000 }, () => {
       expect(pointEntry('mainPivot')).toHaveTextContent('placed')
       expect(pointField('mainPivot X')).toHaveValue(42.4)
       expect(pointField('mainPivot Y')).toHaveValue(70.1)
-      expect(pointEntry('rearAxle')).toHaveTextContent('unplaced')
+      expect(pointEntry('shockFrameEye')).toHaveTextContent('unplaced')
     })
 
     it('blocks the bike file until every template point is placed, offering "Place next"', async () => {
@@ -766,7 +787,7 @@ describe('Trace mode', { timeout: 20_000 }, () => {
     expect(within(panel(/^points$/i)).queryByText('horstPivot')).not.toBeInTheDocument()
     expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
     expect(within(panel(/^calibration$/i)).getByText('2.000 mm/px')).toBeInTheDocument()
-    expect(pointEntry('rearAxle')).toHaveTextContent('unplaced')
+    expect(pointEntry('shockFrameEye')).toHaveTextContent('unplaced')
 
     // Once placed, the exported bike file opens too, every point typed.
     placeGhosts(resize)
@@ -1400,15 +1421,42 @@ describe('Trace mode', { timeout: 20_000 }, () => {
       await calibrateAtTwoMmPerPixel(user)
       await pickTemplate(user, 'single-pivot')
       const remove = () =>
-        within(pointEntry('rearAxle')).queryByRole('button', { name: 'Remove rearAxle' })
+        within(pointEntry('shockFrameEye')).queryByRole('button', { name: 'Remove shockFrameEye' })
       expect(remove()).not.toBeInTheDocument()
 
-      await user.clear(pointField('rearAxle X'))
-      await user.type(pointField('rearAxle X'), '-420{Enter}')
-      expect(pointEntry('rearAxle')).toHaveTextContent('placed')
+      await user.clear(pointField('shockFrameEye X'))
+      await user.type(pointField('shockFrameEye X'), '100{Enter}')
+      expect(pointEntry('shockFrameEye')).not.toHaveTextContent('unplaced')
       await user.click(remove()!)
-      expect(pointEntry('rearAxle')).toHaveTextContent('unplaced')
+      expect(pointEntry('shockFrameEye')).toHaveTextContent('unplaced')
       expect(remove()).not.toBeInTheDocument()
+    })
+
+    it('reuses a calibration landmark as the linkage point it also is', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await pickTemplate(user, 'single-pivot')
+      // The rear axle was placed for calibration, so the linkage has it already.
+      expect(pointEntry('rearAxle')).not.toHaveTextContent('unplaced')
+      expect(pointEntry('rearAxle')).toHaveTextContent('same as the rearAxle landmark')
+
+      // The shock eye placed as a point places its landmark too.
+      await user.click(within(pointEntry('shockFrameEye')).getByRole('button', { name: /^Place/ }))
+      clickPhoto(500, 300)
+      const calibration = panel(/^calibration$/i)
+      expect(
+        within(calibration).getByRole('button', { name: 'Clear shockBodyEye' }),
+      ).toBeInTheDocument()
+
+      // Removing the point takes its landmark with it.
+      await user.click(
+        within(pointEntry('shockFrameEye')).getByRole('button', { name: 'Remove shockFrameEye' }),
+      )
+      expect(pointEntry('shockFrameEye')).toHaveTextContent('unplaced')
+      expect(
+        within(calibration).queryByRole('button', { name: 'Clear shockBodyEye' }),
+      ).not.toBeInTheDocument()
     })
 
     it('drops an unplaced pivot from the linkage', async () => {

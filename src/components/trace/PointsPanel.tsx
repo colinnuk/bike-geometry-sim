@@ -3,6 +3,7 @@ import type { Point } from '../../geometry/solve'
 import type { Provenance } from '../../library/bikeSchema'
 import { DEFAULT_CLICK_UNCERTAINTY } from '../../tracing/fit'
 import { requiredPoints, type Ghost } from '../../tracing/ghosts'
+import { linkedLandmark } from '../../tracing/linked'
 import type { TopologyTemplate } from '../../tracing/templates'
 import type { TraceProject } from '../../tracing/traceSchema'
 import NumberInput from '../NumberInput'
@@ -121,6 +122,11 @@ export default function PointsPanel({
                   <span className="ml-1 text-xs text-green-700">placed</span>
                 ))}
               {typed && <span className="ml-1 text-xs text-violet-700">typed</span>}
+              {linkedLandmark(project, point) && (
+                <span className="ml-1 text-xs text-slate-500">
+                  same as the {linkedLandmark(project, point)} landmark
+                </span>
+              )}
             </legend>
             {template && description && (
               <div className="mb-1 flex items-center gap-2">

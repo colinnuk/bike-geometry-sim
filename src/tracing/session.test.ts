@@ -67,6 +67,49 @@ function linkageOf(project: TraceProject) {
   return traceLinkage(project, fit.fit.points)
 }
 
+describe('landmarks that are also linkage points', () => {
+  const started = () => applyTemplate(blankProject(), sixBar)
+  const { rearAxle, shock } = sixBar.topology
+
+  it('places the rear axle from its landmark when the template is picked', () => {
+    const at = { x: 10, y: 20 }
+    const placed = traceReducer(blankProject(), {
+      type: 'placeLandmark',
+      landmark: 'rearAxle',
+      at,
+    })
+    expect(applyTemplate(placed, sixBar).points[rearAxle]).toEqual(at)
+  })
+
+  it('moves the point with its landmark, and the landmark with its point', () => {
+    const a = { x: 1, y: 2 }
+    const b = { x: 3, y: 4 }
+    const moved = traceReducer(started(), {
+      type: 'placeLandmark',
+      landmark: 'shockBodyEye',
+      at: a,
+    })
+    expect(moved.points[shock.bodyEye]).toEqual(a)
+    const back = traceReducer(moved, { type: 'placePoint', point: shock.bodyEye, at: b })
+    expect(back.calibration.landmarks.shockBodyEye).toEqual(b)
+    expect(back.points[shock.bodyEye]).toEqual(b)
+    expect(parseTraceProject(back).ok).toBe(true)
+  })
+
+  it('removes both together, keeping the point in its bodies to place again', () => {
+    const placed = traceReducer(started(), {
+      type: 'placePoint',
+      point: rearAxle,
+      at: { x: 1, y: 2 },
+    })
+    const removed = traceReducer(placed, { type: 'removePoint', point: rearAxle })
+    expect(removed.calibration.landmarks.rearAxle).toBeUndefined()
+    expect(removed.points[rearAxle]).toBeUndefined()
+    expect(removed.topology).toEqual(sixBar.topology)
+    expect(parseTraceProject(removed).ok).toBe(true)
+  })
+})
+
 describe('the trace session linkage', () => {
   it('counts Grübler mobility from the bodies sharing each point', () => {
     expect(mobility(sixBar.topology)).toEqual({ dof: 1, moving: 5, pivots: 7 })

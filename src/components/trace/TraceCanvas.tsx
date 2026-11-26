@@ -89,8 +89,13 @@ const CROSSHAIR_GAP = 4
 const SHAPE_FILL = { idle: 'rgba(51, 65, 85, 0.3)', selected: 'rgba(15, 118, 110, 0.35)' }
 const SHAPE_EDGE = { idle: '#334155', selected: '#0f766e' }
 
+/** How far (CSS px) a press can move and still be a click that places, not a pan. */
+const TAP_SLOP = 4
+
 type Gesture =
-  { kind: 'drag'; id: string; grab: Point; moved: boolean } | { kind: 'pan'; last: Point }
+  | { kind: 'drag'; id: string; grab: Point; moved: boolean }
+  /** `place`: where an armed press lands in the photo, until it moves far enough to pan instead. */
+  | { kind: 'pan'; last: Point; start: Point; place: Point | null }
 
 /** Up and right of the cursor, flipped to whichever side keeps the loupe on the canvas. */
 function loupeCentre(cursor: Point, canvas: { width: number; height: number }): Point {
@@ -342,6 +347,7 @@ export default function TraceCanvas({
       onDragEnd?.()
       if (!gesture.moved && !cancelled) onTap?.(gesture.id)
     }
+    if (gesture?.kind === 'pan' && gesture.place && !cancelled) onPlace(gesture.place)
     setGesture(null)
   }
   const centre = size ? { x: size.width / 2, y: size.height / 2 } : { x: 0, y: 0 }
@@ -355,7 +361,13 @@ export default function TraceCanvas({
         className="absolute inset-0 h-full w-full touch-none"
         style={{
           cursor:
-            gesture?.kind === 'pan' ? 'grabbing' : gesture ? 'move' : armed ? 'crosshair' : 'grab',
+            gesture?.kind === 'pan' && !gesture.place
+              ? 'grabbing'
+              : gesture?.kind === 'drag'
+                ? 'move'
+                : armed
+                  ? 'crosshair'
+                  : 'grab',
         }}
         onPointerDown={(event) => {
           const at = pointerAt(event)
@@ -374,12 +386,10 @@ export default function TraceCanvas({
               })
               return
             }
-            if (armed) {
-              onPlace(toPhoto(view, at))
-              return
-            }
           }
-          setGesture({ kind: 'pan', last: at })
+          // An armed click places on release; dragged, it pans like any other.
+          const place = event.button === 0 && armed ? toPhoto(view, at) : null
+          setGesture({ kind: 'pan', last: at, start: at, place })
         }}
         onPointerMove={(event) => {
           const at = pointerAt(event)
@@ -394,8 +404,10 @@ export default function TraceCanvas({
               toPhoto(view, { x: at.x + gesture.grab.x, y: at.y + gesture.grab.y }),
             )
           } else {
+            const { start } = gesture
+            if (gesture.place && Math.hypot(at.x - start.x, at.y - start.y) < TAP_SLOP) return
             setView((v) => panBy(v, { x: at.x - gesture.last.x, y: at.y - gesture.last.y }))
-            setGesture({ kind: 'pan', last: at })
+            setGesture({ kind: 'pan', last: at, start, place: null })
           }
         }}
         onPointerUp={() => endGesture(false)}
