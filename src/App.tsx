@@ -241,6 +241,7 @@ export default function App() {
               configurationId={configurationId}
               onSelect={(request) => {
                 setPlaying(false)
+                setOpenStatus(null)
                 select(request)
               }}
               onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}

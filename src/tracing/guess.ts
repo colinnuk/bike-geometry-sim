@@ -64,9 +64,7 @@ export function guessOutlines(project: TraceProject): GuessResult {
     if (body.id === FRAME_BODY) {
       // The landmarks of the bike in the photo, which the fitted points are among.
       const landmarks = nominalLandmarks(project.calibration.geometry ?? project.geometry)
-      if (!landmarks)
-        return { ok: false, reason: 'Fix the geometry first: it could not be solved.' }
-      const frame = frameRings(landmarks, at)
+      const frame = landmarks && frameRings(landmarks, at)
       if (!frame) continue
       const ring = (vertices: Tagged[]) =>
         vertices.map(({ p, anchors }) => ({ ...px(p), ...(anchors && { anchors }) }))
@@ -76,6 +74,10 @@ export function guessOutlines(project: TraceProject): GuessResult {
     if (at.length === 0) continue
     outlines.push({ body: body.id, path: paddedHull(at, LINK_PADDING, LINK_VERTICES).map(px) })
   }
+  // The frame's shape can fail to close and a link can lack fitted points; those are skipped,
+  // and when nothing is left the button would do nothing.
+  if (outlines.length === 0)
+    return { ok: false, reason: 'Couldn’t guess an outline for these bodies.' }
   return { ok: true, outlines }
 }
 

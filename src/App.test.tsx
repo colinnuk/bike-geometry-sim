@@ -2020,6 +2020,17 @@ describe('Opening a bike file', () => {
     await waitForInput('Reach', 505)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('picking another bike clears the alert from a failed open', async () => {
+    await renderApp()
+    const user = await openFile('{not json', 'broken.json')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/broken\.json/)
+
+    await user.selectOptions(picker('Brand'), 'Acme')
+
+    await waitForInput('Reach', 430)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
 
 describe('Opening a tracing project', () => {

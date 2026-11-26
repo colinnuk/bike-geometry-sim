@@ -5,7 +5,7 @@
  */
 import { parseBikeFile, type BikeFile } from '../library/bikeSchema'
 import { exportBike, fileKind, UNRECOGNISED_FILE } from '../tracing/convert'
-import type { TraceProject } from '../tracing/traceSchema'
+import { parseTraceProject } from '../tracing/traceSchema'
 
 /** Warnings are the exporter's, for a tracing project; they don't block the load. */
 export type OpenFileResult =
@@ -28,8 +28,10 @@ export function openFile(name: string, text: string): OpenFileResult {
         : { ok: false, errors: parsed.errors, warnings: [] }
     }
     case 'trace': {
-      // The exporter validates the project first, so these are export's checks exactly.
-      const exported = exportBike(json as TraceProject)
+      // The exporter parses the project again, so these are export's checks exactly.
+      const parsed = parseTraceProject(json)
+      if (!parsed.ok) return { ok: false, errors: parsed.errors, warnings: [] }
+      const exported = exportBike(parsed.project)
       return exported.ok ? { ok: true, bike: exported.bike, warnings: exported.warnings } : exported
     }
     case null:
