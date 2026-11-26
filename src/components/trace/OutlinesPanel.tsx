@@ -19,6 +19,9 @@ interface Props {
   editing: number | null
   /** A vertex is selected and its ring can spare it. */
   canDeleteVertex: boolean
+  /** Null when Guess outlines can fill in the bodies without one; otherwise why it can't. */
+  guessBlocked: string | null
+  onGuess: () => void
   onDraw: (body: string) => void
   onAddHole: (outline: number) => void
   onFinish: () => void
@@ -38,6 +41,8 @@ export default function OutlinesPanel({
   draft,
   editing,
   canDeleteVertex,
+  guessBlocked,
+  onGuess,
   onDraw,
   onAddHole,
   onFinish,
@@ -101,6 +106,17 @@ export default function OutlinesPanel({
           </button>
         </div>
       )}
+      <div className="flex flex-col gap-1">
+        <button
+          type="button"
+          disabled={guessBlocked !== null || draft !== null}
+          onClick={onGuess}
+          className={`${BUTTON} self-start`}
+        >
+          Guess outlines
+        </button>
+        {guessBlocked !== null && <p className="text-xs text-slate-500">{guessBlocked}</p>}
+      </div>
       {outlines.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
           {outlines.map((outline, i) => {

@@ -684,6 +684,38 @@ describe('Trace mode', () => {
         'swingarm: 4 vertices, 1 hole',
       )
     })
+
+    it('guesses an outline for each link without one', async () => {
+      const user = await enterTraceMode()
+      const outlines = panel(/^outlines$/i)
+      const guess = () => within(outlines).getByRole('button', { name: 'Guess outlines' })
+      expect(guess()).toBeDisabled()
+      expect(within(outlines).getByText('Pick a topology first.')).toBeInTheDocument()
+
+      await pickTemplate(user, 'horst-4-bar')
+      expect(guess()).toBeEnabled()
+      await user.click(guess())
+      const items = () =>
+        within(outlines)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent)
+      expect(items()).toEqual([
+        expect.stringMatching(/^chainstay: \d+ vertices/),
+        expect.stringMatching(/^seatstay: \d+ vertices/),
+        expect.stringMatching(/^rocker: \d+ vertices/),
+      ])
+      expect(guess()).toBeDisabled()
+      expect(within(outlines).getByText('Every link already has an outline.')).toBeInTheDocument()
+
+      // Deleting one and guessing again re-guesses only that link.
+      await user.click(within(outlines).getByRole('button', { name: 'Remove outline 1' }))
+      await user.click(guess())
+      expect(items()).toEqual([
+        expect.stringMatching(/^seatstay:/),
+        expect.stringMatching(/^rocker:/),
+        expect.stringMatching(/^chainstay:/),
+      ])
+    })
   })
 
   it('draws the photo, and each placed point where it was clicked', async () => {

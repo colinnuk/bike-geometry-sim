@@ -4,6 +4,7 @@ import type { Point } from '../../geometry/solve'
 import type { BikeFile } from '../../library/bikeSchema'
 import { applyTemplate, importBike } from '../../tracing/convert'
 import { landmarkTargets, toPx } from '../../tracing/fit'
+import { guessOutlines } from '../../tracing/guess'
 import { readPhoto } from '../../tracing/photo'
 import {
   MIN_RING,
@@ -67,6 +68,7 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
   useEffect(() => () => image?.close(), [image])
 
   const results = useMemo(() => traceResults(project), [project])
+  const guess = useMemo(() => guessOutlines(project), [project])
   const targets = useMemo(() => landmarkTargets(project.geometry) ?? {}, [project.geometry])
   const names = useMemo(() => pointNames(project), [project])
   const fitted = results.fit?.ok ? results.fit.fit.points : NO_POINTS
@@ -397,6 +399,10 @@ export default function TraceMode({ initial, library, onExit, onSend }: Props) {
           }
           editing={edited}
           canDeleteVertex={!!selected && (editedRings?.[selected.ring]?.length ?? 0) > MIN_RING}
+          guessBlocked={guess.ok ? null : guess.reason}
+          onGuess={() => {
+            if (guess.ok) dispatch({ type: 'placeOutlines', outlines: guess.outlines })
+          }}
           onDraw={(body) => {
             setEditing(null)
             setArmed({ kind: 'outline', body, outline: null, ring: [] })
