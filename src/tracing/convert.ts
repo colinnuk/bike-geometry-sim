@@ -27,6 +27,7 @@ import {
   REFERENCE_TOLERANCE,
   withChips,
 } from '../suspension/kinematics'
+import { airTravelLimit, defaultAirSpring } from '../suspension/springs'
 import {
   calibrateProject,
   fitProject,
@@ -139,7 +140,8 @@ export function exportBike(project: TraceProject): ExportResult {
     Object.entries(fitted.fit.points).map(([name, p]) => [name, roundPoint(p)]),
   )
 
-  const { frame, fork, wheels, published, drivetrain } = project.geometry
+  const { frame, wheels, published, drivetrain } = project.geometry
+  const fork = forkForTravel(project.geometry.fork, warnings)
   let configuration: BikeConfiguration = {
     id: project.configuration.id,
     label: project.configuration.label,
@@ -262,6 +264,30 @@ export function exportBike(project: TraceProject): ExportResult {
     }
   }
   return { ok: true, bike: bike.bike, warnings, calibration, constraints: fitted.fit.constraints }
+}
+
+type Fork = TraceProject['geometry']['fork']
+
+/**
+ * The fork with a spring that suits its travel: an air spring the travel would
+ * squeeze to nothing (its travel raised since, say) becomes the default for
+ * that travel, as the bike view does; one on a rigid fork goes. Each is warned of.
+ */
+function forkForTravel(fork: Fork, warnings: string[]): Fork {
+  const { spring, travel } = fork
+  if (!spring) return fork
+  if (travel === undefined) {
+    warnings.push('Fork: a rigid fork has no spring, so the spring was left out.')
+    const rigid = { ...fork }
+    delete rigid.spring
+    return rigid
+  }
+  if (spring.type !== 'air' || travel < airTravelLimit(spring)) return fork
+  warnings.push(
+    `Fork: the air spring's chamber is too small for ${travel} mm of travel with every ` +
+      `spacer fitted, so the default chamber for that travel was used.`,
+  )
+  return { ...fork, spring: defaultAirSpring('fork', travel) }
 }
 
 /**

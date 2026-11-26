@@ -6,6 +6,7 @@ import { resolveOutline } from '../drawing/outline'
 import { solve, type Point } from '../geometry/solve'
 import { parseBikeFile, type BikeFile } from '../library/bikeSchema'
 import { REFERENCE_TOLERANCE } from '../suspension/kinematics'
+import { defaultAirSpring } from '../suspension/springs'
 import { JACKSHAFT_BIKE } from '../test/jackshaft'
 import { applyTemplate, exportBike, importBike, importFile, nominalLandmarks } from './convert'
 import { landmarkTargets, toMm, toPx, type Similarity } from './fit'
@@ -431,6 +432,23 @@ describe('applyTemplate', () => {
     expect(applied.templateId).toBe('horst-4-bar')
     const reopened = importFile(JSON.parse(JSON.stringify(applied)))
     expect(reopened.ok && reopened.project.templateId).toBe('horst-4-bar')
+  })
+})
+
+describe('exporting a fork whose travel outgrew its air spring', () => {
+  it('uses the default chamber for the travel, saying so', () => {
+    const project = syntheticProject()
+    const travel = project.geometry.fork.travel ?? 160
+    project.geometry.fork = {
+      ...project.geometry.fork,
+      travel,
+      // Sized for 40 mm less travel, as when the travel is raised after.
+      spring: defaultAirSpring('fork', travel - 40),
+    }
+    const result = exportBike(project)
+    if (!result.ok) throw new Error(result.errors.join('\n'))
+    expect(result.bike.configurations[0]!.fork.spring).toEqual(defaultAirSpring('fork', travel))
+    expect(result.warnings.join('\n')).toMatch(/Fork: the air spring's chamber is too small/)
   })
 })
 
