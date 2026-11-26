@@ -1,11 +1,16 @@
 /**
  * Opening a file from disk in the main view: a bike file loads with all its
- * configurations. Never throws.
+ * configurations, a tracing project as the one-configuration bike exporting
+ * it would give. Never throws.
  */
 import { parseBikeFile, type BikeFile } from '../library/bikeSchema'
-import { fileKind, UNRECOGNISED_FILE } from '../tracing/convert'
+import { exportBike, fileKind, UNRECOGNISED_FILE } from '../tracing/convert'
+import type { TraceProject } from '../tracing/traceSchema'
 
-export type OpenFileResult = { ok: true; bike: BikeFile } | { ok: false; errors: string[] }
+/** Warnings are the exporter's, for a tracing project; they don't block the load. */
+export type OpenFileResult =
+  | { ok: true; bike: BikeFile; warnings: string[] }
+  | { ok: false; errors: string[]; warnings: string[] }
 
 /** Reads `text`, the contents of the file `name`, as a bike to load. */
 export function openFile(name: string, text: string): OpenFileResult {
@@ -13,19 +18,21 @@ export function openFile(name: string, text: string): OpenFileResult {
   try {
     json = JSON.parse(text)
   } catch {
-    return { ok: false, errors: [`${name} isn't valid JSON.`] }
+    return { ok: false, errors: [`${name} isn't valid JSON.`], warnings: [] }
   }
   switch (fileKind(json)) {
     case 'bike': {
       const parsed = parseBikeFile(json)
-      return parsed.ok ? { ok: true, bike: parsed.bike } : parsed
+      return parsed.ok
+        ? { ok: true, bike: parsed.bike, warnings: [] }
+        : { ok: false, errors: parsed.errors, warnings: [] }
     }
-    case 'trace':
-      return {
-        ok: false,
-        errors: [`${name} is a tracing project, which the main view can't open yet.`],
-      }
+    case 'trace': {
+      // The exporter validates the project first, so these are export's checks exactly.
+      const exported = exportBike(json as TraceProject)
+      return exported.ok ? { ok: true, bike: exported.bike, warnings: exported.warnings } : exported
+    }
     case null:
-      return { ok: false, errors: [`${name}: ${UNRECOGNISED_FILE}.`] }
+      return { ok: false, errors: [`${name}: ${UNRECOGNISED_FILE}.`], warnings: [] }
   }
 }

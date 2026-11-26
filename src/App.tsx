@@ -63,8 +63,10 @@ export default function App() {
   const [tracing, setTracing] = useState(false)
   /** Started on first entry and kept, so leaving Trace mode doesn't lose the trace. */
   const [traceStart, setTraceStart] = useState<TraceProject | null>(null)
-  /** Why the last opened file wasn't loaded; the current bike stays. */
-  const [openErrors, setOpenErrors] = useState<string[] | null>(null)
+  /** Why the last opened file wasn't loaded (the current bike stays), and its export warnings. */
+  const [openStatus, setOpenStatus] = useState<{ errors: string[]; warnings: string[] } | null>(
+    null,
+  )
   const edit = useCallback(
     (action: WorkingCopyAction) => dispatch({ type: 'edit', action }),
     [dispatch],
@@ -158,11 +160,8 @@ export default function App() {
 
   const open = async (file: File) => {
     const opened = openFile(file.name, await file.text())
-    if (!opened.ok) {
-      setOpenErrors(opened.errors)
-      return
-    }
-    setOpenErrors(null)
+    setOpenStatus({ errors: opened.ok ? [] : opened.errors, warnings: opened.warnings })
+    if (!opened.ok) return
     setPlaying(false)
     addLoaded(opened.bike)
   }
@@ -205,18 +204,28 @@ export default function App() {
               {loadError}
             </p>
           )}
-          {openErrors && (
+          {openStatus && openStatus.errors.length > 0 && (
             <div
               role="alert"
               className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
             >
               <p>The file wasn’t opened.</p>
               <ul className="list-disc pl-5">
-                {openErrors.map((error) => (
+                {openStatus.errors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
               </ul>
             </div>
+          )}
+          {openStatus && openStatus.warnings.length > 0 && (
+            <ul
+              aria-label="Open file warnings"
+              className="list-disc rounded border border-amber-200 bg-amber-50 p-2 pl-6 text-sm break-words text-amber-800"
+            >
+              {openStatus.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
           )}
           {index && selection && bike && configurationId && (
             <LibraryPicker
@@ -233,7 +242,7 @@ export default function App() {
             />
           )}
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
-            Open a bike file
+            Open a bike file or tracing project
             <input
               type="file"
               accept=".json,application/json"

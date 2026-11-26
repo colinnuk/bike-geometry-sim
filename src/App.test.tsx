@@ -9,6 +9,8 @@ import { LIBRARY, NETWORK_ERROR, stubLibrary } from './test/library'
 import { JACKSHAFT_BIKE } from './test/jackshaft'
 import { recordingContext } from './test/recordingContext'
 import type { Point } from './geometry/solve'
+import { importBike } from './tracing/convert'
+import type { TraceProject } from './tracing/traceSchema'
 
 beforeEach(() => {
   stubLibrary()
@@ -2018,13 +2020,73 @@ describe('Opening a bike file', () => {
     await waitForInput('Reach', 505)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+})
 
-  it('a tracing project isn’t opened in the main view yet', async () => {
+describe('Opening a tracing project', () => {
+  /** The generic trail bike, typed in Trace mode with reach 480 so it's told apart. */
+  function trailTrace(): TraceProject {
+    const opened = importBike(structuredClone(LIBRARY['generic/trail/M.json']) as BikeFile)
+    if (!opened.ok) throw new Error(opened.errors.join('\n'))
+    opened.project.geometry.frame.reach = 480
+    return opened.project
+  }
+
+  async function openFile(contents: unknown, name = 'M.trace.json') {
+    const user = userEvent.setup()
+    await user.upload(
+      screen.getByLabelText('Open file'),
+      new File([JSON.stringify(contents)], name, { type: 'application/json' }),
+    )
+    return user
+  }
+
+  it('opens as a one-configuration bike under Loaded bikes', async () => {
     await renderApp()
 
-    await openFile({ traceVersion: 1 }, 'L.trace.json')
+    await openFile(trailTrace())
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/tracing project/i)
+    await waitForInput('Reach', 480)
+    expect(screen.getByRole('option', { name: 'Loaded bikes', selected: true })).toBeInTheDocument()
+    expect(optionLabels(picker('Model'))).toEqual(['Generic Trail'])
+    expect(optionLabels(picker('Size'))).toEqual(['M'])
+    expect(optionLabels(picker('Configuration'))).toHaveLength(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: /warnings/i })).not.toBeInTheDocument()
+  })
+
+  it('shows export warnings in amber without blocking the load', async () => {
+    await renderApp()
+    const project = trailTrace()
+    // The typed rear axle puts the chainstay at 435.
+    project.geometry.frame.chainstayLength = 440
+
+    await openFile(project)
+
+    await waitForInput('Reach', 480)
+    expect(screen.getByRole('list', { name: /warnings/i })).toHaveTextContent(
+      /chainstayLength 440 → 435/,
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('a project that won’t export lists its errors and keeps the current bike', async () => {
+    await renderApp()
+    const project = trailTrace()
+    delete project.typed.rockerPivot
+
+    await openFile(project)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/rockerPivot/)
+    expect(inputValue('Reach')).toBe(470)
+    expect(within(picker('Brand')).queryByRole('option', { name: 'Loaded bikes' })).toBeNull()
+  })
+
+  it('a project that isn’t valid lists its errors and keeps the current bike', async () => {
+    await renderApp()
+
+    await openFile({ traceVersion: 1 })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/bike/)
     expect(inputValue('Reach')).toBe(470)
   })
 })
