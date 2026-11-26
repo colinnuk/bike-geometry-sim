@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { BikeFile } from '../../library/bikeSchema'
 import { exportBike, importFile } from '../../tracing/convert'
 import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
 import { downloadJson } from './download'
@@ -9,27 +10,33 @@ interface Props {
   /** The bike the main view has selected, offered as a starting point. */
   library: { label: string; open: () => string[] | null } | null
   onImport: (project: TraceProject) => void
+  /** Takes the exported bike to the main view. */
+  onSend: (bike: BikeFile) => void
 }
 
 type Status =
-  | { kind: 'exported'; warnings: string[] }
+  | { kind: 'exported' | 'sent'; warnings: string[] }
   | { kind: 'failed'; errors: string[]; warnings: string[] }
   | { kind: 'opened'; message: string }
 
 /** Saving the trace as a bike file or a tracing project, and opening either to resume. */
-export default function FilePanel({ project, library, onImport }: Props) {
+export default function FilePanel({ project, library, onImport, onSend }: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const { size } = project.bike
 
-  const exportBikeFile = () => {
+  /** Exports the trace, listing why it can't be; then hands the bike on. */
+  const exportThen = (then: (bike: BikeFile) => void, done: 'exported' | 'sent') => {
     const result = exportBike(project)
     if (!result.ok) {
       setStatus({ kind: 'failed', errors: result.errors, warnings: result.warnings })
       return
     }
-    downloadJson(`${size}.json`, result.bike)
-    setStatus({ kind: 'exported', warnings: result.warnings })
+    setStatus({ kind: done, warnings: result.warnings })
+    then(result.bike)
   }
+  const exportBikeFile = () => exportThen((bike) => downloadJson(`${size}.json`, bike), 'exported')
+  // The warnings stay listed for when the trace is opened again.
+  const send = () => exportThen(onSend, 'sent')
 
   const exportProject = () => {
     // A project that wouldn't reopen isn't saved; the errors say what to fix.
@@ -76,6 +83,9 @@ export default function FilePanel({ project, library, onImport }: Props) {
         <button type="button" onClick={exportBikeFile} className={BUTTON}>
           Export bike file
         </button>
+        <button type="button" onClick={send} className={BUTTON}>
+          Send to main view
+        </button>
         <button type="button" onClick={exportProject} className={BUTTON}>
           Export tracing project
         </button>
@@ -116,6 +126,9 @@ export default function FilePanel({ project, library, onImport }: Props) {
       </p>
 
       {status?.kind === 'exported' && <p className="text-sm text-green-700">Bike file exported.</p>}
+      {status?.kind === 'sent' && (
+        <p className="text-sm text-green-700">Sent to the main view, under Loaded bikes.</p>
+      )}
       {status?.kind === 'opened' && <p className="text-sm text-green-700">{status.message}</p>}
       {status?.kind === 'failed' && (
         <ul role="alert" className="list-disc pl-5 text-sm text-red-700">

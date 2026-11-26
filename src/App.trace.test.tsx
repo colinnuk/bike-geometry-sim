@@ -396,6 +396,99 @@ describe('Trace mode', () => {
     expect(within(file).getByRole('alert')).toHaveTextContent(/at least 2 points/)
   })
 
+  describe('send to main view', () => {
+    function picker(name: string) {
+      return within(screen.getByRole('group', { name: 'Library bike' })).getByRole('combobox', {
+        name,
+      })
+    }
+    function optionLabels(select: HTMLElement) {
+      return within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    }
+    async function setTraceField(user: User, name: string, value: string) {
+      const field = within(panel(/^geometry$/i)).getByRole(
+        name === 'Size' ? 'textbox' : 'spinbutton',
+        { name },
+      )
+      await user.clear(field)
+      await user.type(field, name === 'Size' ? value : `${value}{Enter}`)
+    }
+    async function send(user: User) {
+      await user.click(
+        within(panel(/^export and import$/i)).getByRole('button', { name: 'Send to main view' }),
+      )
+    }
+
+    it('switches to the main view with the sent bike selected under Loaded bikes', async () => {
+      const user = await enterTraceMode()
+      await pickTemplate(user, 'single-pivot')
+      await setTraceField(user, 'Reach', '490')
+
+      await send(user)
+
+      expect(screen.queryByRole('heading', { name: 'Trace a bike' })).not.toBeInTheDocument()
+      expect(screen.getByRole('spinbutton', { name: 'Reach' })).toHaveValue(490)
+      expect(screen.getByRole('option', { name: 'Loaded bikes', selected: true })).toBeVisible()
+      expect(optionLabels(picker('Size'))).toEqual(['M'])
+      expect(optionLabels(picker('Configuration'))).toHaveLength(1)
+    })
+
+    it('lists the errors and stays in Trace mode when the trace can’t be exported', async () => {
+      const user = await enterTraceMode()
+      await pickTemplate(user, 'single-pivot')
+      const topology = panel(/^topology$/i)
+      await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has mainPivot' }))
+      await user.click(within(topology).getByRole('checkbox', { name: 'swingarm has rearAxle' }))
+
+      await send(user)
+
+      expect(screen.getByRole('heading', { name: 'Trace a bike' })).toBeVisible()
+      expect(within(panel(/^export and import$/i)).getByRole('alert')).toHaveTextContent(
+        /at least 2 points/,
+      )
+      await user.click(screen.getByRole('button', { name: 'Back to bike' }))
+      expect(within(picker('Brand')).queryByRole('option', { name: 'Loaded bikes' })).toBeNull()
+    })
+
+    it('replaces an earlier send of the same bike, and adds another size', async () => {
+      const user = await enterTraceMode()
+      await pickTemplate(user, 'single-pivot')
+      await send(user)
+      await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+      await setTraceField(user, 'Reach', '495')
+      await send(user)
+
+      expect(screen.getByRole('spinbutton', { name: 'Reach' })).toHaveValue(495)
+      expect(optionLabels(picker('Model'))).toHaveLength(1)
+      expect(optionLabels(picker('Size'))).toEqual(['M'])
+
+      await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+      await setTraceField(user, 'Size', 'XL')
+      await send(user)
+      expect(optionLabels(picker('Size'))).toEqual(['M', 'XL'])
+      expect(picker('Size')).toHaveDisplayValue('XL')
+    })
+
+    it('keeps the trace, and the sent bike is a snapshot of it', async () => {
+      const user = await enterTraceMode()
+      await loadPhoto(user)
+      await pickTemplate(user, 'single-pivot')
+      await setTraceField(user, 'Reach', '490')
+      await send(user)
+
+      await user.click(screen.getByRole('button', { name: 'Trace a bike' }))
+      expect(screen.getByText('2000 × 1200 px')).toBeInTheDocument()
+      expect(within(panel(/^geometry$/i)).getByRole('spinbutton', { name: 'Reach' })).toHaveValue(
+        490,
+      )
+      await setTraceField(user, 'Reach', '500')
+      await user.click(screen.getByRole('button', { name: 'Back to bike' }))
+      expect(screen.getByRole('spinbutton', { name: 'Reach' })).toHaveValue(490)
+    })
+  })
+
   it('re-imports an exported tracing project as it was', async () => {
     const downloads = captureDownloads()
     const user = await enterTraceMode()

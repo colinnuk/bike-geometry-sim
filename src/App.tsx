@@ -174,6 +174,11 @@ export default function App() {
             initial={traceStart}
             library={bike && configurationId ? { bike, configurationId } : null}
             onExit={() => setTracing(false)}
+            onSend={(sent) => {
+              setOpenStatus(null)
+              addLoaded(sent)
+              setTracing(false)
+            }}
           />
         </div>
       )}

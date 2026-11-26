@@ -46,12 +46,14 @@ interface Props {
   /** The bike the main view has selected, which the trace can start from. */
   library: { bike: BikeFile; configurationId: string } | null
   onExit: () => void
+  /** Takes the exported trace to the main view as a loaded bike. */
+  onSend: (bike: BikeFile) => void
 }
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
 
 /** "Trace a bike": a photo, its calibration, and the points traced on it. */
-export default function TraceMode({ initial, library, onExit }: Props) {
+export default function TraceMode({ initial, library, onExit, onSend }: Props) {
   const [project, dispatch] = useReducer(traceReducer, initial)
   const [image, setImage] = useState<ImageBitmap | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -456,6 +458,7 @@ export default function TraceMode({ initial, library, onExit }: Props) {
               : null
           }
           onImport={replace}
+          onSend={onSend}
         />
       </aside>
       <main className="flex min-h-[60vh] flex-1 flex-col gap-4 p-4 md:min-h-0">
