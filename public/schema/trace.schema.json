@@ -7,7 +7,7 @@
     },
     "traceVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "bike": {
       "type": "object",
@@ -104,6 +104,11 @@
       ],
       "additionalProperties": false
     },
+    "templateId": {
+      "description": "The topology template picked, if any.",
+      "type": "string",
+      "minLength": 1
+    },
     "photo": {
       "anyOf": [
         {
@@ -173,8 +178,10 @@
               "headTubeBottom",
               "shockBodyEye",
               "shockShaftEye",
-              "tyreTop",
-              "tyreBottom"
+              "frontTyreTop",
+              "frontTyreBottom",
+              "rearTyreTop",
+              "rearTyreBottom"
             ]
           },
           "additionalProperties": {
@@ -198,10 +205,6 @@
         "dimensions": {
           "type": "object",
           "properties": {
-            "wheelbase": {
-              "type": "number",
-              "exclusiveMinimum": 0
-            },
             "chainstay": {
               "type": "number",
               "exclusiveMinimum": 0
@@ -210,19 +213,29 @@
               "type": "number",
               "exclusiveMinimum": 0
             },
-            "wheelDiameter": {
-              "description": "Outer tyre diameter, tyreTop to tyreBottom.",
+            "frontTyreDiameter": {
+              "description": "Front tyre outer diameter (ground to top of tyre, not the rim size). Absent: estimated from the rim and tyre width.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rearTyreDiameter": {
+              "description": "Rear tyre outer diameter (ground to top of tyre, not the rim size). Absent: estimated from the rim and tyre width.",
               "type": "number",
               "exclusiveMinimum": 0
             }
           },
           "additionalProperties": false,
-          "description": "Published or measured lengths (mm) between landmark pairs."
+          "description": "Published or measured lengths (mm) between landmark pairs. The axles are also measured against geometry.published.wheelbase."
         },
         "geometry": {
           "description": "The photographed bike, when it is not the one traced (another size or wheel setup). Landmarks are placed from it, and outlines anchored in it so they stretch to the traced bike.",
           "type": "object",
           "properties": {
+            "size": {
+              "description": "Its size as the geometry table names it, e.g. \"L\".",
+              "type": "string",
+              "minLength": 1
+            },
             "frame": {
               "type": "object",
               "properties": {
@@ -587,7 +600,6 @@
       "type": "object",
       "properties": {
         "bodies": {
-          "minItems": 2,
           "type": "array",
           "items": {
             "type": "object",
@@ -597,7 +609,6 @@
                 "minLength": 1
               },
               "points": {
-                "minItems": 2,
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -1275,5 +1286,5 @@
   ],
   "additionalProperties": false,
   "title": "Bike tracing project",
-  "description": "A photo trace of one bike configuration. traceVersion 1; pixels y-down, mm y-up from the BB."
+  "description": "A photo trace of one bike configuration. traceVersion 2; pixels y-down, mm y-up from the BB."
 }

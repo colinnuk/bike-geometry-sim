@@ -1,6 +1,6 @@
 {
   "$schema": "/schema/trace.schema.json",
-  "traceVersion": 1,
+  "traceVersion": 2,
   "bike": {
     "brand": "Specialized",
     "model": "Demo 11",
@@ -37,17 +37,17 @@
         "x": 984.3,
         "y": 206.3
       },
-      "tyreTop": {
+      "frontTyreTop": {
         "x": 1216.5,
         "y": 309
       },
-      "tyreBottom": {
+      "frontTyreBottom": {
         "x": 1216.5,
         "y": 811
       }
     },
     "dimensions": {
-      "wheelDiameter": 744
+      "frontTyreDiameter": 744
     },
     "geometry": {
       "frame": {

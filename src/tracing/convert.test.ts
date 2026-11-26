@@ -6,6 +6,7 @@ import { resolveOutline } from '../drawing/outline'
 import { solve, type Point } from '../geometry/solve'
 import { parseBikeFile, type BikeFile } from '../library/bikeSchema'
 import { REFERENCE_TOLERANCE } from '../suspension/kinematics'
+import { defaultAirSpring } from '../suspension/springs'
 import { JACKSHAFT_BIKE } from '../test/jackshaft'
 import { applyTemplate, exportBike, importBike, importFile, nominalLandmarks } from './convert'
 import { landmarkTargets, toMm, toPx, type Similarity } from './fit'
@@ -39,7 +40,7 @@ const dist = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
 function syntheticProject(): TraceProject {
   const targets = landmarkTargets(geometry)!
   return {
-    traceVersion: 1,
+    traceVersion: 2,
     bike: {
       brand: 'Generic',
       model: 'Traced',
@@ -396,39 +397,79 @@ describe('importFile', () => {
 })
 
 describe('applyTemplate', () => {
-  it('sets the topology and places its points through the calibration, keeping existing clicks', () => {
+  it('sets the topology and template id only, before the photo is calibrated', () => {
     const project = syntheticProject()
     delete project.topology
     const kept = { x: 1, y: 2 }
     project.points = { mainPivot: kept }
     project.outlines = []
+    project.calibration.landmarks = { bb: project.calibration.landmarks.bb! }
     const single = TEMPLATES.find((t) => t.id === 'single-pivot')!
     const applied = applyTemplate(project, single)
-    if (!applied.ok) throw new Error(applied.error)
-    expect(applied.project.topology).toEqual(single.topology)
-    expect(applied.project.points.mainPivot).toEqual(kept)
-    const axle = applied.project.points.rearAxle!
-    expect(dist(toMm(truth, axle), single.points.rearAxle!)).toBeLessThan(0.01)
+    expect(applied.topology).toEqual(single.topology)
+    expect(applied.templateId).toBe('single-pivot')
+    expect(applied.points).toEqual({ mainPivot: kept })
+    expect(applied.typed).toEqual({})
+    expect(applied.geometry.drivetrain).toEqual(project.geometry.drivetrain)
   })
 
-  it('places the points as mm (y down) on a project without a photo', () => {
-    const { bike } = exported(syntheticProject())
-    const opened = importBike(bike)
-    if (!opened.ok) throw new Error('import failed')
-    const project = {
-      ...opened.project,
-      typed: {},
-      provenance: {},
-      topology: undefined,
-      outlines: [],
+  it('starts an existing linkage again, clearing its points, typed values and constraints', () => {
+    const project = syntheticProject()
+    project.typed = { mainPivot: { x: 1, y: 2 } }
+    project.constraints = [{ a: 'mainPivot', b: 'rearAxle', length: 400, tolerance: 1 }]
+    const applied = applyTemplate(project, horst)
+    // Bar the rear axle, placed again from its calibration landmark.
+    const rearAxle = project.calibration.landmarks.rearAxle!
+    expect(applied.points).toEqual({ rearAxle })
+    expect(applied.typed).toEqual({})
+    expect(Object.keys(applied.provenance)).toEqual(['rearAxle'])
+    expect(applied.constraints).toEqual([])
+    expect(applied.calibration).toEqual(project.calibration)
+  })
+
+  it('remembers the template picked, through a saved and re-opened project', () => {
+    const applied = applyTemplate(syntheticProject(), horst)
+    expect(applied.templateId).toBe('horst-4-bar')
+    const reopened = importFile(JSON.parse(JSON.stringify(applied)))
+    expect(reopened.ok && reopened.project.templateId).toBe('horst-4-bar')
+  })
+})
+
+describe('exporting a fork whose travel outgrew its air spring', () => {
+  it('uses the default chamber for the travel, saying so', () => {
+    const project = syntheticProject()
+    const travel = project.geometry.fork.travel ?? 160
+    project.geometry.fork = {
+      ...project.geometry.fork,
+      travel,
+      // Sized for 40 mm less travel, as when the travel is raised after.
+      spring: defaultAirSpring('fork', travel - 40),
     }
-    const template = TEMPLATES.find((t) => t.id === 'jackshaft')!
-    const applied = applyTemplate(project, template)
-    if (!applied.ok) throw new Error(applied.error)
-    const { x, y } = template.points.jackshaft!
-    expect(applied.project.points.jackshaft).toEqual({ x, y: -y })
-    expect(applied.project.geometry.drivetrain).toEqual(project.geometry.drivetrain)
-    expect(exportBike(applied.project).ok).toBe(true)
+    const result = exportBike(project)
+    if (!result.ok) throw new Error(result.errors.join('\n'))
+    expect(result.bike.configurations[0]!.fork.spring).toEqual(defaultAirSpring('fork', travel))
+    expect(result.warnings.join('\n')).toMatch(/Fork: the air spring's chamber is too small/)
+  })
+})
+
+describe('exporting a bike file from a template', () => {
+  it('fails naming the template points not yet placed, and exports once they are', () => {
+    const project = syntheticProject()
+    project.outlines = []
+    project.provenance = {}
+    // A first pick, so the points placed before it are kept.
+    delete project.topology
+    const { horstPivot, rockerPivot, ...placed } = project.points
+    const started = applyTemplate({ ...project, points: placed }, horst)
+
+    const result = exportBike(started)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.unplaced).toEqual(['horstPivot', 'rockerPivot'])
+    expect(result.errors.join('\n')).toMatch(/horstPivot, rockerPivot/)
+
+    const typed = { ...started, typed: { horstPivot: toMm(truth, horstPivot!) } }
+    expect(exportBike({ ...typed, points: { ...placed, rockerPivot: rockerPivot! } }).ok).toBe(true)
   })
 })
 

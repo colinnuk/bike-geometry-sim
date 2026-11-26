@@ -7,7 +7,7 @@ import { parseTraceProject } from './traceSchema'
 
 const traceFile = () => ({
   $schema: '/schema/trace.schema.json',
-  traceVersion: 1,
+  traceVersion: 2,
   bike: {
     brand: 'Generic',
     model: 'Traced',
@@ -132,13 +132,31 @@ describe('parseTraceProject', () => {
     }, 'constraints.0.tolerance')
   })
 
-  it('rejects topology points without a position and outlines on unknown bodies', () => {
-    expectInvalid((f) => {
-      f.topology.bodies[1]!.points.push('ghost')
-    }, 'topology.bodies.1.points.2')
+  it('rejects outlines on unknown bodies', () => {
     expectInvalid((f) => {
       f.outlines[0]!.body = 'swingarm'
     }, 'outlines.0.body: Unknown body "swingarm"')
+  })
+
+  it('accepts a linkage still being traced, which the bike file export would refuse', () => {
+    const file = traceFile() as Mutable
+    // A point still to place, a body down to one point, and a fork spring its travel outgrows.
+    file.topology.bodies[1]!.points.push('ghost')
+    file.topology.bodies[3]!.points = ['rockerPivot']
+    file.geometry.fork = {
+      ...file.geometry.fork,
+      spring: {
+        type: 'air',
+        pistonDiameter: 32,
+        positiveLength: 150,
+        negativeLength: 60,
+        spacerVolume: 10,
+        spacers: 0,
+        maxSpacers: 6,
+      },
+    } as typeof file.geometry.fork
+    const result = parseTraceProject(file)
+    expect(result.ok ? null : result.errors).toBeNull()
   })
 
   it('rejects an outline with fewer than 3 vertices', () => {
@@ -151,6 +169,73 @@ describe('parseTraceProject', () => {
     for (const garbage of [null, 42, 'x', [], {}]) {
       expect(parseTraceProject(garbage).ok).toBe(false)
     }
+  })
+})
+
+describe('upgrading a version 1 project', () => {
+  /** As written before version 2: a calibration wheelbase and one tyre pair. */
+  const v1 = (published?: object) => {
+    const file = traceFile()
+    return {
+      ...file,
+      traceVersion: 1,
+      calibration: {
+        landmarks: {
+          ...file.calibration.landmarks,
+          tyreTop: { x: 1800, y: 600 },
+          tyreBottom: { x: 1800, y: 1350 },
+        },
+        dimensions: { chainstay: 450, wheelbase: 1260, wheelDiameter: 744 },
+      },
+      geometry: { ...file.geometry, ...(published && { published }) },
+    }
+  }
+  const upgraded = (input: unknown) => {
+    const result = parseTraceProject(input)
+    if (!result.ok) throw new Error(result.errors.join('\n'))
+    return result.project
+  }
+
+  it('moves the calibration wheelbase to an empty published wheelbase', () => {
+    const project = upgraded(v1({ bbHeight: 350 }))
+    expect(project.traceVersion).toBe(2)
+    expect(project.geometry.published).toEqual({ bbHeight: 350, wheelbase: 1260 })
+    expect(project.calibration.dimensions).not.toHaveProperty('wheelbase')
+  })
+
+  it('adds a published block for the wheelbase when there is none', () => {
+    expect(upgraded(v1()).geometry.published).toEqual({ wheelbase: 1260 })
+  })
+
+  it('drops the calibration wheelbase when one is already published', () => {
+    const project = upgraded(v1({ wheelbase: 1255 }))
+    expect(project.geometry.published).toEqual({ wheelbase: 1255 })
+    expect(project.calibration.dimensions).not.toHaveProperty('wheelbase')
+  })
+
+  it("makes the tyre landmarks and wheel diameter the front tyre's", () => {
+    const { landmarks, dimensions } = upgraded(v1()).calibration
+    expect(landmarks).toEqual({
+      bb: { x: 1200, y: 1000 },
+      rearAxle: { x: 650, y: 980 },
+      frontTyreTop: { x: 1800, y: 600 },
+      frontTyreBottom: { x: 1800, y: 1350 },
+    })
+    expect(dimensions).toEqual({ chainstay: 450, frontTyreDiameter: 744 })
+  })
+
+  it('leaves a version 2 project unchanged', () => {
+    const current = { ...traceFile(), traceVersion: 2, templateId: 'horst' }
+    expect(upgraded(current)).toEqual(current)
+  })
+
+  it('rejects the version 1 names in a version 2 project', () => {
+    const current = upgraded(v1())
+    const stale = {
+      ...current,
+      calibration: { ...current.calibration, dimensions: { wheelDiameter: 744 } },
+    }
+    expect(parseTraceProject(stale).ok).toBe(false)
   })
 })
 

@@ -1,6 +1,6 @@
 {
   "$schema": "/schema/trace.schema.json",
-  "traceVersion": 1,
+  "traceVersion": 2,
   "bike": {
     "brand": "RMU",
     "model": "Nighttrain",

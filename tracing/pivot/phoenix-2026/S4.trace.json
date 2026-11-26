@@ -1,6 +1,6 @@
 {
   "$schema": "/schema/trace.schema.json",
-  "traceVersion": 1,
+  "traceVersion": 2,
   "bike": {
     "brand": "Pivot",
     "model": "Phoenix",
@@ -37,17 +37,17 @@
         "x": 1030,
         "y": 222
       },
-      "tyreTop": {
+      "frontTyreTop": {
         "x": 1268,
         "y": 318.5
       },
-      "tyreBottom": {
+      "frontTyreBottom": {
         "x": 1268,
         "y": 879
       }
     },
     "dimensions": {
-      "wheelDiameter": 744
+      "frontTyreDiameter": 744
     },
     "geometry": {
       "frame": {

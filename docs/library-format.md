@@ -318,9 +318,11 @@ A tracing project (`tracing/<brand>/<model-year>/<size>.trace.json`) records how
 
 Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates are the bike file's (BB at the origin, y up).
 
+- **`traceVersion`:** `2`. A version 1 project is upgraded as it is read: its calibration `wheelbase` becomes `geometry.published.wheelbase` if none is published (and is dropped otherwise), and its `tyreTop`, `tyreBottom` and `wheelDiameter` become the front tyre's.
 - **`bike`**, **`configuration`:** the bike file's identity fields, and the id and label of the traced configuration.
+- **`templateId`** (optional): the id of the topology template picked in the tracer.
 - **`photo`:** as above, or `null` for a project opened from a bike file.
-- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `tyreTop` and `tyreBottom` (any subset); and `dimensions`, known lengths in mm: `wheelbase` (axle to axle), `chainstay` (rear axle to BB), `eyeToEye` (shock eyes) and `wheelDiameter` (tyre top to bottom). Optionally `geometry`: the photographed bike's `frame`, `fork` and `wheels`, when the photo shows another size or wheel setup than the one traced (see [Photos of another size](#photos-of-another-size)).
+- **`calibration`:** `landmarks`, pixel clicks of `rearAxle`, `frontAxle`, `bb`, `headTubeTop`, `headTubeBottom`, `shockBodyEye`, `shockShaftEye`, `frontTyreTop`, `frontTyreBottom`, `rearTyreTop` and `rearTyreBottom` (any subset); and `dimensions`, known lengths in mm: `chainstay` (rear axle to BB), `eyeToEye` (shock eyes), and `frontTyreDiameter` and `rearTyreDiameter` (each tyre's outer diameter, top to bottom; not the rim size). There is no calibration wheelbase: the published one is used (see [Fitting](#fitting)). Optionally `geometry`: the photographed bike's `frame`, `fork` and `wheels`, when the photo shows another size or wheel setup than the one traced (see [Photos of another size](#photos-of-another-size)).
 - **`points`:** clicked point positions, in pixels.
 - **`typed`:** exact positions in mm. They win over clicks and stay fixed in the fit.
 - **`provenance`:** per point, as in the bike file.
@@ -329,11 +331,11 @@ Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates 
 - **`outlines`:** per body, a `path` and optional `holes`, in pixels.
 - **`geometry`:** the configuration's `frame`, `fork`, `wheels`, optional `published`, and the suspension `drivetrain`.
 
-The schema checks that every constraint end, provenance key and topology body point is clicked or typed, that constraints join two different points, and that outlines name topology bodies.
+The schema checks that every constraint end and provenance key is clicked or typed, that constraints join two different points, and that outlines name topology bodies. A project holds a trace in progress, so it may have topology body points still to place, a body with fewer than 2 points, or a fork spring its travel outgrows; exporting the bike file checks those.
 
 ### Fitting
 
-1. **Calibration** maps pixels to mm with a least-squares similarity (scale, rotation, translation). The `bb`, `rearAxle`, `frontAxle`, `headTubeTop` and `headTubeBottom` clicks are matched to where the geometry puts them; known dimensions add scale terms between their two clicks. It needs at least two matched landmarks, and reports the RMS and each landmark's residual in mm.
+1. **Calibration** maps pixels to mm with a least-squares similarity (scale, rotation, translation). The `bb`, `rearAxle`, `frontAxle`, `headTubeTop` and `headTubeBottom` clicks are matched to where the geometry puts them; known dimensions add scale terms between their two clicks. So does `geometry.published.wheelbase`, between the two axle clicks, unless the photo shows another bike (`calibration.geometry`). A tyre with no diameter given uses an estimate: its rim's bead seat diameter (29" 622, 27.5" 584, 26" 559 mm) plus twice its tyre width, from the photographed bike's wheels. The estimate is never written to the file. It needs at least two matched landmarks, and reports the RMS, each landmark's residual and each scale term's residual (the wheelbase's as `wheelbase`) in mm.
 2. **The point fit** adjusts the clicked points (mapped to mm) to honour the constraints, minimising Σ(displacement ÷ uncertainty)² + Σ(constraint residual ÷ tolerance)². A click's uncertainty comes from its provenance (5 mm without one); typed points and zero-uncertainty points don't move. It reports each constraint's fitted distance and residual.
 
 A project with `photo: null` isn't calibrated: its pixels are mm with y flipped (`x_px = x_mm`, `y_px = −y_mm`).
@@ -361,4 +363,4 @@ Without a topology the export has no suspension block. Importing a bike file ope
 
 ### Templates
 
-`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar (the generic Trail's layout), short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one sets the project's topology and places each template point not already clicked or typed through the calibration (so a photo project must be calibrated first); the project's drivetrain is kept.
+`src/tracing/templates.ts` offers starting topologies with default 29er positions that assemble, sweep and pass the library rules: single pivot with flex stays (the generic XC's layout), Horst 4-bar (the generic Trail's layout), short-link VPP/DW, 6-bar, high pivot + idler, and a frame-mounted jackshaft. Applying one records its id as `templateId`, sets the project's topology and nothing else, so it works before calibration; the project's drivetrain is kept. Template points not yet clicked or typed show as ghosts at the template's positions, shifted so its rear axle lands on the traced one, and a bike file can't be exported until every one is placed.

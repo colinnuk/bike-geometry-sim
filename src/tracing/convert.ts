@@ -27,6 +27,7 @@ import {
   REFERENCE_TOLERANCE,
   withChips,
 } from '../suspension/kinematics'
+import { airTravelLimit, defaultAirSpring } from '../suspension/springs'
 import {
   calibrateProject,
   fitProject,
@@ -37,6 +38,8 @@ import {
   type ConstraintResidual,
   type Similarity,
 } from './fit'
+import { unplacedPoints } from './ghosts'
+import { seedLinkedPoints } from './linked'
 import type { TopologyTemplate } from './templates'
 import {
   parseTraceProject,
@@ -91,7 +94,13 @@ export type ExportResult =
       calibration: CalibrationFit | null
       constraints: ConstraintResidual[]
     }
-  | { ok: false; errors: string[]; warnings: string[] }
+  | {
+      ok: false
+      errors: string[]
+      warnings: string[]
+      /** Template points still to place, in template order, when that's why it failed. */
+      unplaced?: string[]
+    }
 
 /** Rounds away float noise, so an export re-imported and exported again is identical. */
 const round = (value: number, places: number) => {
@@ -104,6 +113,15 @@ const roundPoint = (p: Point): Point => ({ x: round(p.x, 3), y: round(p.y, 3) })
 export function exportBike(project: TraceProject): ExportResult {
   const parsed = parseTraceProject(project)
   if (!parsed.ok) return { ok: false, errors: parsed.errors, warnings: [] }
+  const unplaced = unplacedPoints(project)
+  if (unplaced.length > 0) {
+    return {
+      ok: false,
+      errors: [`Place every template point first; still to place: ${unplaced.join(', ')}`],
+      warnings: [],
+      unplaced,
+    }
+  }
   const warnings: string[] = []
   const fail = (errors: string[]): ExportResult => ({ ok: false, errors, warnings })
 
@@ -122,7 +140,8 @@ export function exportBike(project: TraceProject): ExportResult {
     Object.entries(fitted.fit.points).map(([name, p]) => [name, roundPoint(p)]),
   )
 
-  const { frame, fork, wheels, published, drivetrain } = project.geometry
+  const { frame, wheels, published, drivetrain } = project.geometry
+  const fork = forkForTravel(project.geometry.fork, warnings)
   let configuration: BikeConfiguration = {
     id: project.configuration.id,
     label: project.configuration.label,
@@ -245,6 +264,30 @@ export function exportBike(project: TraceProject): ExportResult {
     }
   }
   return { ok: true, bike: bike.bike, warnings, calibration, constraints: fitted.fit.constraints }
+}
+
+type Fork = TraceProject['geometry']['fork']
+
+/**
+ * The fork with a spring that suits its travel: an air spring the travel would
+ * squeeze to nothing (its travel raised since, say) becomes the default for
+ * that travel, as the bike view does; one on a rigid fork goes. Each is warned of.
+ */
+function forkForTravel(fork: Fork, warnings: string[]): Fork {
+  const { spring, travel } = fork
+  if (!spring) return fork
+  if (travel === undefined) {
+    warnings.push('Fork: a rigid fork has no spring, so the spring was left out.')
+    const rigid = { ...fork }
+    delete rigid.spring
+    return rigid
+  }
+  if (spring.type !== 'air' || travel < airTravelLimit(spring)) return fork
+  warnings.push(
+    `Fork: the air spring's chamber is too small for ${travel} mm of travel with every ` +
+      `spacer fitted, so the default chamber for that travel was used.`,
+  )
+  return { ...fork, spring: defaultAirSpring('fork', travel) }
 }
 
 /**
@@ -394,37 +437,22 @@ export function importFile(json: unknown): ImportFileResult {
   }
 }
 
-export type ApplyTemplateResult = { ok: true; project: TraceProject } | { ok: false; error: string }
-
 /**
- * Starts a project on a template: its topology, and its default positions
- * for every point not already clicked or typed, placed through the project's
- * calibration. The project's drivetrain is kept.
+ * Starts a project on a template: its id and its topology. Its points not yet
+ * placed show as ghosts (see `ghostPoints`). The project's drivetrain is kept.
+ * Over an existing linkage it starts the linkage again, so the old one's
+ * points, typed values and constraints go too; a first pick keeps points
+ * placed before it. The rear axle and shock eyes are placed from their
+ * calibration landmarks, if those are.
  */
-export function applyTemplate(
-  project: TraceProject,
-  template: TopologyTemplate,
-): ApplyTemplateResult {
-  const missing = Object.entries(template.points).filter(
-    ([name]) => !Object.hasOwn(project.points, name) && !Object.hasOwn(project.typed, name),
-  )
-  let transform = IDENTITY
-  if (missing.length > 0) {
-    const mapped = projectTransform(project)
-    if (!mapped.ok) return { ok: false, error: `Calibrate the photo first: ${mapped.error}` }
-    transform = mapped.transform
-  }
+export function applyTemplate(project: TraceProject, template: TopologyTemplate): TraceProject {
   const bodies = new Set(template.topology.bodies.map((b) => b.id))
-  return {
-    ok: true,
-    project: {
-      ...project,
-      topology: template.topology,
-      outlines: project.outlines.filter((o) => bodies.has(o.body)),
-      points: {
-        ...project.points,
-        ...Object.fromEntries(missing.map(([name, mm]) => [name, toPx(transform, mm)])),
-      },
-    },
+  const started = {
+    ...project,
+    templateId: template.id,
+    topology: template.topology,
+    outlines: project.outlines.filter((o) => bodies.has(o.body)),
   }
+  if (!project.topology) return seedLinkedPoints(started)
+  return seedLinkedPoints({ ...started, points: {}, typed: {}, provenance: {}, constraints: [] })
 }
