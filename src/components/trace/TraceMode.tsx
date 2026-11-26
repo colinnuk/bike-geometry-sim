@@ -22,6 +22,7 @@ import {
   type GuideNav,
   type GuideStep,
 } from '../../tracing/guide'
+import { guessOutlines } from '../../tracing/guess'
 import { canRedo, canUndo, startHistory, withHistory } from '../../tracing/history'
 import { readPhoto } from '../../tracing/photo'
 import {
@@ -81,6 +82,8 @@ interface Props {
   /** Shown at the top of the sidebar: the drafts, and any notice about saving them. */
   drafts?: ReactNode
   onExit: () => void
+  /** Takes the exported trace to the main view as a loaded bike. */
+  onSend: (bike: BikeFile) => void
 }
 
 const NO_POINTS: Readonly<Record<string, Point>> = {}
@@ -131,6 +134,7 @@ export default function TraceMode({
   onPhotoFile,
   drafts,
   onExit,
+  onSend,
 }: Props) {
   const [history, step] = useReducer(traceHistory, initial, startHistory)
   const project = history.present
@@ -209,6 +213,7 @@ export default function TraceMode({
   }, [project, nav])
 
   const results = useMemo(() => traceResults(project), [project])
+  const guess = useMemo(() => guessOutlines(project), [project])
   const targets = useMemo(() => landmarkTargets(project.geometry) ?? {}, [project.geometry])
   const names = useMemo(() => pointNames(project), [project])
   const fitted = results.fit?.ok ? results.fit.fit.points : NO_POINTS
@@ -623,6 +628,10 @@ export default function TraceMode({
           }
           editing={edited}
           canDeleteVertex={!!selected && (editedRings?.[selected.ring]?.length ?? 0) > MIN_RING}
+          guessBlocked={guess.ok ? null : guess.reason}
+          onGuess={() => {
+            if (guess.ok) dispatch({ type: 'placeOutlines', outlines: guess.outlines })
+          }}
           onDraw={(body) => {
             setEditing(null)
             setArmed({ kind: 'outline', body, outline: null, ring: [] })
@@ -696,6 +705,7 @@ export default function TraceMode({
           unplaced={unplaced}
           onPlace={(point) => setArmed({ kind: 'point', name: point })}
           onImport={replace}
+          onSend={onSend}
           confirmReplace={confirmReplace}
         />
       </aside>

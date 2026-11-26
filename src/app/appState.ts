@@ -20,7 +20,10 @@ import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
 import {
   INITIAL_SELECTION,
+  loadedKey,
   resolveSelection,
+  type LibraryRequest,
+  type LoadedBike,
   type Selection,
   type SelectionRequest,
 } from '../library/selection'
@@ -58,6 +61,8 @@ export interface AppState {
   index: LibraryIndex | null
   /** The loaded size file's selection; only changes once a file loads. */
   selection: Selection | null
+  /** Bikes loaded this session (opened from a file), never stored. */
+  loaded: LoadedBike[]
   bike: BikeFile | null
   configurationId: string | null
   workingCopy: WorkingCopyState | null
@@ -100,6 +105,10 @@ export type AppAction =
   | { type: 'indexLoaded'; index: LibraryIndex }
   | { type: 'bikeLoaded'; selection: Selection; bike: BikeFile }
   | { type: 'loadFailed'; message: string }
+  /** Adds a bike to the loaded bikes, replacing one with the same key, and selects it. */
+  | { type: 'loadedBikeAdded'; bike: BikeFile }
+  /** Selects a loaded bike by its key. */
+  | { type: 'selectLoaded'; key: string }
   | { type: 'selectConfiguration'; id: string }
   | { type: 'edit'; action: WorkingCopyAction }
   | { type: 'reset' }
@@ -146,6 +155,7 @@ const NO_PRESSURE_OVERRIDES: PressureOverrides = { front: null, rear: null }
 export const initialAppState: AppState = {
   index: null,
   selection: null,
+  loaded: [],
   bike: null,
   configurationId: null,
   workingCopy: null,
@@ -790,6 +800,24 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       )
     case 'loadFailed':
       return { ...state, loadError: action.message }
+    case 'loadedBikeAdded': {
+      const key = loadedKey(action.bike)
+      const entry = { key, bike: action.bike }
+      const loaded = state.loaded.some((existing) => existing.key === key)
+        ? state.loaded.map((existing) => (existing.key === key ? entry : existing))
+        : [...state.loaded, entry]
+      return appReducer({ ...state, loaded }, { type: 'selectLoaded', key })
+    }
+    case 'selectLoaded': {
+      const entry = state.loaded.find((loaded) => loaded.key === action.key)
+      return entry
+        ? appReducer(state, {
+            type: 'bikeLoaded',
+            selection: { source: 'loaded', key: entry.key },
+            bike: entry.bike,
+          })
+        : state
+    }
     case 'selectConfiguration':
       return withConfiguration(state, action.id)
     case 'edit': {
@@ -895,13 +923,16 @@ export function appReducer(state: AppState, action: AppAction): AppState {
   }
 }
 
-/** App state plus library loading: the index on mount, then size files on selection. */
+/**
+ * App state plus library loading: the index on mount, then size files on
+ * selection. Loaded bikes come from memory, without a fetch.
+ */
 export function useAppState() {
   const [state, dispatch] = useReducer(appReducer, initialAppState)
   // Only the latest request may update state, so a slow, stale load can't win.
   const latestRequest = useRef(0)
 
-  const loadSelection = useCallback(async (index: LibraryIndex, request: SelectionRequest) => {
+  const loadSelection = useCallback(async (index: LibraryIndex, request: LibraryRequest) => {
     const id = ++latestRequest.current
     const selection = resolveSelection(index, request)
     if (!selection) {
@@ -935,10 +966,22 @@ export function useAppState() {
 
   const select = useCallback(
     (request: SelectionRequest) => {
-      if (state.index) void loadSelection(state.index, request)
+      if ('source' in request) {
+        // A library load still in flight is now stale.
+        ++latestRequest.current
+        dispatch({ type: 'selectLoaded', key: request.key })
+      } else if (state.index) {
+        void loadSelection(state.index, request)
+      }
     },
     [state.index, loadSelection],
   )
 
-  return { state, dispatch, select }
+  /** Adds a bike to the loaded bikes and selects it; a library load in flight is now stale. */
+  const addLoaded = useCallback((bike: BikeFile) => {
+    ++latestRequest.current
+    dispatch({ type: 'loadedBikeAdded', bike })
+  }, [])
+
+  return { state, dispatch, select, addLoaded }
 }

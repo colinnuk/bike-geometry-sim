@@ -16,6 +16,8 @@ interface Props {
   library: { bike: BikeFile; configurationId: string } | null
   active: boolean
   onExit: () => void
+  /** Takes the exported trace to the main view as a loaded bike. */
+  onSend: (bike: BikeFile) => void
 }
 
 /** Which draft the open trace saves to; mutated as it is first saved, renamed, or its photo stored. */
@@ -42,7 +44,7 @@ const newId = () => crypto.randomUUID()
  * is saved shortly after, and the Drafts section switches between them.
  * Storage failing never stops the editing.
  */
-export default function DraftedTrace({ store, newTrace, library, active, onExit }: Props) {
+export default function DraftedTrace({ store, newTrace, library, active, onExit, onSend }: Props) {
   const [opened, setOpened] = useState<Opened | null>(null)
   /** The open trace's draft id, once it has one. */
   const [currentId, setCurrentId] = useState<string | null>(null)
@@ -259,6 +261,7 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
       onChange={onChange}
       onPhotoFile={onPhotoFile}
       onExit={onExit}
+      onSend={onSend}
       drafts={
         <DraftsPanel
           drafts={drafts}

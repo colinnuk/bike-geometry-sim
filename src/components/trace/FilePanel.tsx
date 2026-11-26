@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { BikeFile } from '../../library/bikeSchema'
 import { exportBike, importFile } from '../../tracing/convert'
 import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
 import { downloadJson } from './download'
@@ -15,12 +16,14 @@ interface Props {
   /** Arms a point to place. */
   onPlace: (point: string) => void
   onImport: (project: TraceProject) => void
+  /** Takes the exported bike to the main view. */
+  onSend: (bike: BikeFile) => void
   /** Runs `replace` once the user agrees to lose the current trace (at once if there's nothing to lose). */
   confirmReplace: (replace: () => void) => void
 }
 
 type Status =
-  | { kind: 'exported'; warnings: string[] }
+  | { kind: 'exported' | 'sent'; warnings: string[] }
   | { kind: 'savedProject'; warnings: string[] }
   | { kind: 'failed'; errors: string[]; warnings: string[]; unplaced?: string[] }
   | { kind: 'opened'; message: string }
@@ -33,12 +36,14 @@ export default function FilePanel({
   unplaced,
   onPlace,
   onImport,
+  onSend,
   confirmReplace,
 }: Props) {
   const [status, setStatus] = useState<Status | null>(null)
   const { size } = project.bike
 
-  const exportBikeFile = () => {
+  /** Exports the trace, listing why it can't be; then hands the bike on. */
+  const exportThen = (then: (bike: BikeFile) => void, done: 'exported' | 'sent') => {
     const result = exportBike(project)
     if (!result.ok) {
       setStatus({
@@ -49,9 +54,12 @@ export default function FilePanel({
       })
       return
     }
-    downloadJson(`${size}.json`, result.bike)
-    setStatus({ kind: 'exported', warnings: result.warnings })
+    setStatus({ kind: done, warnings: result.warnings })
+    then(result.bike)
   }
+  const exportBikeFile = () => exportThen((bike) => downloadJson(`${size}.json`, bike), 'exported')
+  // The warnings stay listed for when the trace is opened again.
+  const send = () => exportThen(onSend, 'sent')
 
   // Work in progress is always saved; what's unfinished or invalid is listed to fix.
   const exportProject = () => {
@@ -99,6 +107,9 @@ export default function FilePanel({
         <button type="button" onClick={exportBikeFile} className={BUTTON}>
           Export bike file
         </button>
+        <button type="button" onClick={send} className={BUTTON}>
+          Send to main view
+        </button>
         <button type="button" onClick={exportProject} className={BUTTON}>
           Export tracing project
         </button>
@@ -142,6 +153,9 @@ export default function FilePanel({
       </p>
 
       {status?.kind === 'exported' && <p className="text-sm text-green-700">Bike file exported.</p>}
+      {status?.kind === 'sent' && (
+        <p className="text-sm text-green-700">Sent to the main view, under Loaded bikes.</p>
+      )}
       {status?.kind === 'savedProject' && (
         <p className="text-sm text-green-700">
           Tracing project exported{status.warnings.length > 0 ? ', with what is left to fix:' : '.'}

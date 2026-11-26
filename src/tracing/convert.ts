@@ -419,21 +419,36 @@ export function importBike(bike: BikeFile, configurationId?: string): ImportBike
 export type ImportFileResult =
   { ok: true; kind: 'trace' | 'bike'; project: TraceProject } | { ok: false; errors: string[] }
 
+/** The error for JSON that `fileKind` doesn't recognise. */
+export const UNRECOGNISED_FILE =
+  'Not a bike file (schemaVersion) or a tracing project (traceVersion)'
+
+/**
+ * What an opened JSON value claims to be: a tracing project by its trace
+ * version field, a bike file by its schema version field, else null.
+ */
+export function fileKind(json: unknown): 'trace' | 'bike' | null {
+  if (typeof json !== 'object' || json === null) return null
+  if ('traceVersion' in json) return 'trace'
+  if ('schemaVersion' in json) return 'bike'
+  return null
+}
+
 /** Opens an imported JSON value: a tracing project as is, or a bike file's default configuration. */
 export function importFile(json: unknown): ImportFileResult {
-  if (typeof json === 'object' && json !== null && 'traceVersion' in json) {
-    const parsed = parseTraceProject(json)
-    return parsed.ok ? { ok: true, kind: 'trace', project: parsed.project } : parsed
-  }
-  if (typeof json === 'object' && json !== null && 'schemaVersion' in json) {
-    const parsed = parseBikeFile(json)
-    if (!parsed.ok) return parsed
-    const opened = importBike(parsed.bike)
-    return opened.ok ? { ok: true, kind: 'bike', project: opened.project } : opened
-  }
-  return {
-    ok: false,
-    errors: ['Not a bike file (schemaVersion) or a tracing project (traceVersion)'],
+  switch (fileKind(json)) {
+    case 'trace': {
+      const parsed = parseTraceProject(json)
+      return parsed.ok ? { ok: true, kind: 'trace', project: parsed.project } : parsed
+    }
+    case 'bike': {
+      const parsed = parseBikeFile(json)
+      if (!parsed.ok) return parsed
+      const opened = importBike(parsed.bike)
+      return opened.ok ? { ok: true, kind: 'bike', project: opened.project } : opened
+    }
+    case null:
+      return { ok: false, errors: [UNRECOGNISED_FILE] }
   }
 }
 
