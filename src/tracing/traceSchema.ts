@@ -7,13 +7,12 @@
  * Pixel coordinates are the photo's own: origin top-left, x right, y down.
  * Millimetre coordinates are the bike file's: BB at the origin, x forward, y up.
  *
- * Only type imports from the app here (bar the schema module and the plain-data
- * templates), so Node can run the schema scripts directly with type stripping.
+ * Only type imports from the app here (bar the schema module), so Node can run the schema scripts directly with type stripping.
  */
 import { z } from 'zod'
 import {
   categorySchema,
-  forkSchema,
+  forkFields,
   frameSchema,
   pointSchema,
   provenanceSchema,
@@ -21,7 +20,6 @@ import {
   suspensionFields,
   wheelSchema,
 } from '../library/bikeSchema.ts'
-import { TEMPLATES } from './templates.ts'
 
 export const TRACE_VERSION = 2
 export const TRACE_SCHEMA_URL = '/schema/trace.schema.json'
@@ -101,7 +99,7 @@ export const calibrationSchema = z.strictObject({
         .optional()
         .describe('Its size as the geometry table names it, e.g. "L".'),
       frame: frameSchema,
-      fork: forkSchema,
+      fork: forkFields,
       wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
     })
     .optional()
@@ -120,8 +118,15 @@ export const constraintSchema = z
   })
   .describe('A known distance between two points, e.g. a link length.')
 
-const { bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips, drivetrain } =
-  suspensionFields
+const { shock, rearAxle, caliperBody, idler, jackshaft, chips, drivetrain } = suspensionFields
+
+/**
+ * The bodies as a trace holds them while it's worked on: a body may have
+ * fewer than 2 points for now. The bike file export checks the linkage is whole.
+ */
+const bodies = z
+  .array(z.strictObject({ id: name, points: z.array(name) }))
+  .describe(suspensionFields.bodies.description ?? 'Rigid bodies.')
 
 export const topologySchema = z
   .strictObject({ bodies, shock, rearAxle, caliperBody, idler, jackshaft, chips })
@@ -146,7 +151,8 @@ export const pxOutlineSchema = z.strictObject({
 
 export const traceGeometrySchema = z.strictObject({
   frame: frameSchema,
-  fork: forkSchema,
+  // Unchecked against its travel until the bike file is exported.
+  fork: forkFields,
   wheels: z.strictObject({ front: wheelSchema, rear: wheelSchema }),
   published: publishedSchema.optional(),
   drivetrain,
@@ -191,14 +197,8 @@ export const traceProjectSchema = z
       if (c.a === c.b) issue(['constraints', i], 'A constraint needs two different points')
     })
 
+    // A body's points may be still to place; the bike file export needs them all.
     const bodyIds = new Set(p.topology?.bodies.map((b) => b.id))
-    // The template's points not yet placed are its ghosts, still to place.
-    const ghosts = TEMPLATES.find((t) => t.id === p.templateId)?.points ?? {}
-    p.topology?.bodies.forEach((body, i) =>
-      body.points.forEach((point, j) => {
-        if (!Object.hasOwn(ghosts, point)) checkPoint(point, ['topology', 'bodies', i, 'points', j])
-      }),
-    )
     p.outlines.forEach((outline, i) => {
       if (!bodyIds.has(outline.body))
         issue(['outlines', i, 'body'], `Unknown body "${outline.body}"`)

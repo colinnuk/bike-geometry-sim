@@ -132,25 +132,31 @@ describe('parseTraceProject', () => {
     }, 'constraints.0.tolerance')
   })
 
-  it('rejects topology points without a position and outlines on unknown bodies', () => {
-    expectInvalid((f) => {
-      f.topology.bodies[1]!.points.push('ghost')
-    }, 'topology.bodies.1.points.2')
+  it('rejects outlines on unknown bodies', () => {
     expectInvalid((f) => {
       f.outlines[0]!.body = 'swingarm'
     }, 'outlines.0.body: Unknown body "swingarm"')
   })
 
-  it("accepts topology points still to place from the project's template, and no others", () => {
-    const file = traceFile() as Mutable & { templateId?: string }
-    file.templateId = 'horst-4-bar'
-    file.topology.bodies[1]!.points.push('horstPivot')
-    expect(parseTraceProject(file).ok).toBe(true)
+  it('accepts a linkage still being traced, which the bike file export would refuse', () => {
+    const file = traceFile() as Mutable
+    // A point still to place, a body down to one point, and a fork spring its travel outgrows.
     file.topology.bodies[1]!.points.push('ghost')
+    file.topology.bodies[3]!.points = ['rockerPivot']
+    file.geometry.fork = {
+      ...file.geometry.fork,
+      spring: {
+        type: 'air',
+        pistonDiameter: 32,
+        positiveLength: 150,
+        negativeLength: 60,
+        spacerVolume: 10,
+        spacers: 0,
+        maxSpacers: 6,
+      },
+    } as typeof file.geometry.fork
     const result = parseTraceProject(file)
-    expect(result.ok ? [] : result.errors).toEqual([
-      'topology.bodies.1.points.3: Point "ghost" is neither clicked nor typed',
-    ])
+    expect(result.ok ? null : result.errors).toBeNull()
   })
 
   it('rejects an outline with fewer than 3 vertices', () => {

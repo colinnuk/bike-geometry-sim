@@ -99,25 +99,24 @@ function checkAirChamber(
   }
 }
 
-export const forkSchema = z
-  .strictObject({
-    axleToCrown: length.describe(
-      'Measured from the bottom of the head tube plus lowerHeadsetStack.',
-    ),
-    offset: z.number().min(0).max(150),
-    lowerHeadsetStack: z.number().min(0).max(100).optional().describe('Defaults to 0.'),
-    travel: length
-      .max(300)
-      .optional()
-      .describe('Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.'),
-    spring: springSchema.optional().describe('Only with travel. Absent means coil.'),
-  })
-  .superRefine((fork, ctx) => {
-    if (fork.spring && fork.travel === undefined) {
-      ctx.addIssue({ code: 'custom', path: ['spring'], message: 'A fork spring needs fork travel' })
-    }
-    checkAirChamber(fork.spring, fork.travel, ['spring'], ctx)
-  })
+/** The fork's fields, unchecked against each other, so a trace in progress can hold any of them. */
+export const forkFields = z.strictObject({
+  axleToCrown: length.describe('Measured from the bottom of the head tube plus lowerHeadsetStack.'),
+  offset: z.number().min(0).max(150),
+  lowerHeadsetStack: z.number().min(0).max(100).optional().describe('Defaults to 0.'),
+  travel: length
+    .max(300)
+    .optional()
+    .describe('Suspension travel; axleToCrown is at full extension. Absent for a rigid fork.'),
+  spring: springSchema.optional().describe('Only with travel. Absent means coil.'),
+})
+
+export const forkSchema = forkFields.superRefine((fork, ctx) => {
+  if (fork.spring && fork.travel === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['spring'], message: 'A fork spring needs fork travel' })
+  }
+  checkAirChamber(fork.spring, fork.travel, ['spring'], ctx)
+})
 
 export const wheelSchema = z.strictObject({
   rim: rimSchema.describe('Rim preset; 700c uses "29" (same bead seat diameter).'),

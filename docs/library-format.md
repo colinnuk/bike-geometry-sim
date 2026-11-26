@@ -331,7 +331,7 @@ Pixel coordinates are the photo's own (origin top-left, y down); mm coordinates 
 - **`outlines`:** per body, a `path` and optional `holes`, in pixels.
 - **`geometry`:** the configuration's `frame`, `fork`, `wheels`, optional `published`, and the suspension `drivetrain`.
 
-The schema checks that every constraint end, provenance key and topology body point is clicked or typed (bar the points of the project's own `templateId` template still to place), that constraints join two different points, and that outlines name topology bodies.
+The schema checks that every constraint end and provenance key is clicked or typed, that constraints join two different points, and that outlines name topology bodies. A project holds a trace in progress, so it may have topology body points still to place, a body with fewer than 2 points, or a fork spring its travel outgrows; exporting the bike file checks those.
 
 ### Fitting
 
