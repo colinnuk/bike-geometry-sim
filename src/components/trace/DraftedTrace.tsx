@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { BikeFile } from '../../library/bikeSchema'
 import { draftName, type DraftStore, type DraftSummary } from '../../tracing/drafts'
+import { seedLinkedPoints } from '../../tracing/linked'
 import { parseTraceProject, type TraceProject } from '../../tracing/traceSchema'
 import DraftsPanel, { type DraftNotices, type OpenFailure } from './DraftsPanel'
 import TraceMode from './TraceMode'
@@ -164,7 +165,8 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit 
           renamed: summary.renamed,
           storedSha: blob ? sha! : null,
         },
-        parsed.project,
+        // A draft saved before landmarks were shared gets their points from them.
+        seedLinkedPoints(parsed.project),
         blob && sha ? { blob, sha256: sha } : null,
       )
       return true

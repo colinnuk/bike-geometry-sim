@@ -243,7 +243,8 @@ export function traceReducer(project: TraceProject, action: TraceAction): TraceP
     case 'removeConstraint':
       return { ...project, constraints: project.constraints.filter((_, i) => i !== action.index) }
     case 'replace':
-      return action.project
+      // A trace saved before landmarks were shared still has them to place once.
+      return seedLinkedPoints(action.project)
     case 'setTopology': {
       // An outline can't outlive its body.
       const bodies = new Set(action.topology.bodies.map((b) => b.id))

@@ -1602,6 +1602,30 @@ describe('Trace mode', { timeout: 20_000 }, () => {
       expect(await screen.findByText('2000 × 1200 px')).toBeInTheDocument()
     })
 
+    it('places the linkage points a reopened draft has as landmarks only', async () => {
+      const store = memoryDraftStore()
+      const user = await enterTraceMode(store)
+      await loadPhoto(user)
+      await calibrateAtTwoMmPerPixel(user)
+      await pickTemplate(user, 'single-pivot')
+      await settle()
+      // As saved before landmarks were shared: the rear axle placed only for calibration.
+      const [first] = await store.list()
+      const project = (await store.load(first!.id)) as TraceProject
+      const points = { ...project.points }
+      const provenance = { ...project.provenance }
+      delete points.rearAxle
+      delete provenance.rearAxle
+      const { id, name, renamed } = first!
+      await store.save({ id, name, renamed, project: { ...project, points, provenance } })
+
+      cleanup()
+      const again = await renderApp(store)
+      await openTrace(again)
+      await screen.findByText('2000 × 1200 px')
+      expect(pointEntry('rearAxle')).not.toHaveTextContent('unplaced')
+    })
+
     it("says why a draft can't be opened, keeping the trace that's open", async () => {
       const store = memoryDraftStore()
       const user = await enterTraceMode(store)
