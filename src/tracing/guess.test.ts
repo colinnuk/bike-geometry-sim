@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../geometry/solve'
 import { FRAME_BODY } from '../library/bikeSchema'
-import { applyTemplate, exportBike, IDENTITY } from './convert'
+import { applyTemplate, exportBike, IDENTITY, nominalLandmarks } from './convert'
 import { landmarkTargets, toMm, toPx, type Similarity } from './fit'
 import { guessOutlines } from './guess'
 import { traceReducer } from './session'
@@ -82,8 +82,9 @@ function guessed(project: TraceProject) {
   return result.outlines
 }
 
-const links = (project: TraceProject) =>
-  project.topology!.bodies.map((b) => b.id).filter((id) => id !== FRAME_BODY)
+const bodies = (project: TraceProject) => project.topology!.bodies.map((b) => b.id)
+const isLink = (outline: { body: string }) => outline.body !== FRAME_BODY
+const frameOutline = (project: TraceProject) => guessed(project).find((o) => !isLink(o))!
 
 /** Twice the signed area of a ring; its sign is the winding. */
 function cross(o: Point, a: Point, b: Point) {
@@ -91,10 +92,10 @@ function cross(o: Point, a: Point, b: Point) {
 }
 
 describe('guessOutlines', () => {
-  it('gives one outline to each link without one', () => {
+  it('gives one outline to each body without one', () => {
     const project = traced(horst)
     const outlines = guessed(project)
-    expect(outlines.map((o) => o.body)).toEqual(links(project))
+    expect(outlines.map((o) => o.body)).toEqual(bodies(project))
   })
 
   it('leaves bodies that already have an outline alone', () => {
@@ -106,7 +107,7 @@ describe('guessOutlines', () => {
 
   it('pads each link by a margin, as one convex ring of 3 to 30 vertices', () => {
     const project = traced(horst)
-    for (const outline of guessed(project)) {
+    for (const outline of guessed(project).filter(isLink)) {
       expect(outline.holes).toBeUndefined()
       const ring = outline.path.map((p) => toMm(truth, p))
       expect(ring.length).toBeGreaterThanOrEqual(3)
@@ -133,7 +134,7 @@ describe('guessOutlines', () => {
 
   it('places the outlines in mm (y down) with no photo', () => {
     const project = traced(horst, false)
-    for (const outline of guessed(project)) {
+    for (const outline of guessed(project).filter(isLink)) {
       const body = project.topology!.bodies.find((b) => b.id === outline.body)!
       const pivot = toMm(IDENTITY, project.points[body.points[0]!]!)
       const ring = outline.path.map((p) => toMm(IDENTITY, p))
@@ -153,17 +154,134 @@ describe('guessOutlines', () => {
       for (const photo of [true, false]) {
         const project = traced(template, photo)
         const next = traceReducer(project, { type: 'placeOutlines', outlines: guessed(project) })
-        expect(next.outlines).toHaveLength(links(project).length)
+        expect(next.outlines).toHaveLength(bodies(project).length)
         expect(parseTraceProject(next).ok).toBe(true)
         const result = exportBike(next)
         if (!result.ok) throw new Error(result.errors.join('\n'))
         expect(result.warnings.filter((w) => w.startsWith('Outline'))).toEqual([])
         expect(result.bike.configurations[0]!.suspension!.outlines).toHaveLength(
-          links(project).length,
+          bodies(project).length,
         )
       }
     },
   )
+
+  describe('the front frame', () => {
+    /** Even-odd ray cast. */
+    function inside(p: Point, ring: readonly Point[]) {
+      let odd = false
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!
+        const b = ring[j]!
+        if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) * (b.x - a.x)) / (b.y - a.y)) {
+          odd = !odd
+        }
+      }
+      return odd
+    }
+
+    function selfIntersects(ring: readonly Point[]) {
+      const n = ring.length
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 2; j < n; j++) {
+          if (i === 0 && j === n - 1) continue
+          const [a, b, c, d] = [ring[i]!, ring[(i + 1) % n]!, ring[j]!, ring[(j + 1) % n]!]
+          if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) {
+            return true
+          }
+        }
+      }
+      return false
+    }
+
+    /** The frame outline in mm: its outer ring and its holes. */
+    function frameRings(project: TraceProject, transform = truth) {
+      const { path, holes = [] } = frameOutline(project)
+      const mm = (ring: readonly Point[]) => ring.map((p) => toMm(transform, p))
+      return { outer: mm(path), holes: holes.map(mm) }
+    }
+
+    it.each(TEMPLATES.map((t) => [t.label, t] as const))(
+      'is one ring round the tubes and pivots of a %s, with the main triangle as its one hole',
+      (_, template) => {
+        const project = traced(template)
+        const { outer, holes } = frameRings(project)
+        expect(holes).toHaveLength(1)
+        const [hole] = holes as [Point[]]
+        expect(outer.length).toBeGreaterThanOrEqual(12)
+        expect(outer.length).toBeLessThanOrEqual(30)
+        expect(hole.length).toBeGreaterThanOrEqual(3)
+        expect(hole.length).toBeLessThanOrEqual(30)
+        expect(selfIntersects(outer)).toBe(false)
+        expect(selfIntersects(hole)).toBe(false)
+        expect(hole.every((p) => inside(p, outer))).toBe(true)
+
+        const marks = Object.values(nominalLandmarks(project.geometry)!)
+        const middle = {
+          x: marks.reduce((s, p) => s + p.x, 0) / marks.length,
+          y: marks.reduce((s, p) => s + p.y, 0) / marks.length,
+        }
+        expect(inside(middle, hole)).toBe(true)
+        const frame = project.topology!.bodies.find((b) => b.id === FRAME_BODY)!
+        const pivots = frame.points.map((name) => toMm(truth, project.points[name]!))
+        for (const p of [...marks, ...pivots]) {
+          expect(inside(p, outer)).toBe(true)
+          expect(inside(p, hole)).toBe(false)
+        }
+      },
+    )
+
+    it("anchors its tube edges to the tube's landmarks", () => {
+      const tubes = [
+        ['headTubeTop', 'headTubeBottom'],
+        ['headTubeTop', 'seatTubeTop'],
+        ['headTubeBottom', 'bb'],
+        ['bb', 'seatTubeTop'],
+      ].map((pair) => pair.join())
+      const { path, holes = [] } = frameOutline(traced(horst))
+      const vertices = [...path, ...holes.flat()]
+      const anchored = vertices.filter((v) => v.anchors)
+      expect(anchored.length).toBeGreaterThan(vertices.length / 2)
+      for (const { anchors } of anchored) expect(tubes).toContain(anchors!.join())
+    })
+
+    it('sits where the photographed bike is, when that is not the one traced', () => {
+      const photographed = traced(horst)
+      const geometry = photographed.geometry
+      const bigger = {
+        ...geometry,
+        frame: {
+          ...geometry.frame,
+          reach: geometry.frame.reach + 60,
+          stack: geometry.frame.stack + 40,
+        },
+      }
+      const project: TraceProject = {
+        ...photographed,
+        geometry: bigger,
+        calibration: {
+          ...photographed.calibration,
+          geometry: { frame: geometry.frame, fork: geometry.fork, wheels: geometry.wheels },
+        },
+      }
+      expect(frameOutline(project)).toEqual(frameOutline(photographed))
+
+      const result = exportBike(
+        traceReducer(project, { type: 'placeOutlines', outlines: guessed(project) }),
+      )
+      if (!result.ok) throw new Error(result.errors.join('\n'))
+      expect(result.warnings.filter((w) => w.startsWith('Outline'))).toEqual([])
+    })
+
+    it('is placed in mm (y down) with no photo', () => {
+      const project = traced(horst, false)
+      const { outer, holes } = frameRings(project, IDENTITY)
+      for (const p of Object.values(nominalLandmarks(project.geometry)!)) {
+        expect(inside(p, outer)).toBe(true)
+        expect(inside(p, holes[0]!)).toBe(false)
+      }
+    })
+  })
 
   describe("says why it can't guess", () => {
     it('without a topology', () => {
@@ -191,7 +309,7 @@ describe('guessOutlines', () => {
       expect(result).toEqual({ ok: false, reason: expect.stringMatching(/fit/i) })
     })
 
-    it('when every link has an outline', () => {
+    it('when every body has an outline', () => {
       const project = traced(horst)
       const result = guessOutlines({ ...project, outlines: guessed(project) })
       expect(result).toEqual({ ok: false, reason: expect.stringMatching(/already/i) })

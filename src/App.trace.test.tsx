@@ -685,7 +685,7 @@ describe('Trace mode', () => {
       )
     })
 
-    it('guesses an outline for each link without one', async () => {
+    it('guesses an outline for the frame and each link without one', async () => {
       const user = await enterTraceMode()
       const outlines = panel(/^outlines$/i)
       const guess = () => within(outlines).getByRole('button', { name: 'Guess outlines' })
@@ -700,20 +700,22 @@ describe('Trace mode', () => {
           .getAllByRole('listitem')
           .map((li) => li.textContent)
       expect(items()).toEqual([
+        expect.stringMatching(/^frame: \d+ vertices, 1 hole/),
         expect.stringMatching(/^chainstay: \d+ vertices/),
         expect.stringMatching(/^seatstay: \d+ vertices/),
         expect.stringMatching(/^rocker: \d+ vertices/),
       ])
       expect(guess()).toBeDisabled()
-      expect(within(outlines).getByText('Every link already has an outline.')).toBeInTheDocument()
+      expect(within(outlines).getByText('Every body already has an outline.')).toBeInTheDocument()
 
-      // Deleting one and guessing again re-guesses only that link.
+      // Deleting one and guessing again re-guesses only that body.
       await user.click(within(outlines).getByRole('button', { name: 'Remove outline 1' }))
       await user.click(guess())
       expect(items()).toEqual([
+        expect.stringMatching(/^chainstay:/),
         expect.stringMatching(/^seatstay:/),
         expect.stringMatching(/^rocker:/),
-        expect.stringMatching(/^chainstay:/),
+        expect.stringMatching(/^frame: \d+ vertices, 1 hole/),
       ])
     })
   })
