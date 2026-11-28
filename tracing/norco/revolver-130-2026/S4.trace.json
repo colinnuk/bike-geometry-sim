@@ -9,7 +9,7 @@
     "category": "xc",
     "source": {
       "url": "https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/",
-      "notes": "Norco Revolver 130 (Revolver Gen 4; the 2026 Revolver C3 130 build pictured), size 4 (Norco's \"SZ4\"), 29 front and rear. Geometry from Norco's chart on https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/ (read Nov 2026), size 4: reach 493, stack 620, head angle 66, effective seat angle 75.25, head tube 120, seat tube 477, rear centre 434, BB drop 32 (front and rear), BB height 342, horizontal top tube 655, wheelbase 1234, standover 698, trail 118, fork offset 44. The 2026 Revolver 130 (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/) and the 2027 Revolver LT (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/) are the same frame under Norco's \"revolver-gen-4-130\" family with identical charts, so both files come from one trace. 130 mm fork, 120 mm rear from a 190x45 shock (Fox Float SL on C1/C2, RockShox SID Luxe Select+ on C3, standard eyelet). The C3 builds pictured and modelled: RockShox Reba RL 130, 44 offset; Shimano Deore 32t ring and 10-51 cassette; Maxxis 29x2.4 tyres. Bike Insights (https://bikeinsights.com/bikes/689e6db3d76b60001b410762-norco-bicycles-revolver-gen-4-130) and Bikometry (https://bikometry.com/norco-revolver-130-2026-geometry/) agree on reach, stack, angles and wheelbase; Bikometry lists a 115 head tube and 455 seat tube, against Norco's 120 and 477 (Norco used). Suspension: Flex-Pivot, a single main pivot with a flexing seatstay (Flow, https://flowmountainbike.com/post-all/norco-revolver-2026-first-look/). The seatstay pins to the rear of a short black link on the seat tube; the link pivots on the frame at its front bolt; the shock's shaft eyelet is clamped in a yoke that pins to the link's middle bolt (Flow's close-up photo shows the three bolts). The same frame with a 190x42.5 shock is the Revolver 120, 115 mm rear. Points were traced from Norco's product photo, which calibrates best as a size 3 (its wheel and head-tube proportions match size 3, and the tyres then measure about 740 mm; RMS 7.8 mm), so the size 3 chart is the photo's calibration geometry and the size 4 rear axle is typed. See tracing/norco/revolver-130-2026/S4.trace.json and S4.targets.json. ASSUMPTIONS AND ESTIMATES (verify): (1) Norco publishes no pivot positions, leverage curve or anti-squat. Travel (120) was fitted; a mild progression (10 +/- 6%) was assumed. This file gives 120.1 mm, leverage 2.88 falling to 2.54 (12%), and about 134% anti-squat at 30% sag in 32x21. Held-out check: at 42.5 mm stroke (the Revolver 120's shock) the same linkage gives 113.8 mm against Norco's 115. (2) The shock yoke is modelled as part of the shock: the eyes are the body eye and the link's middle bolt, 246.6 mm apart in the photo (190 mm shock plus about 57 mm of yoke, in line with the shock's axis), with the stroke unchanged at 45. The shock's own eyelet is hidden in the yoke. (3) The main pivot is hidden behind the chain (estimated +/-10 mm), on a boss above and just ahead of the BB; the high anti-squat follows from it, so treat anti-squat as uncertain. (4) The flex stay is modelled as a pivot on the seatstay above the dropout (estimated +/-25 mm; the fit moved it 9 mm). (5) Norco's rear centre grows by size (430 on size 3, 434 on size 4); the pivots are taken from the size 3 photo and only the axle is moved to size 4's figures. (6) Fork axle-to-crown 545 mm was chosen to agree with Norco's wheelbase, BB height and trail (this file gives 1236.5, 340.6 and 118.0); RockShox's own Reba figure was not read. (7) Springs: air shock and fork with the app's approximate chambers. (8) Tyres modelled as 61 mm wide. (9) Silhouettes are guessed from the pivots, not traced."
+      "notes": "Norco Revolver 130 (Revolver Gen 4; the 2026 Revolver C3 130 build pictured), size 4 (Norco's \"SZ4\"), 29 front and rear. Geometry from Norco's chart on https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/ (read Nov 2026), size 4: reach 493, stack 620, head angle 66, effective seat angle 75.25, head tube 120, seat tube 477, rear centre 434, BB drop 32 (front and rear), BB height 342, horizontal top tube 655, wheelbase 1234, standover 698, trail 118, fork offset 44. The 2026 Revolver 130 (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/) and the 2027 Revolver LT (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/) are the same frame under Norco's \"revolver-gen-4-130\" family with identical charts, so both files come from one trace. 130 mm fork, 120 mm rear from a 190x45 shock (Fox Float SL on C1/C2, RockShox SID Luxe Select+ on C3, standard eyelet). The C3 builds pictured and modelled: RockShox Reba RL 130, 44 offset; Shimano Deore 32t ring and 10-51 cassette; Maxxis 29x2.4 tyres. Bike Insights (https://bikeinsights.com/bikes/689e6db3d76b60001b410762-norco-bicycles-revolver-gen-4-130) and Bikometry (https://bikometry.com/norco-revolver-130-2026-geometry/) agree on reach, stack, angles and wheelbase; Bikometry lists a 115 head tube and 455 seat tube, against Norco's 120 and 477 (Norco used). Suspension: Flex-Pivot, a single main pivot with a flexing seatstay (Flow, https://flowmountainbike.com/post-all/norco-revolver-2026-first-look/). The seatstay pins to the rear of a short black link on the seat tube; the link pivots on the frame at its front bolt; the shock's shaft eyelet is clamped in a yoke that pins to the link's middle bolt (Flow's close-up photo shows the three bolts). The same frame with a 190x42.5 shock is the Revolver 120, 115 mm rear. Points were traced from Norco's product photo, which calibrates best as a size 3 (its wheel and head-tube proportions match size 3, and the tyres then measure about 740 mm; RMS 7.8 mm), so the size 3 chart is the photo's calibration geometry and the size 4 rear axle is typed. See tracing/norco/revolver-130-2026/S4.trace.json and S4.targets.json. ASSUMPTIONS AND ESTIMATES (verify): (1) Norco publishes no pivot positions, leverage curve or anti-squat. Travel (120) was fitted; a mild progression (10 +/- 6%) was assumed. This file gives 120.1 mm, leverage 2.88 falling to 2.54 (12%), and about 134% anti-squat at 30% sag in 32x21. Held-out check: at 42.5 mm stroke (the Revolver 120's shock) the same linkage gives 113.8 mm against Norco's 115. (2) The shock yoke is modelled as part of the shock: the eyes are the body eye and the link's middle bolt, 246.6 mm apart in the photo (190 mm shock plus about 57 mm of yoke, in line with the shock's axis), with the stroke unchanged at 45. The shock's own eyelet is hidden in the yoke. (3) The main pivot is hidden behind the chain (estimated +/-10 mm), on a boss above and just ahead of the BB; the high anti-squat follows from it, so treat anti-squat as uncertain. (4) The flex stay is modelled as a pivot on the seatstay above the dropout (estimated +/-25 mm; the fit moved it 9 mm). (5) Norco's rear centre grows by size (430 on size 3, 434 on size 4); the pivots are taken from the size 3 photo and only the axle is moved to size 4's figures. (6) Fork axle-to-crown 545 mm was chosen to agree with Norco's wheelbase, BB height and trail (this file gives 1236.5, 340.6 and 118.0); RockShox's own Reba figure was not read. (7) Springs: air shock and fork with the app's approximate chambers. (8) Tyres modelled as 61 mm wide. (9) Silhouettes: the frame is traced from the photo's outline against its transparent background, cut by hand where it meets the shock, link, stays, fork, stem and chainring (the BB, hidden behind the chainring, is drawn by hand). The chainstay and seatstay are drawn by hand along their edges in the photo. The link is guessed from its pivots."
     }
   },
   "configuration": {
@@ -228,335 +228,565 @@
       "body": "frame",
       "path": [
         {
-          "x": 807.2845871908368,
-          "y": 164.26962880773974,
+          "x": 777,
+          "y": 109,
           "anchors": ["headTubeTop", "headTubeBottom"]
         },
         {
-          "x": 782.7149223761609,
-          "y": 107.9061274484143,
+          "x": 754,
+          "y": 117,
+          "anchors": ["shockFrameEye", "headTubeTop"]
+        },
+        {
+          "x": 711,
+          "y": 144,
+          "anchors": ["shockFrameEye", "headTubeTop"]
+        },
+        {
+          "x": 669.2,
+          "y": 167.2,
+          "anchors": ["shockFrameEye", "headTubeTop"]
+        },
+        {
+          "x": 627.4,
+          "y": 190.4,
+          "anchors": ["shockFrameEye", "headTubeTop"]
+        },
+        {
+          "x": 585.6,
+          "y": 213.6,
+          "anchors": ["shockFrameEye", "headTubeTop"]
+        },
+        {
+          "x": 543.8,
+          "y": 236.8,
+          "anchors": ["rockerFrame", "shockFrameEye"]
+        },
+        {
+          "x": 502,
+          "y": 260,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 494,
+          "y": 257,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 474,
+          "y": 223,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 466,
+          "y": 203,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 459,
+          "y": 197,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 446,
+          "y": 199,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 448,
+          "y": 213,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 472,
+          "y": 277,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 490,
+          "y": 296,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 488,
+          "y": 319,
+          "anchors": ["rockerFrame", "seatTubeTop"]
+        },
+        {
+          "x": 496,
+          "y": 339,
+          "anchors": ["bb", "rockerFrame"]
+        },
+        {
+          "x": 507,
+          "y": 402,
+          "anchors": ["bb", "rockerFrame"]
+        },
+        {
+          "x": 500,
+          "y": 409,
+          "anchors": ["bb", "rockerFrame"]
+        },
+        {
+          "x": 492,
+          "y": 429,
+          "anchors": ["bb", "rockerFrame"]
+        },
+        {
+          "x": 489,
+          "y": 451,
+          "anchors": ["bb", "rockerFrame"]
+        },
+        {
+          "x": 497,
+          "y": 465,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 507,
+          "y": 466,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 513,
+          "y": 470,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 530,
+          "y": 463,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 543,
+          "y": 451,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 544,
+          "y": 445,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 540,
+          "y": 438,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 579,
+          "y": 400,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 604.6,
+          "y": 368.6,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 630.1,
+          "y": 337.1,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 655.7,
+          "y": 305.7,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 681.3,
+          "y": 274.3,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 706.9,
+          "y": 242.9,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 732.4,
+          "y": 211.4,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 758,
+          "y": 180,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 773,
+          "y": 176,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 784,
+          "y": 186,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 796,
+          "y": 185,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 797,
+          "y": 172,
+          "anchors": ["bb", "headTubeBottom"]
+        },
+        {
+          "x": 804,
+          "y": 168,
           "anchors": ["headTubeTop", "headTubeBottom"]
         },
         {
-          "x": 766.8123437246992,
-          "y": 102.74719643531422,
-          "anchors": ["headTubeTop", "seatTubeTop"]
+          "x": 786,
+          "y": 128,
+          "anchors": ["headTubeTop", "headTubeBottom"]
         },
         {
-          "x": 602.8742239457798,
-          "y": 149.9418970481451,
-          "anchors": ["headTubeTop", "seatTubeTop"]
+          "x": 787,
+          "y": 118,
+          "anchors": ["headTubeTop", "headTubeBottom"]
         },
         {
-          "x": 438.93610416686056,
-          "y": 197.13659766097592,
-          "anchors": ["headTubeTop", "seatTubeTop"]
-        },
-        {
-          "x": 431.20822969134366,
-          "y": 210.68863018411065,
-          "anchors": ["bb", "seatTubeTop"]
-        },
-        {
-          "x": 463.02113746834834,
-          "y": 333.23154528024327,
-          "anchors": ["bb", "seatTubeTop"]
-        },
-        {
-          "x": 494.8340452453529,
-          "y": 455.7744603763759,
-          "anchors": ["bb", "seatTubeTop"]
-        },
-        {
-          "x": 517.3930654539527,
-          "y": 464.94050883834984,
-          "anchors": ["headTubeBottom", "bb"]
-        },
-        {
-          "x": 589.5980876585791,
-          "y": 394.1625763236994,
-          "anchors": ["headTubeBottom", "bb"]
-        },
-        {
-          "x": 661.8031098632053,
-          "y": 323.38464380904895,
-          "anchors": ["headTubeBottom", "bb"]
-        },
-        {
-          "x": 806.213154272458,
-          "y": 181.8287787797482,
-          "anchors": ["headTubeBottom", "bb"]
+          "x": 781,
+          "y": 116,
+          "anchors": ["headTubeTop", "headTubeBottom"]
         }
       ],
       "holes": [
         [
           {
-            "x": 760.8663830973031,
-            "y": 127.72547380894412,
-            "anchors": ["headTubeTop", "headTubeBottom"]
+            "x": 747,
+            "y": 142,
+            "anchors": ["shockFrameEye", "headTubeTop"]
           },
           {
-            "x": 776.6227968043777,
-            "y": 163.87112952282814,
-            "anchors": ["headTubeTop", "headTubeBottom"]
+            "x": 749,
+            "y": 151,
+            "anchors": ["shockFrameEye", "headTubeTop"]
           },
           {
-            "x": 524.3149416154872,
-            "y": 411.1922687209725,
-            "anchors": ["headTubeBottom", "bb"]
+            "x": 723.8,
+            "y": 182.5,
+            "anchors": ["shockFrameEye", "headTubeTop"]
           },
           {
-            "x": 525.0293191504857,
-            "y": 406.0748113086868
+            "x": 698.5,
+            "y": 214,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 519.8737243015963,
-            "y": 399.24627786125006
+            "x": 673.2,
+            "y": 245.5,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 511.39966591665444,
-            "y": 398.0633316337086
+            "x": 648,
+            "y": 277,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 503.4849373074236,
-            "y": 400.1180447203685,
-            "anchors": ["bb", "seatTubeTop"]
+            "x": 640,
+            "y": 283,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 486.9453680173851,
-            "y": 336.4078347187278,
-            "anchors": ["bb", "seatTubeTop"]
+            "x": 605.5,
+            "y": 327.5,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 517.099231966278,
-            "y": 328.57970289916136
+            "x": 571,
+            "y": 372,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 523.9277654137146,
-            "y": 323.42410805027197
+            "x": 565,
+            "y": 376,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 525.1107116412561,
-            "y": 314.9500496653302
+            "x": 563,
+            "y": 382,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 519.9551167923668,
-            "y": 308.12151621789354
+            "x": 549,
+            "y": 397,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 511.48105840742505,
-            "y": 306.938569990352
+            "x": 541,
+            "y": 398,
+            "anchors": ["bb", "headTubeBottom"]
           },
           {
-            "x": 481.3271944585321,
-            "y": 314.7667018099186,
-            "anchors": ["bb", "seatTubeTop"]
+            "x": 514,
+            "y": 327,
+            "anchors": ["bb", "rockerFrame"]
           },
           {
-            "x": 455.5855178708695,
-            "y": 215.61009183809495,
-            "anchors": ["headTubeTop", "seatTubeTop"]
+            "x": 521,
+            "y": 316,
+            "anchors": ["rockerFrame", "shockFrameEye"]
           },
           {
-            "x": 571.7404557165885,
-            "y": 182.1712703869074,
-            "anchors": ["headTubeTop", "seatTubeTop"]
+            "x": 514,
+            "y": 308,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 587.053131206011,
-            "y": 235.36222606463485
+            "x": 505,
+            "y": 304,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 592.3865306348167,
-            "y": 242.05280734143517
+            "x": 507,
+            "y": 298,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 600.8887689286071,
-            "y": 243.0124798294554
+            "x": 499,
+            "y": 291,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 607.5793502054072,
-            "y": 237.67908040064967
+            "x": 505,
+            "y": 268,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 608.5390226934277,
-            "y": 229.17684210685943
+            "x": 511,
+            "y": 263,
+            "anchors": ["rockerFrame", "seatTubeTop"]
           },
           {
-            "x": 593.2263472040049,
-            "y": 175.98588642913197,
-            "anchors": ["headTubeTop", "seatTubeTop"]
+            "x": 530,
+            "y": 258,
+            "anchors": ["rockerFrame", "shockFrameEye"]
+          },
+          {
+            "x": 585,
+            "y": 231,
+            "anchors": ["rockerFrame", "shockFrameEye"]
+          },
+          {
+            "x": 591,
+            "y": 239,
+            "anchors": ["rockerFrame", "shockFrameEye"]
+          },
+          {
+            "x": 599,
+            "y": 240,
+            "anchors": ["rockerFrame", "shockFrameEye"]
+          },
+          {
+            "x": 615,
+            "y": 215,
+            "anchors": ["shockFrameEye", "headTubeTop"]
+          },
+          {
+            "x": 627,
+            "y": 203,
+            "anchors": ["shockFrameEye", "headTubeTop"]
+          },
+          {
+            "x": 672.5,
+            "y": 176.5,
+            "anchors": ["shockFrameEye", "headTubeTop"]
+          },
+          {
+            "x": 718,
+            "y": 150,
+            "anchors": ["shockFrameEye", "headTubeTop"]
+          },
+          {
+            "x": 741,
+            "y": 141,
+            "anchors": ["shockFrameEye", "headTubeTop"]
           }
         ]
-      ]
-    },
-    {
-      "body": "swingarm",
-      "path": [
-        {
-          "x": 525.3876624473288,
-          "y": 408.9710972967753
-        },
-        {
-          "x": 524.8674736974533,
-          "y": 405.51235637200773
-        },
-        {
-          "x": 523.3039350722876,
-          "y": 402.383645441325
-        },
-        {
-          "x": 520.8500966262767,
-          "y": 399.8912245296331
-        },
-        {
-          "x": 517.7461571634143,
-          "y": 398.2790691614861
-        },
-        {
-          "x": 514.2959519047431,
-          "y": 397.70498833686537
-        },
-        {
-          "x": 289.0334226768971,
-          "y": 405.05412792871925
-        },
-        {
-          "x": 257.3716508055615,
-          "y": 424.0968619040486
-        },
-        {
-          "x": 254.87922989386962,
-          "y": 426.55070035005934
-        },
-        {
-          "x": 253.26707452572276,
-          "y": 429.65463981292174
-        },
-        {
-          "x": 252.69299370110193,
-          "y": 433.10484507159293
-        },
-        {
-          "x": 253.21318245097746,
-          "y": 436.56358599636053
-        },
-        {
-          "x": 254.77672107614322,
-          "y": 439.69229692704334
-        },
-        {
-          "x": 257.230559522154,
-          "y": 442.1847178387352
-        },
-        {
-          "x": 260.3344989850164,
-          "y": 443.7968732068822
-        },
-        {
-          "x": 263.78470424368754,
-          "y": 444.37095403150295
-        },
-        {
-          "x": 517.5802944121864,
-          "y": 419.5426190894855
-        },
-        {
-          "x": 520.7090053428692,
-          "y": 417.97908046431974
-        },
-        {
-          "x": 523.2014262545612,
-          "y": 415.525242018309
-        },
-        {
-          "x": 524.813581622708,
-          "y": 412.4213025554466
-        }
       ]
     },
     {
       "body": "seatstay",
       "path": [
         {
-          "x": 484.9978206075561,
-          "y": 306.0223767067349
+          "x": 290,
+          "y": 413
         },
         {
-          "x": 484.47763185768065,
-          "y": 302.5636357819672
+          "x": 330,
+          "y": 389
         },
         {
-          "x": 482.9140932325148,
-          "y": 299.4349248512845
+          "x": 370,
+          "y": 365
         },
         {
-          "x": 480.46025478650404,
-          "y": 296.94250393959254
+          "x": 410,
+          "y": 340
         },
         {
-          "x": 477.3563153236416,
-          "y": 295.33034857144565
+          "x": 450,
+          "y": 316
         },
         {
-          "x": 473.90611006497045,
-          "y": 294.7562677468249
+          "x": 466,
+          "y": 302
         },
         {
-          "x": 470.44736914020285,
-          "y": 295.27645649670035
+          "x": 474,
+          "y": 297
         },
         {
-          "x": 285.9047117462144,
-          "y": 406.6176665538851
+          "x": 481,
+          "y": 300
         },
         {
-          "x": 283.4122908345224,
-          "y": 409.07150499989586
+          "x": 483,
+          "y": 309
         },
         {
-          "x": 281.80013546637554,
-          "y": 412.1754444627583
+          "x": 477,
+          "y": 316
         },
         {
-          "x": 281.22605464175473,
-          "y": 415.62564972142945
+          "x": 450,
+          "y": 331
         },
         {
-          "x": 281.74624339163023,
-          "y": 419.08439064619705
+          "x": 410,
+          "y": 355
         },
         {
-          "x": 283.309782016796,
-          "y": 422.2131015768799
+          "x": 370,
+          "y": 380
         },
         {
-          "x": 285.76362046280684,
-          "y": 424.7055224885718
+          "x": 330,
+          "y": 405
         },
         {
-          "x": 288.86755992566924,
-          "y": 426.31767785671866
+          "x": 305,
+          "y": 421
         },
         {
-          "x": 292.3177651843405,
-          "y": 426.89175868133947
+          "x": 295,
+          "y": 424
+        }
+      ]
+    },
+    {
+      "body": "swingarm",
+      "path": [
+        {
+          "x": 254,
+          "y": 437
         },
         {
-          "x": 295.776506109108,
-          "y": 426.371569931464
+          "x": 257,
+          "y": 428
         },
         {
-          "x": 480.31916350309655,
-          "y": 315.03035987427927
+          "x": 266,
+          "y": 424
         },
         {
-          "x": 482.8115844147884,
-          "y": 312.57652142826856
+          "x": 280,
+          "y": 420
         },
         {
-          "x": 484.42373978293534,
-          "y": 309.47258196540605
+          "x": 293,
+          "y": 412
+        },
+        {
+          "x": 303,
+          "y": 416
+        },
+        {
+          "x": 304,
+          "y": 426
+        },
+        {
+          "x": 330,
+          "y": 427
+        },
+        {
+          "x": 358,
+          "y": 426
+        },
+        {
+          "x": 400,
+          "y": 427
+        },
+        {
+          "x": 440,
+          "y": 427
+        },
+        {
+          "x": 462,
+          "y": 421
+        },
+        {
+          "x": 490,
+          "y": 410
+        },
+        {
+          "x": 504,
+          "y": 400
+        },
+        {
+          "x": 514,
+          "y": 397
+        },
+        {
+          "x": 524,
+          "y": 402
+        },
+        {
+          "x": 527,
+          "y": 412
+        },
+        {
+          "x": 520,
+          "y": 420
+        },
+        {
+          "x": 505,
+          "y": 430
+        },
+        {
+          "x": 480,
+          "y": 445
+        },
+        {
+          "x": 459,
+          "y": 457
+        },
+        {
+          "x": 413,
+          "y": 457
+        },
+        {
+          "x": 370,
+          "y": 453
+        },
+        {
+          "x": 331,
+          "y": 450
+        },
+        {
+          "x": 285,
+          "y": 447
+        },
+        {
+          "x": 270,
+          "y": 449
+        },
+        {
+          "x": 258,
+          "y": 445
         }
       ]
     },
