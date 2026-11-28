@@ -2,6 +2,8 @@
 
 A browser app for exploring bicycle geometry and rear-suspension kinematics.
 
+Currently hosted on [Cloudflare Pages](https://bike-geometry-sim.colin-noakes.workers.dev/)
+
 ## What it does
 
 - **Bike library.** Pick a brand, model and size from a library of real and generic bikes (road, gravel, hardtail, XC, trail, enduro and downhill), including flip-chip and other configurations.
