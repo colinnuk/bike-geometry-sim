@@ -1,0 +1,75 @@
+{
+  "sag": 30,
+  "cog": 18,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 199,
+      "tolerance": 3,
+      "kind": "published",
+      "source": "https://www.kavenz.com/vhp-x (travel table, 225x75, 29 High)"
+    },
+    {
+      "metric": "leverageAtTravel",
+      "travel": 191,
+      "value": 2.0,
+      "tolerance": 0.25,
+      "kind": "published",
+      "source": "https://www.kavenz.com/vhp-x travel table: 225x67.5 gives 184 mm and 225x75 gives 199 mm, so the last 7.5 mm of stroke gives 15 mm of travel (ratio 2.0)"
+    },
+    {
+      "metric": "axleRearwardMax",
+      "value": 14.8,
+      "tolerance": 1.5,
+      "kind": "curve",
+      "source": "https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp (29 HIGH, about 14.8 mm rearward at 110 mm)"
+    },
+    {
+      "metric": "axleRearwardAtTravel",
+      "travel": 195,
+      "value": 4.5,
+      "tolerance": 1.5,
+      "kind": "curve",
+      "source": "https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp (29 HIGH, about 3.6 mm rearward at 200 mm)"
+    },
+    {
+      "metric": "antiRise",
+      "travel": 60,
+      "value": 88,
+      "tolerance": 10,
+      "kind": "curve",
+      "source": "https://www.kavenz.com/web/image/22889-30442762/Antirise_225x75.webp (29 HIGH +10, about 99% at 0, 88% at 60 mm, 71% at 200 mm)"
+    },
+    {
+      "metric": "antiSquat",
+      "travel": 60,
+      "value": 113,
+      "tolerance": 15,
+      "kind": "curve",
+      "holdout": true,
+      "source": "https://www.kavenz.com/web/image/22888-9acef105/Antisquat_225x75.webp (29 HIGH +10, 32x18: about 156% at 0, 113% at 60 mm, 87% at 100 mm, 17% at 200 mm)"
+    },
+    {
+      "metric": "wheelTravel",
+      "chips": {
+        "shockMount": "low"
+      },
+      "value": 193,
+      "tolerance": 3,
+      "kind": "published",
+      "holdout": true,
+      "source": "https://www.kavenz.com/vhp-x (travel table, 225x75, 29 Low)"
+    },
+    {
+      "metric": "axleRearwardMax",
+      "chips": {
+        "shockMount": "low"
+      },
+      "value": 16.2,
+      "tolerance": 1.5,
+      "kind": "curve",
+      "holdout": true,
+      "source": "https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp (29 LOW, about 16.2 mm rearward at 110 mm, 6.8 mm at 195 mm)"
+    }
+  ]
+}
