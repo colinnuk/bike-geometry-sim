@@ -1,0 +1,759 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Norco",
+  "model": "Revolver LT",
+  "year": 2027,
+  "size": "S4",
+  "category": "xc",
+  "source": {
+    "url": "https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/",
+    "notes": "Norco Revolver LT (Revolver Gen 4; the 2027 renaming of the Revolver 130 frame; traced from a photo of the 2026 Revolver C3 130, whose frame, chart and C3 build match the LT C3), size 4 (Norco's \"SZ4\"), 29 front and rear. Geometry from Norco's chart on https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/ (read Nov 2026), size 4: reach 493, stack 620, head angle 66, effective seat angle 75.25, head tube 120, seat tube 477, rear centre 434, BB drop 32 (front and rear), BB height 342, horizontal top tube 655, wheelbase 1234, standover 698, trail 118, fork offset 44. The 2026 Revolver 130 (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/2026-revolver-c3-130/) and the 2027 Revolver LT (https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/) are the same frame under Norco's \"revolver-gen-4-130\" family with identical charts, so both files come from one trace. 130 mm fork, 120 mm rear from a 190x45 shock (Fox Float SL on C1/C2, RockShox SID Luxe Select+ on C3, standard eyelet). The C3 builds pictured and modelled: RockShox Reba RL 130, 44 offset; Shimano Deore 32t ring and 10-51 cassette; Maxxis 29x2.4 tyres. Bike Insights (https://bikeinsights.com/bikes/689e6db3d76b60001b410762-norco-bicycles-revolver-gen-4-130) and Bikometry (https://bikometry.com/norco-revolver-130-2026-geometry/) agree on reach, stack, angles and wheelbase; Bikometry lists a 115 head tube and 455 seat tube, against Norco's 120 and 477 (Norco used). Suspension: Flex-Pivot, a single main pivot with a flexing seatstay (Flow, https://flowmountainbike.com/post-all/norco-revolver-2026-first-look/). The seatstay pins to the rear of a short black link on the seat tube; the link pivots on the frame at its front bolt; the shock's shaft eyelet is clamped in a yoke that pins to the link's middle bolt (Flow's close-up photo shows the three bolts). The same frame with a 190x42.5 shock is the Revolver 120, 115 mm rear. Points were traced from Norco's product photo, which calibrates best as a size 3 (its wheel and head-tube proportions match size 3, and the tyres then measure about 740 mm; RMS 7.8 mm), so the size 3 chart is the photo's calibration geometry and the size 4 rear axle is typed. See tracing/norco/revolver-lt-2027/S4.trace.json (a copy of tracing/norco/revolver-130-2026/S4.trace.json) and S4.targets.json. ASSUMPTIONS AND ESTIMATES (verify): (1) Norco publishes no pivot positions, leverage curve or anti-squat. Travel (120) was fitted; a mild progression (10 +/- 6%) was assumed. This file gives 120.1 mm, leverage 2.88 falling to 2.54 (12%), and about 134% anti-squat at 30% sag in 32x21. Held-out check: at 42.5 mm stroke (the Revolver 120's shock) the same linkage gives 113.8 mm against Norco's 115. (2) The shock yoke is modelled as part of the shock: the eyes are the body eye and the link's middle bolt, 246.6 mm apart in the photo (190 mm shock plus about 57 mm of yoke, in line with the shock's axis), with the stroke unchanged at 45. The shock's own eyelet is hidden in the yoke. (3) The main pivot is hidden behind the chain (estimated +/-10 mm), on a boss above and just ahead of the BB; the high anti-squat follows from it, so treat anti-squat as uncertain. (4) The flex stay is modelled as a pivot on the seatstay above the dropout (estimated +/-25 mm; the fit moved it 9 mm). (5) Norco's rear centre grows by size (430 on size 3, 434 on size 4); the pivots are taken from the size 3 photo and only the axle is moved to size 4's figures. (6) Fork axle-to-crown 545 mm was chosen to agree with Norco's wheelbase, BB height and trail (this file gives 1236.5, 340.6 and 118.0); RockShox's own Reba figure was not read. (7) Springs: air shock and fork with the app's approximate chambers. (8) Tyres modelled as 61 mm wide. (9) Silhouettes are guessed from the pivots, not traced."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "29\"",
+      "frame": {
+        "stack": 620,
+        "reach": 493,
+        "headAngle": 66,
+        "seatAngle": 75.25,
+        "headTubeLength": 120,
+        "seatTubeLength": 477,
+        "chainstayLength": 434,
+        "bbDrop": 32
+      },
+      "fork": {
+        "axleToCrown": 545,
+        "offset": 44,
+        "lowerHeadsetStack": 0,
+        "travel": 130,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 200,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 61
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 61
+        }
+      },
+      "published": {
+        "wheelbase": 1234,
+        "trail": 118,
+        "bbHeight": 342,
+        "effectiveTopTube": 655
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": 14.688,
+            "y": 78.98
+          },
+          "flexPivot": {
+            "x": -382.018,
+            "y": 63.668
+          },
+          "seatstayPivot": {
+            "x": -59.005,
+            "y": 262.589
+          },
+          "rockerFrame": {
+            "x": 13.562,
+            "y": 242.001
+          },
+          "shockRockerEye": {
+            "x": -42.306,
+            "y": 257.652
+          },
+          "shockFrameEye": {
+            "x": 161.759,
+            "y": 396.105
+          },
+          "rearAxle": {
+            "x": -432.819,
+            "y": 32
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "rockerFrame", "shockFrameEye"]
+          },
+          {
+            "id": "swingarm",
+            "points": ["mainPivot", "rearAxle", "flexPivot"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["flexPivot", "seatstayPivot"]
+          },
+          {
+            "id": "rocker",
+            "points": ["rockerFrame", "seatstayPivot", "shockRockerEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockRockerEye",
+          "eyeToEye": 246.6,
+          "stroke": 45,
+          "spring": {
+            "type": "air",
+            "pistonDiameter": 36,
+            "positiveLength": 109,
+            "negativeLength": 20,
+            "spacerVolume": 3,
+            "spacers": 0,
+            "maxSpacers": 6
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "swingarm",
+        "drivetrain": {
+          "chainring": 32,
+          "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 51]
+        },
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 1,
+                "v": 0.227273
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0,
+                "v": 0.227273
+              },
+              {
+                "a": "headTubeTop",
+                "b": "seatTubeTop",
+                "u": 0,
+                "v": -0.032765
+              },
+              {
+                "a": "headTubeTop",
+                "b": "seatTubeTop",
+                "u": 0.5,
+                "v": -0.032765
+              },
+              {
+                "a": "headTubeTop",
+                "b": "seatTubeTop",
+                "u": 1,
+                "v": -0.032765
+              },
+              {
+                "a": "bb",
+                "b": "seatTubeTop",
+                "u": 1,
+                "v": 0.04415
+              },
+              {
+                "a": "bb",
+                "b": "seatTubeTop",
+                "u": 0.5,
+                "v": 0.04415
+              },
+              {
+                "a": "bb",
+                "b": "seatTubeTop",
+                "u": 0,
+                "v": 0.04415
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "bb",
+                "u": 1,
+                "v": 0.041462
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "bb",
+                "u": 0.75,
+                "v": 0.041462
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "bb",
+                "u": 0.5,
+                "v": 0.041462
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "bb",
+                "u": 0,
+                "v": 0.041462
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.153491,
+                  "v": -0.227273
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.794787,
+                  "v": -0.227273
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "bb",
+                  "u": 0.894748,
+                  "v": -0.041462
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "bb",
+                  "u": -0.107317,
+                  "v": 0.224642
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "bb",
+                  "u": -0.234731,
+                  "v": 0.082961
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "bb",
+                  "u": -0.224642,
+                  "v": -0.107317
+                },
+                {
+                  "a": "bb",
+                  "b": "seatTubeTop",
+                  "u": 0.204166,
+                  "v": -0.04415
+                },
+                {
+                  "a": "bb",
+                  "b": "seatTubeTop",
+                  "u": 0.464117,
+                  "v": -0.04415
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": 0.118717,
+                  "v": 0.030933
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": 0.062073,
+                  "v": 0.105818
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": -0.030933,
+                  "v": 0.118717
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": -0.105818,
+                  "v": 0.062073
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "mainPivot",
+                  "u": -0.118717,
+                  "v": -0.030933
+                },
+                {
+                  "a": "bb",
+                  "b": "seatTubeTop",
+                  "u": 0.552417,
+                  "v": -0.04415
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "seatTubeTop",
+                  "u": 0.968085,
+                  "v": 0.032765
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "seatTubeTop",
+                  "u": 0.613821,
+                  "v": 0.032765
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": 0.081327,
+                  "v": -0.046224
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": 0.090192,
+                  "v": 0.024822
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": 0.046224,
+                  "v": 0.081327
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": -0.024822,
+                  "v": 0.090192
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "rockerFrame",
+                  "u": -0.081327,
+                  "v": 0.046224
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "seatTubeTop",
+                  "u": 0.54829,
+                  "v": 0.032765
+                }
+              ]
+            ]
+          },
+          {
+            "body": "swingarm",
+            "path": [
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.05034,
+                "v": 0.001943
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.048477,
+                "v": -0.013708
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.041868,
+                "v": -0.028017
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.031161,
+                "v": -0.039584
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.017404,
+                "v": -0.047276
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.001943,
+                "v": -0.05034
+              },
+              {
+                "a": "flexPivot",
+                "b": "rearAxle",
+                "u": -0.098112,
+                "v": -0.340121
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.070591,
+                "v": 0.393587
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.179342,
+                "v": 0.372627
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.276293,
+                "v": 0.319087
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.351954,
+                "v": 0.238208
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.398918,
+                "v": 0.137907
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.41259,
+                "v": 0.028002
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.39163,
+                "v": -0.080749
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.338089,
+                "v": -0.1777
+              },
+              {
+                "a": "rearAxle",
+                "b": "flexPivot",
+                "u": -0.25721,
+                "v": -0.253361
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.013708,
+                "v": 0.048477
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.028017,
+                "v": 0.041868
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.039584,
+                "v": 0.031161
+              },
+              {
+                "a": "mainPivot",
+                "b": "flexPivot",
+                "u": -0.047276,
+                "v": 0.017404
+              }
+            ]
+          },
+          {
+            "body": "seatstay",
+            "path": [
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.044892,
+                "v": 0.027646
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.051238,
+                "v": 0.01242
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.052568,
+                "v": -0.004021
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.048753,
+                "v": -0.020069
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.040165,
+                "v": -0.034152
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.027646,
+                "v": -0.044892
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.01242,
+                "v": -0.051238
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.004021,
+                "v": 0.052568
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.020069,
+                "v": 0.048753
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.034152,
+                "v": 0.040165
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.044892,
+                "v": 0.027646
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.051238,
+                "v": 0.01242
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.052568,
+                "v": -0.004021
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.048753,
+                "v": -0.020069
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.040165,
+                "v": -0.034152
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.027646,
+                "v": -0.044892
+              },
+              {
+                "a": "flexPivot",
+                "b": "seatstayPivot",
+                "u": -0.01242,
+                "v": -0.051238
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.004021,
+                "v": 0.052568
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.020069,
+                "v": 0.048753
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "flexPivot",
+                "u": -0.034152,
+                "v": 0.040165
+              }
+            ]
+          },
+          {
+            "body": "rocker",
+            "path": [
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.331936,
+                "v": -0.092989
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.286955,
+                "v": -0.191012
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.213884,
+                "v": -0.270337
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.119877,
+                "v": -0.3232
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.014136,
+                "v": -0.344426
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.325627,
+                "v": 1.101406
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.650043,
+                "v": 0.946875
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.910828,
+                "v": 0.699658
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -1.082455,
+                "v": 0.383953
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -1.148124,
+                "v": 0.030664
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -1.101406,
+                "v": -0.325627
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.946875,
+                "v": -0.650043
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.699658,
+                "v": -0.910828
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.383953,
+                "v": -1.082455
+              },
+              {
+                "a": "seatstayPivot",
+                "b": "shockRockerEye",
+                "u": -0.030664,
+                "v": -1.148124
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.092989,
+                "v": 0.331936
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.191012,
+                "v": 0.286955
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.270337,
+                "v": 0.213884
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.3232,
+                "v": 0.119877
+              },
+              {
+                "a": "rockerFrame",
+                "b": "shockRockerEye",
+                "u": -0.344426,
+                "v": 0.014136
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "mainPivot": {
+            "source": "estimated",
+            "uncertainty": 10,
+            "note": "Behind the chain, above and just ahead of the BB: a round boss where the chainstay meets the frame."
+          },
+          "flexPivot": {
+            "source": "estimated",
+            "uncertainty": 25,
+            "note": "Virtual pivot of the Flex-Pivot seatstay: no bearing at the dropout. Placed on the seatstay just above it."
+          },
+          "rearAxle": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "From the published size 4 rear centre 434 and rear BB drop 32."
+          },
+          "seatstayPivot": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The rear bolt of the black link, where the seatstay's upper end pins to it."
+          },
+          "rockerFrame": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The front bolt of the black link, ahead of the seat tube: the link's frame pivot."
+          },
+          "shockRockerEye": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The middle of the three bolts on the black link beside the seat tube: where the shock yoke (an inline extension clamped to the shock shaft eyelet) pins to the link. The yoke is modelled as part of the shock, so eyeToEye here is the 190 mm shock plus the yoke (photo: 246.6 mm frame eye to this bolt); stroke 45 is unchanged."
+          },
+          "shockFrameEye": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The shock's body eye: the bolt in the tab under the top tube."
+          }
+        }
+      }
+    }
+  ]
+}

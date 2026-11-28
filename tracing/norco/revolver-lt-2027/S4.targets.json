@@ -1,0 +1,20 @@
+{
+  "sag": 30,
+  "cog": 21,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 120,
+      "tolerance": 2,
+      "kind": "published",
+      "source": "https://www.norco.com/bikes/mountain/cross-country/revolver-gen-4-130/27-revolver-lt-c3/"
+    },
+    {
+      "metric": "progression",
+      "value": 10,
+      "tolerance": 6,
+      "kind": "assumed",
+      "source": "Not published. A mildly progressive XC curve is assumed."
+    }
+  ]
+}
