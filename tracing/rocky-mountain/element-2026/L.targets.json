@@ -1,0 +1,20 @@
+{
+  "sag": 30,
+  "cog": 21,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 120,
+      "tolerance": 2,
+      "kind": "published",
+      "source": "https://bikes.com/en-ca/pages/element-overview"
+    },
+    {
+      "metric": "progression",
+      "value": 10,
+      "tolerance": 6,
+      "kind": "assumed",
+      "source": "Not published. Rocky says only that end-stroke progression was reduced so the travel is easier to use; a mildly progressive XC curve is assumed."
+    }
+  ]
+}
