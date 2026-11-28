@@ -161,3 +161,6 @@ public/bikes/index.json
 
 # Photos traced into bikes (identified by URL, filename and SHA-256 in each tracing project)
 tracing/photos/
+
+# Claude Code worktrees
+.claude/worktrees/
