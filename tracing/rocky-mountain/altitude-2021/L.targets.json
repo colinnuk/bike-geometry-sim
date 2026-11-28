@@ -1,0 +1,27 @@
+{
+  "sag": 30,
+  "cog": 21,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 160,
+      "tolerance": 2,
+      "kind": "published",
+      "source": "https://bikes.com/products/altitude-c-frame-22"
+    },
+    {
+      "metric": "leverageStart",
+      "value": 3,
+      "tolerance": 0.1,
+      "kind": "curve",
+      "source": "https://cdn.zeroridge.co.uk/assets/Document%20Library/bikes/rocky-mountain/2021/Altitude_Presskit_EN.pdf"
+    },
+    {
+      "metric": "leverageEnd",
+      "value": 2.5,
+      "tolerance": 0.1,
+      "kind": "curve",
+      "source": "https://cdn.zeroridge.co.uk/assets/Document%20Library/bikes/rocky-mountain/2021/Altitude_Presskit_EN.pdf"
+    }
+  ]
+}

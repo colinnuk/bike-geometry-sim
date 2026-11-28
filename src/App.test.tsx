@@ -2443,7 +2443,7 @@ describe('Seed library', () => {
     await waitForInput('Reach', 480)
     expect(picker('Size')).toHaveValue('L')
 
-    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 161 mm')
+    expect(readout(/^Rear wheel travel/)).toHaveTextContent('0 mm / 160 mm')
     expect(readout(/^Shock stroke/)).toHaveTextContent('0 / 60 mm')
     expect(readout(/^Fork travel/)).toHaveTextContent('0 / 170 mm')
     expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('air')

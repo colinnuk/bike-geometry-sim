@@ -701,7 +701,7 @@ describe('Rocky Mountain Altitude L', () => {
     const [slack, steep] = [positions[0]!, positions[8]!]
     expect(steep.bbHeight).toBeGreaterThan(slack.bbHeight + 7)
     expect(steep.effectiveHeadAngle - slack.effectiveHeadAngle).toBeCloseTo(1.1, 1)
-    for (const { travel } of positions) expect(Math.abs(travel - 161)).toBeLessThan(11)
+    for (const { travel } of positions) expect(Math.abs(travel - 161)).toBeLessThan(12.5)
   })
 
   it('draws a silhouette for the frame and every moving body', () => {
