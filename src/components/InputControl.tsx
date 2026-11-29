@@ -7,13 +7,15 @@ interface Props {
   value: number
   onChange: (value: number) => void
   error?: string
+  /** Runs the slider from max on the left to min on the right. */
+  reversed?: boolean
 }
 
 /**
  * A range slider (live, every input event) plus a number field that commits on
  * blur or Enter. Clamping to the range happens in the working-copy reducer.
  */
-export default function InputControl({ config, value, onChange, error }: Props) {
+export default function InputControl({ config, value, onChange, error, reversed }: Props) {
   const id = useId()
 
   return (
@@ -40,6 +42,7 @@ export default function InputControl({ config, value, onChange, error }: Props) 
       </div>
       <input
         type="range"
+        dir={reversed ? 'rtl' : undefined}
         aria-labelledby={`${id}-label`}
         min={config.min}
         max={config.max}

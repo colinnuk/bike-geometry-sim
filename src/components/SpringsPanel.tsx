@@ -156,7 +156,8 @@ export default function SpringsPanel({
         Springs
       </h2>
       <InputControl config={RIDER_WEIGHT} value={riderWeight} onChange={onRiderWeight} />
-      <InputControl config={REAR_BIAS} value={rearBias} onChange={onRearBias} />
+      {/* Reversed so more rear bias is to the left, where the bike's rear is drawn. */}
+      <InputControl config={REAR_BIAS} value={rearBias} onChange={onRearBias} reversed />
       {(['rear', 'front'] as const).map((end) => {
         const spring = springs[end]
         return (

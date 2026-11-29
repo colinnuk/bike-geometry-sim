@@ -14,7 +14,7 @@ interface Props {
   onPlotted: (cog: number) => void
 }
 
-const CHAINRING: FieldConfig = { label: 'Chainring', ...CHAINRING_RANGE, step: 1, unit: 'T' }
+const CHAINRING: FieldConfig = { label: 'Chainring', ...CHAINRING_RANGE, unit: 'T' }
 
 const formatCogs = (cogs: readonly number[]) => cogs.join(', ')
 
