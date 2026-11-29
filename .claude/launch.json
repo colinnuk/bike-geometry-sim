@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 5173
+    },
+    {
+      "name": "pdf",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "C:/Users/colin/AppData/Local/Temp/claude/40ac849f12ff81ca/aca2e945-ba7a-467d-aaa1-2d05b62354a2/scratchpad/pdf"],
+      "port": 8765
+    }
+  ]
+}

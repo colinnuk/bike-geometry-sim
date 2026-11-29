@@ -224,7 +224,7 @@ The schema checks that `body` exists, each anchor is a point on that body (or, f
 
 ### Worked example: a Horst 4-bar
 
-The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of and below the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a 210 × 55 air shock against a tab above the BB. That gives about 140 mm of travel, with a leverage ratio falling steadily from 2.85 to 2.36 (17% progressive).
+The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so the rear axle sits at (−433.964, 30). A chainstay runs from the main pivot to a Horst pivot just ahead of and below the axle; the seatstay carries the axle and drives a rocker on the seat tube, which compresses a near-upright 210 × 55 air shock against a gusset at the BB junction, in front of the seat tube. That gives about 140 mm of travel, with a leverage ratio falling steadily from 2.85 to 2.36 (17% progressive).
 
 ```json
 "suspension": {
@@ -234,8 +234,8 @@ The generic trail bike (`generic/trail/M.json`): chainstay 435, BB drop 30, so t
     "rearAxle": { "x": -433.964, "y": 30 },
     "seatstayPivot": { "x": -148.9, "y": 344.8 },
     "rockerPivot": { "x": -40, "y": 318.5 },
-    "shockFrameEye": { "x": 131.3, "y": 243.9 },
-    "shockRockerEye": { "x": -29.6, "y": 378.9 }
+    "shockFrameEye": { "x": 37.4, "y": 148.4 },
+    "shockRockerEye": { "x": 8.1, "y": 356.4 }
   },
   "bodies": [
     { "id": "frame", "points": ["mainPivot", "rockerPivot", "shockFrameEye"] },
