@@ -9,7 +9,7 @@
     "category": "downhill",
     "source": {
       "url": "https://www.devinci.com/en/bikes-2021/mountain/wilson-gx-dh-7s-silver/",
-      "notes": "Devinci Wilson (the Wilson 29 aluminium frame, 2021 model year), size L, 29 front and rear. Geometry from Devinci's 2021 page (https://www.devinci.com/en/bikes-2021/mountain/wilson-gx-dh-7s-silver/, read Nov 2026) and its full chart (https://devinci-media-prod.azureedge.net/media/5i5oagsi/geo20204.jpg), Lo / Hi: reach 465 / 470, stack 623 / 619, seat tube 430, top tube 614 / 613, wheelbase 1310 / 1309, head angle 62 / 62.5, seat angle 76.8 / 77.3, chainstay 460 / 458, BB height 353 / 360, head tube 110. (The page's table header labels its two column blocks the other way round; the full chart and Bike Insights, https://bikeinsights.com/bikes/61412eb780d481001ce923f3-cycles-devinci-wilson, settle Lo as the lower, slacker column.) The Lo position is the default; Hi is the shock-mount flip chip. Travel 204 mm (evo https://www.evo.com/mountain/devinci-wilson-frameset, Bikewise https://bikewise.io/devinci/wilson-gx-dh-7s-2021); RockShox Super Deluxe Coil 250x75 (bikes.fan listing, not confirmed by Devinci); RockShox BoXXer 200, 56 offset; SRAM GX DH 7-speed 11-25 (11-13-15-17-19-22-25, SRAM). Split Pivot (Devinci): the seatstay pivots concentric with the rear axle, the chainstay on a main pivot by the BB. Traced from Devinci's product photo (RMS 5.4 mm, calibrates as an L). See tracing/devinci/wilson-2021/L.trace.json and L.targets.json. Solved (Lo): 204.2 mm travel, leverage 2.99 falling to 2.51 (16%), anti-squat 1% and anti-rise 54% at 30% sag in 36x17, axle path about 38 mm forward at full travel. Hi: BB height 360.1, head angle 62.15, chainstay 459.1 against Devinci's 360, 62.5 and 458. Devinci's cable-routing guide (https://www.devinci.com/media/hobb4q5y/wilson_pg_kfc_eng.pdf, \"Wilson 2021+\") renders the frame without its shock: it shows the seatstay's front end pinned at the seat-tube base beside a short black rocker in the frame's clevis, which this file models as the rocker that carries the seatstay and drives the shock's lower eye. The bolts it shows round the BB are the ISCG05 tabs, not pivots. ASSUMPTIONS AND ESTIMATES (verify): (1) Devinci publishes no leverage, anti-squat or pivot data. The rocker's frame pivot and the shock's lower eye are hidden; the fit placed them, the frame pivot about 35 mm from where the guide suggests. Treat the leverage curve as an estimate. (2) The leverage curve is assumed: a straight line falling about 20% around the published average 2.72. (3) The main pivot is not visible in the photo or the guide; it is placed just above and behind the BB (estimated, +/-20 mm; the fit moved it 14 mm), so anti-squat (near zero here) and the forward-ending axle path are NOT reliable. (4) The Hi chip moves the upper shock eye 2.8 mm along the shock towards the lower eye, chosen to reproduce Devinci's Hi BB height. (5) BB drop 19 is derived from Devinci's Lo BB height 353 and a 2.4 rear tyre. (6) Fork axle-to-crown 606 mm was chosen to match Devinci's wheelbase and BB height (this file: wheelbase 1310.2, BB height 354.7); RockShox's figure was not read. (7) Chainring 36t assumed (not on Devinci's page). (8) Coil shock (no spring block); the fork uses the app's approximate air chamber. (9) Tyres 64 mm front (Assegai 2.5) and 61 mm rear (DHR II 2.4). (10) Outlines are built from simple shapes measured off the photo (tracing/devinci/wilson-2021/shapes.json); the hidden link is drawn round its solved pivots."
+      "notes": "Devinci Wilson (the Wilson 29 aluminium frame, 2021 model year), size L, 29 front and rear. Geometry from Devinci's 2021 page (https://www.devinci.com/en/bikes-2021/mountain/wilson-gx-dh-7s-silver/, read Nov 2026) and its full chart (https://devinci-media-prod.azureedge.net/media/5i5oagsi/geo20204.jpg), Lo / Hi: reach 465 / 470, stack 623 / 619, seat tube 430, top tube 614 / 613, wheelbase 1310 / 1309, head angle 62 / 62.5, seat angle 76.8 / 77.3, chainstay 460 / 458, BB height 353 / 360, head tube 110. (The page's table header labels its two column blocks the other way round; the full chart and Bike Insights, https://bikeinsights.com/bikes/61412eb780d481001ce923f3-cycles-devinci-wilson, settle Lo as the lower, slacker column.) The Lo position is the default; Hi is the flip chip at the forward shock mount (Pinkbike: 0.5 deg and 7 mm of BB height). Travel 204 mm; RockShox Super Deluxe Coil 250x75; RockShox BoXXer 200, 56 offset; SRAM GX DH 7-speed 11-25 (11-13-15-17-19-22-25, SRAM). Layout from Pinkbike's review (https://www.pinkbike.com/news/review-devinci-wilson-29.html, read in a browser): the carbon swingarm (named \"seatstay\" in this file) pivots on the frame above the chainring and the bike \"works essentially as a single pivot\"; at the Split Pivot, concentric with the rear axle, the alloy chainstay joins it and works as a link, pulling a short link that rotates around the BB, which drives the shock through a yoke that extends its eye-to-eye. The chainstay's forward pivot below the BB is visible in a frame-only photo the user supplied (tracing/photos/wilson-frame.webp, not committed); Devinci's cable-routing guide (https://www.devinci.com/media/hobb4q5y/wilson_pg_kfc_eng.pdf) shows the same frame without its shock. Traced from Devinci's product photo (RMS 5.4 mm, calibrates as an L). See tracing/devinci/wilson-2021/L.trace.json and L.targets.json. Solved (Lo): 204.0 mm travel, leverage 3.07 falling to 2.46 (20%), anti-squat 125% and anti-rise 95% at 30% sag in 36x17, axle path 4 mm rearward then 17 mm forward at full travel, 4.7 deg kickback at sag. Hi: BB height 360.0, head angle 62.14, chainstay 458.6 against Devinci's 360, 62.5 and 458. Held-out checks (not fitted), from Pinkbike's ride notes: \"fairly high levels of anti-squat\", \"neutral anti-rise\" and a \"more vertical axle path\" than a Commencal Supreme DH; this file agrees with all three. ASSUMPTIONS AND ESTIMATES (verify): (1) The yoke is modelled as part of the shock: 360 mm effective eye-to-eye (250 mm shock plus about 110 mm of yoke), stroke 75. Its length is not published: 360 is the length at which every visible pivot lands within 3 mm of the photo while matching travel and the assumed curve (345 and 375 fit worse). (2) The yoke's pin on the BB link is hidden behind the chainring and seat-tube base (estimated, +/-15 mm). (3) The BB link is taken as concentric with the BB. (4) The leverage curve is assumed: a straight line falling about 20% around the published average 2.72; Devinci publishes no curve. (5) The Hi chip moves the forward shock eye 2.6 mm along the shock towards the yoke, chosen to reproduce Devinci's Hi BB height. (6) BB drop 19 is derived from Devinci's Lo BB height 353 and a 2.4 rear tyre. (7) Fork axle-to-crown 606 mm was chosen to match Devinci's wheelbase and BB height (this file: wheelbase 1310.2, BB height 354.7); RockShox's figure was not read. (8) Chainring 36t assumed (not on Devinci's page). (9) The caliper is on the swingarm (Split Pivot isolates it from the chainstay link). (10) Coil shock (no spring block); the fork uses the app's approximate air chamber. (11) Tyres 64 mm front (Assegai 2.5) and 61 mm rear (DHR II 2.4). (12) Outlines are built from simple shapes measured off the photo (tracing/devinci/wilson-2021/shapes.json); the BB link is drawn round its solved pivots."
     }
   },
   "configuration": {
@@ -53,25 +53,21 @@
     "dimensions": {}
   },
   "points": {
-    "mainPivot": {
-      "x": 780,
-      "y": 716
-    },
-    "seatstayFront": {
+    "seatstayPivot": {
       "x": 830,
       "y": 682
+    },
+    "chainstayLink": {
+      "x": 786,
+      "y": 810
+    },
+    "shockRockerEye": {
+      "x": 750.7,
+      "y": 722.2
     },
     "shockFrameEye": {
       "x": 1038,
       "y": 522
-    },
-    "linkFrame": {
-      "x": 871,
-      "y": 671
-    },
-    "shockSeatstayEye": {
-      "x": 849,
-      "y": 669
     }
   },
   "typed": {
@@ -83,25 +79,25 @@
       "x": -459.607,
       "y": 19
     },
-    "mainPivot": {
-      "x": -43.699,
-      "y": 46.5
+    "rockerFrame": {
+      "x": 0,
+      "y": 0
     },
-    "linkFrame": {
-      "x": 97.165,
-      "y": 81.303
+    "seatstayPivot": {
+      "x": 21.172,
+      "y": 82.05
     },
     "shockFrameEye": {
-      "x": 236.066,
-      "y": 244.187
+      "x": 240.084,
+      "y": 248.21
     },
-    "seatstayFront": {
-      "x": 24.905,
-      "y": 84.859
+    "chainstayLink": {
+      "x": -24.976,
+      "y": -50.949
     },
-    "shockSeatstayEye": {
-      "x": 24.33,
-      "y": 111.264
+    "shockRockerEye": {
+      "x": -52.081,
+      "y": 37.878
     }
   },
   "provenance": {
@@ -113,39 +109,39 @@
     "splitPivot": {
       "source": "typed",
       "uncertainty": 0.5,
-      "note": "Split Pivot: the seatstay pivots concentric with the rear axle (the round boss at the dropout)."
+      "note": "Split Pivot: the swingarm and the alloy chainstay meet concentric with the rear axle."
     },
-    "mainPivot": {
-      "source": "estimated",
-      "uncertainty": 20,
-      "note": "Main pivot, hidden behind the chainring and chain guide in the photo and not shown in Devinci's cable-routing guide (the bolts round the BB there are the ISCG05 tabs). Placed just above and behind the crank spindle, where the lower stay meets the frame."
-    },
-    "seatstayFront": {
+    "seatstayPivot": {
       "source": "photo",
       "uncertainty": 8,
-      "note": "The rounded front end of the big seatstay, beside the shock's lower end: its pivot bolt."
+      "note": "Main pivot of the carbon swingarm (named seatstay here), above the chainring: the large bolt at the seat-tube base (bike photo; the frame-only photo agrees). Pinkbike: the bike works essentially as a single pivot about it."
+    },
+    "chainstayLink": {
+      "source": "photo",
+      "uncertainty": 8,
+      "note": "Chainstay forward pivot below and behind the BB, on the short link that rotates around the BB (frame-only photo; Pinkbike review)."
+    },
+    "rockerFrame": {
+      "source": "typed",
+      "uncertainty": 0.5,
+      "note": "Short link that rotates around the BB (Pinkbike review), taken as concentric with the BB."
+    },
+    "shockRockerEye": {
+      "source": "estimated",
+      "uncertainty": 15,
+      "note": "Yoke pin on the short BB link, hidden behind the seat tube base. Pinkbike: the BB link drives the shock via a yoke that extends its eye-to-eye. The yoke is modelled as part of the shock: 360 mm effective (250 mm shock plus about 110 mm, the length that best fits the photo and the published travel), stroke 75; the pin lies on the shock axis."
     },
     "shockFrameEye": {
       "source": "photo",
       "uncertainty": 5,
       "note": "Upper shock eye: the bolt under the top tube (flip-chip mount)."
-    },
-    "linkFrame": {
-      "source": "estimated",
-      "uncertainty": 15,
-      "note": "Frame pivot of the short black rocker at the seat-tube base (visible beside the seatstay pivot in Devinci's cable-routing guide; the photo shows its dark edge beside the shock's lower end). The rocker carries the seatstay front pivot and the shock eye."
-    },
-    "shockSeatstayEye": {
-      "source": "estimated",
-      "uncertainty": 15,
-      "note": "Shock shaft eye on the black rocker, hidden behind the frame: 250 mm from the upper eye along the shock axis."
     }
   },
   "constraints": [
     {
-      "a": "shockSeatstayEye",
+      "a": "shockRockerEye",
       "b": "shockFrameEye",
-      "length": 250,
+      "length": 360,
       "tolerance": 0.5
     }
   ],
@@ -153,25 +149,25 @@
     "bodies": [
       {
         "id": "frame",
-        "points": ["mainPivot", "linkFrame", "shockFrameEye"]
-      },
-      {
-        "id": "chainstay",
-        "points": ["mainPivot", "splitPivot", "rearAxle"]
+        "points": ["seatstayPivot", "rockerFrame", "shockFrameEye"]
       },
       {
         "id": "seatstay",
-        "points": ["splitPivot", "seatstayFront"]
+        "points": ["seatstayPivot", "splitPivot"]
+      },
+      {
+        "id": "chainstay",
+        "points": ["splitPivot", "rearAxle", "chainstayLink"]
       },
       {
         "id": "rocker",
-        "points": ["linkFrame", "seatstayFront", "shockSeatstayEye"]
+        "points": ["rockerFrame", "chainstayLink", "shockRockerEye"]
       }
     ],
     "shock": {
       "bodyEye": "shockFrameEye",
-      "shaftEye": "shockSeatstayEye",
-      "eyeToEye": 250,
+      "shaftEye": "shockRockerEye",
+      "eyeToEye": 360,
       "stroke": 75
     },
     "rearAxle": "rearAxle",
@@ -192,8 +188,8 @@
             "label": "Hi",
             "points": {
               "shockFrameEye": {
-                "x": 233.695,
-                "y": 242.698
+                "x": 237.974,
+                "y": 246.691
               }
             }
           }
@@ -207,11 +203,11 @@
       "path": [
         {
           "x": 1268.25,
-          "y": 130
+          "y": 130.0
         },
         {
           "x": 1261.75,
-          "y": 127
+          "y": 127.0
         },
         {
           "x": 1253.25,
@@ -222,15 +218,15 @@
           "y": 131.5
         },
         {
-          "x": 1233,
+          "x": 1233.0,
           "y": 140.5
         },
         {
           "x": 1231.25,
-          "y": 149
+          "y": 149.0
         },
         {
-          "x": 1232,
+          "x": 1232.0,
           "y": 156.75
         },
         {
@@ -242,7 +238,7 @@
           "y": 180.5
         },
         {
-          "x": 1223,
+          "x": 1223.0,
           "y": 183.5
         },
         {
@@ -250,7 +246,7 @@
           "y": 189.25
         },
         {
-          "x": 979,
+          "x": 979.0,
           "y": 390.5
         },
         {
@@ -258,11 +254,11 @@
           "y": 385.5
         },
         {
-          "x": 797,
+          "x": 797.0,
           "y": 380.5
         },
         {
-          "x": 790,
+          "x": 790.0,
           "y": 354.5
         },
         {
@@ -278,7 +274,7 @@
           "y": 344.5
         },
         {
-          "x": 762,
+          "x": 762.0,
           "y": 350.75
         },
         {
@@ -294,7 +290,7 @@
           "y": 614.25
         },
         {
-          "x": 815,
+          "x": 815.0,
           "y": 664.75
         },
         {
@@ -303,7 +299,7 @@
         },
         {
           "x": 778.25,
-          "y": 750
+          "y": 750.0
         },
         {
           "x": 778.25,
@@ -323,66 +319,66 @@
         },
         {
           "x": 808.75,
-          "y": 792
+          "y": 792.0
         },
         {
-          "x": 820,
-          "y": 790
+          "x": 820.0,
+          "y": 790.0
         },
         {
           "x": 830.5,
           "y": 783.5
         },
         {
-          "x": 846,
-          "y": 761
+          "x": 846.0,
+          "y": 761.0
         },
         {
           "x": 861.5,
           "y": 753.75
         },
         {
-          "x": 1062,
-          "y": 556
+          "x": 1062.0,
+          "y": 556.0
         },
         {
-          "x": 1070,
-          "y": 555
+          "x": 1070.0,
+          "y": 555.0
         },
         {
-          "x": 1075,
+          "x": 1075.0,
           "y": 543.25
         },
         {
-          "x": 1110,
+          "x": 1110.0,
           "y": 508.25
         },
         {
           "x": 1277.75,
-          "y": 276
+          "y": 276.0
         },
         {
           "x": 1284.25,
           "y": 274.5
         },
         {
-          "x": 1296,
-          "y": 282
+          "x": 1296.0,
+          "y": 282.0
         },
         {
           "x": 1307.75,
-          "y": 284
+          "y": 284.0
         },
         {
-          "x": 1319,
+          "x": 1319.0,
           "y": 280.5
         },
         {
-          "x": 1327,
+          "x": 1327.0,
           "y": 273.25
         },
         {
-          "x": 1332,
+          "x": 1332.0,
           "y": 260.5
         },
         {
@@ -391,13 +387,13 @@
         },
         {
           "x": 1275.75,
-          "y": 138
+          "y": 138.0
         }
       ],
       "holes": [
         [
           {
-            "x": 1212,
+            "x": 1212.0,
             "y": 270.5
           },
           {
@@ -410,7 +406,7 @@
           },
           {
             "x": 1071.75,
-            "y": 479
+            "y": 479.0
           },
           {
             "x": 1047.25,
@@ -425,11 +421,11 @@
             "y": 515.75
           },
           {
-            "x": 1024,
+            "x": 1024.0,
             "y": 524.5
           },
           {
-            "x": 864,
+            "x": 864.0,
             "y": 681.5
           },
           {
@@ -449,16 +445,16 @@
             "y": 669.5
           },
           {
-            "x": 861,
+            "x": 861.0,
             "y": 613.25
           },
           {
-            "x": 825,
+            "x": 825.0,
             "y": 482.5
           },
           {
             "x": 826.5,
-            "y": 475
+            "y": 475.0
           },
           {
             "x": 830.25,
@@ -470,27 +466,27 @@
           },
           {
             "x": 880.25,
-            "y": 500
+            "y": 500.0
           },
           {
-            "x": 1000,
-            "y": 452
+            "x": 1000.0,
+            "y": 452.0
           },
           {
             "x": 1000.75,
-            "y": 434
+            "y": 434.0
           },
           {
             "x": 1003.25,
             "y": 430.5
           },
           {
-            "x": 1015,
-            "y": 425
+            "x": 1015.0,
+            "y": 425.0
           },
           {
             "x": 1205.25,
-            "y": 269
+            "y": 269.0
           }
         ]
       ]
@@ -499,56 +495,8 @@
       "body": "chainstay",
       "path": [
         {
-          "x": 800,
-          "y": 717.75
-        },
-        {
-          "x": 797,
-          "y": 709.5
-        },
-        {
-          "x": 792,
-          "y": 704
-        },
-        {
-          "x": 785.25,
-          "y": 700.75
-        },
-        {
-          "x": 778.5,
-          "y": 700.25
-        },
-        {
-          "x": 557.75,
-          "y": 736
-        },
-        {
-          "x": 381.25,
-          "y": 727
-        },
-        {
-          "x": 372.5,
-          "y": 723
-        },
-        {
-          "x": 364.5,
-          "y": 722.25
-        },
-        {
-          "x": 357.5,
-          "y": 723.75
-        },
-        {
-          "x": 349.25,
-          "y": 729.75
-        },
-        {
-          "x": 345.25,
-          "y": 736.75
-        },
-        {
-          "x": 344.25,
-          "y": 744.75
+          "x": 344.5,
+          "y": 740.0
         },
         {
           "x": 345.25,
@@ -563,28 +511,60 @@
           "y": 762.75
         },
         {
-          "x": 362.75,
-          "y": 765.75
+          "x": 364.25,
+          "y": 766.0
         },
         {
-          "x": 380.25,
-          "y": 763.5
+          "x": 381.0,
+          "y": 764.25
         },
         {
-          "x": 561.75,
-          "y": 784
+          "x": 783.5,
+          "y": 827.25
         },
         {
-          "x": 785.25,
-          "y": 739.25
+          "x": 796.0,
+          "y": 823.25
         },
         {
-          "x": 796,
-          "y": 732
+          "x": 800.0,
+          "y": 818.75
+        },
+        {
+          "x": 802.75,
+          "y": 811.25
         },
         {
           "x": 799.5,
-          "y": 724.5
+          "y": 799.0
+        },
+        {
+          "x": 789.75,
+          "y": 792.0
+        },
+        {
+          "x": 562.75,
+          "y": 745.0
+        },
+        {
+          "x": 383.75,
+          "y": 727.75
+        },
+        {
+          "x": 367.5,
+          "y": 722.25
+        },
+        {
+          "x": 359.5,
+          "y": 723.0
+        },
+        {
+          "x": 351.75,
+          "y": 727.25
+        },
+        {
+          "x": 347.25,
+          "y": 732.5
         }
       ]
     },
@@ -592,7 +572,7 @@
       "body": "seatstay",
       "path": [
         {
-          "x": 851,
+          "x": 851.0,
           "y": 678.5
         },
         {
@@ -605,7 +585,7 @@
         },
         {
           "x": 651.5,
-          "y": 586
+          "y": 586.0
         },
         {
           "x": 634.75,
@@ -620,44 +600,44 @@
           "y": 718.25
         },
         {
-          "x": 361,
+          "x": 361.0,
           "y": 718.5
         },
         {
-          "x": 353,
+          "x": 353.0,
           "y": 721.5
         },
         {
           "x": 347.25,
-          "y": 726
+          "y": 726.0
         },
         {
-          "x": 342,
-          "y": 734
+          "x": 342.0,
+          "y": 734.0
         },
         {
           "x": 340.5,
           "y": 748.25
         },
         {
-          "x": 345,
+          "x": 345.0,
           "y": 759.25
         },
         {
-          "x": 353,
+          "x": 353.0,
           "y": 766.5
         },
         {
-          "x": 364,
-          "y": 770
+          "x": 364.0,
+          "y": 770.0
         },
         {
-          "x": 373,
-          "y": 769
+          "x": 373.0,
+          "y": 769.0
         },
         {
           "x": 381.25,
-          "y": 765
+          "y": 765.0
         },
         {
           "x": 390.75,
@@ -669,7 +649,7 @@
         },
         {
           "x": 827.25,
-          "y": 703
+          "y": 703.0
         },
         {
           "x": 837.5,
@@ -689,52 +669,56 @@
       "body": "rocker",
       "path": [
         {
-          "x": 821.5,
-          "y": 648.75
+          "x": 754.25,
+          "y": 711.25
         },
         {
-          "x": 819.75,
-          "y": 680.5
+          "x": 746.75,
+          "y": 717.5
         },
         {
-          "x": 822.25,
-          "y": 686.5
+          "x": 745.5,
+          "y": 726.0
         },
         {
-          "x": 828.75,
-          "y": 690.75
+          "x": 771.25,
+          "y": 813.25
         },
         {
-          "x": 903,
-          "y": 694.5
+          "x": 777.5,
+          "y": 821.25
         },
         {
-          "x": 910,
-          "y": 691.75
+          "x": 783.25,
+          "y": 823.25
         },
         {
-          "x": 914.5,
-          "y": 685.5
+          "x": 789.0,
+          "y": 822.5
         },
         {
-          "x": 915.25,
-          "y": 680.75
+          "x": 796.5,
+          "y": 817.0
         },
         {
-          "x": 913,
-          "y": 674.25
+          "x": 829.25,
+          "y": 772.25
         },
         {
-          "x": 905.5,
-          "y": 668.75
+          "x": 832.75,
+          "y": 760.5
         },
         {
-          "x": 835,
-          "y": 642
+          "x": 831.25,
+          "y": 751.5
         },
         {
-          "x": 827.5,
-          "y": 642.5
+          "x": 821.0,
+          "y": 739.5
+        },
+        {
+          "x": 763.0,
+          "y": 711.5
         }
       ]
     }
