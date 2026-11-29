@@ -3,7 +3,7 @@
  * of the selected configuration. Library data is never mutated; edits only
  * replace the working copy.
  */
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
   chipOverlays,
   initWorkingCopy,
@@ -56,6 +56,16 @@ import {
   type Sag,
   type SpringSpec,
 } from '../suspension/springs'
+import {
+  browserStorage,
+  readSession,
+  savedRequest,
+  savedRestore,
+  sessionFrom,
+  writeSession,
+  type BikeRestore,
+  type SavedRider,
+} from './persistence'
 
 export interface AppState {
   index: LibraryIndex | null
@@ -103,7 +113,8 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'indexLoaded'; index: LibraryIndex }
-  | { type: 'bikeLoaded'; selection: Selection; bike: BikeFile }
+  /** `restore` brings back a saved session's per-bike settings (configuration, chips, overrides). */
+  | { type: 'bikeLoaded'; selection: Selection; bike: BikeFile; restore?: BikeRestore | null }
   | { type: 'loadFailed'; message: string }
   /** Adds a bike to the loaded bikes, replacing one with the same key, and selects it. */
   | { type: 'loadedBikeAdded'; bike: BikeFile }
@@ -793,11 +804,26 @@ export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'indexLoaded':
       return { ...state, index: action.index }
-    case 'bikeLoaded':
-      return withConfiguration(
-        { ...state, selection: action.selection, bike: action.bike, loadError: null },
-        action.bike.defaultConfiguration,
-      )
+    case 'bikeLoaded': {
+      const loaded = { ...state, selection: action.selection, bike: action.bike, loadError: null }
+      const { restore } = action
+      const restored =
+        restore &&
+        withConfiguration(
+          loaded,
+          restore.configurationId,
+          undefined,
+          restore.chips,
+          restore.plottedCog,
+          restore.comOverride,
+          restore.rateOverrides,
+          restore.pressureOverrides,
+        )
+      // A saved configuration the file no longer has falls back to the default.
+      return restored && restored.configurationId === restore.configurationId
+        ? restored
+        : withConfiguration(loaded, action.bike.defaultConfiguration)
+    }
     case 'loadFailed':
       return { ...state, loadError: action.message }
     case 'loadedBikeAdded': {
@@ -923,18 +949,41 @@ export function appReducer(state: AppState, action: AppAction): AppState {
   }
 }
 
+/** `state` with the saved rider settings, clamped as the sliders clamp them. */
+export function withRider(state: AppState, rider: SavedRider): AppState {
+  const actions: AppAction[] = [
+    { type: 'setLinkTravel', value: rider.linkTravel },
+    { type: 'setRearSag', value: rider.rearSag },
+    { type: 'setFrontSag', value: rider.frontSag },
+    { type: 'setRiderWeight', value: rider.riderWeight },
+    { type: 'setRearBias', value: rider.rearBias },
+  ]
+  return actions.reduce(appReducer, state)
+}
+
 /**
  * App state plus library loading: the index on mount, then size files on
- * selection. Loaded bikes come from memory, without a fetch.
+ * selection. Loaded bikes come from memory, without a fetch. The last library
+ * bike and the rider's settings are saved to localStorage and restored on load.
  */
 export function useAppState() {
-  const [state, dispatch] = useReducer(appReducer, initialAppState)
+  // Read once: the session the app opened with.
+  const [saved] = useState(() => readSession(browserStorage()))
+  const [state, dispatch] = useReducer(appReducer, initialAppState, (initial) =>
+    saved ? withRider(initial, saved.rider) : initial,
+  )
   // Only the latest request may update state, so a slow, stale load can't win.
   const latestRequest = useRef(0)
+  // The saved per-bike settings apply to the first load only.
+  const pendingRestore = useRef(saved)
+  // What was last written, so a bike opened from a file keeps the library bike saved.
+  const lastSaved = useRef(saved)
 
   const loadSelection = useCallback(async (index: LibraryIndex, request: LibraryRequest) => {
     const id = ++latestRequest.current
     const selection = resolveSelection(index, request)
+    const restoreFrom = pendingRestore.current
+    pendingRestore.current = null
     if (!selection) {
       dispatch({ type: 'loadFailed', message: 'The bike library is empty.' })
       return
@@ -943,7 +992,12 @@ export function useAppState() {
     if (id !== latestRequest.current) return
     dispatch(
       loaded.ok
-        ? { type: 'bikeLoaded', selection, bike: loaded.value }
+        ? {
+            type: 'bikeLoaded',
+            selection,
+            bike: loaded.value,
+            restore: savedRestore(restoreFrom, selection.path),
+          }
         : { type: 'loadFailed', message: loaded.message },
     )
   }, [])
@@ -957,12 +1011,22 @@ export function useAppState() {
         return
       }
       dispatch({ type: 'indexLoaded', index: loaded.value })
-      void loadSelection(loaded.value, INITIAL_SELECTION)
+      void loadSelection(loaded.value, savedRequest(saved, INITIAL_SELECTION))
     })
     return () => {
       cancelled = true
     }
-  }, [loadSelection])
+  }, [loadSelection, saved])
+
+  useEffect(() => {
+    // Nothing to save until the first bike is in.
+    if (!state.workingCopy) return
+    const session = sessionFrom(state, lastSaved.current)
+    // Travel changes every frame while playing; only write what's changed.
+    if (JSON.stringify(session) === JSON.stringify(lastSaved.current)) return
+    lastSaved.current = session
+    writeSession(browserStorage(), session)
+  }, [state])
 
   const select = useCallback(
     (request: SelectionRequest) => {

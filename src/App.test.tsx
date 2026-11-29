@@ -286,6 +286,50 @@ describe('Library picker', () => {
     expect(inputValue('BB drop')).toBe(28)
   })
 
+  it('reopens on the last library bike and configuration after a reload', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await screen.findByRole('slider', { name: 'Stack' })
+    await user.selectOptions(picker('Brand'), 'Acme')
+    await waitForInput('Reach', 430)
+    await user.selectOptions(picker('Size'), 'L')
+    await waitForInput('Reach', 495)
+    await user.selectOptions(picker('Configuration'), 'High')
+    unmount()
+
+    const fetchMock = stubLibrary()
+    await renderApp()
+    expect(fetchMock).toHaveBeenCalledWith('/bikes/acme/ridge-2025/L.json')
+    expect(fetchMock).not.toHaveBeenCalledWith('/bikes/generic/trail/M.json')
+    await waitForInput('Reach', 500)
+    expect(picker('Brand')).toHaveValue('Acme')
+    expect(screen.getByRole('option', { name: 'L', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'High', selected: true })).toBeInTheDocument()
+  })
+
+  it('restores flip chips and rider settings after a reload', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await screen.findByRole('slider', { name: 'Stack' })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Shock mount' }), 'Low')
+    const weight = screen.getByRole('spinbutton', { name: 'Rider weight' })
+    await user.clear(weight)
+    await user.type(weight, '95{Enter}')
+    unmount()
+
+    await renderApp()
+    expect(screen.getByRole('combobox', { name: 'Shock mount' })).toHaveValue('low')
+    expect(inputValue('Rider weight')).toBe(95)
+  })
+
+  it('opens on the default bike when the saved session is unreadable', async () => {
+    localStorage.setItem('bike-geometry-sim:session', '{ not json')
+    await renderApp()
+
+    expect(picker('Brand')).toHaveValue('Generic')
+    expect(inputValue('Reach')).toBe(470)
+  })
+
   it('updates the derived panel for the chosen bike', async () => {
     const user = userEvent.setup()
     await renderApp()

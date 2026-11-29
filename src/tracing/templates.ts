@@ -104,8 +104,8 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rearAxle: { x: -433.964, y: 30 },
       seatstayPivot: { x: -148.9, y: 344.8 },
       rockerPivot: { x: -40, y: 318.5 },
-      shockFrameEye: { x: 131.3, y: 243.9 },
-      shockRockerEye: { x: -29.6, y: 378.9 },
+      shockFrameEye: { x: 37.4, y: 148.4 },
+      shockRockerEye: { x: 8.1, y: 356.4 },
     },
     pointDescriptions: {
       mainPivot: 'chainstay to front triangle, just above and behind the BB',
@@ -113,7 +113,8 @@ export const TEMPLATES: readonly TopologyTemplate[] = [
       rearAxle: 'centre of the rear hub',
       seatstayPivot: 'seatstay to rocker, at the top of the seatstay beside the seat tube',
       rockerPivot: 'rocker to front triangle, on the seat tube',
-      shockFrameEye: 'shock body to front triangle, on the down tube or top tube',
+      shockFrameEye:
+        'shock body to front triangle, on a gusset at the BB junction or the down tube',
       shockRockerEye: 'shock shaft to rocker, at the rocker’s front tip',
     },
     topology: {
