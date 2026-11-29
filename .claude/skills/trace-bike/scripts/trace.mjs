@@ -440,6 +440,14 @@ function overlay(bike, transform, path) {
       }
     }
   }
+  // Body silhouettes, in the project's own pixels (moving bodies at top-out).
+  for (const outline of project.outlines ?? []) {
+    for (const ring of [outline.path, ...(outline.holes ?? [])]) {
+      if (ring.length < 3) continue
+      const points = ring.map(({ x, y }) => ({ x, y }))
+      lines.push({ name: `outline ${outline.body}`, points: [...points, points[0]] })
+    }
+  }
   writeJson(path, { marks, lines, circles })
   console.log(`\nOverlay written: ${path} (draw it with look.py overlay)`)
 }
