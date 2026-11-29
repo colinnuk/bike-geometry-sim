@@ -13,11 +13,11 @@ The governing rule is **grounding**: every number is _published_ (with a source 
 
 Read before writing any JSON: `docs/library-format.md` (the file contract: coordinates, conventions, tracing format). Read an existing pair as a worked example, picking the closest layout from `tracing/` and `public/bikes/`.
 
-Commands run from the repo root, after `pnpm install`. `look.py` needs Pillow.
+Commands run from the repo root, after `pnpm install`. `look.py` needs Pillow (and OpenCV for `contours`).
 
 ```
 S=.claude/skills/trace-bike/scripts
-python $S/look.py   info|grid|crop|overlay|flip ...    # see the photo, read pixel positions
+python $S/look.py   info|grid|crop|overlay|flip|contours ...  # see the photo, read pixel positions
 node   $S/trace.mjs check|fit|outlines|export <trace>  # test, solve, write
 ```
 
@@ -73,11 +73,12 @@ Stop and tell the user what is inconsistent if three rounds leave the same line 
 
 ## 5. Export and report
 
-1. Draw bodies: `trace.mjs outlines <trace> --write` (guessed silhouettes; the user can refine them in the tracer).
+1. Draw bodies: trace each body's silhouette from the photo, following [references/outlines.md](references/outlines.md). `trace.mjs outlines <trace> --write` only guesses tubes between landmarks and doesn't look like the real bike. Use a guess only for a body the photo hides.
 2. Write `bike.source`: `url` is the manufacturer's page; `notes` carries every source URL, the photo's limits, a numbered **ASSUMPTIONS AND ESTIMATES (verify)** list, disagreements between sources, and the solved figures beside the published ones.
 3. `trace.mjs export <trace> --write`, then `pnpm exec prettier --write` on the trace, targets and bike file.
 4. `pnpm library:build` and `pnpm test`.
 5. Look at it in the app (`pnpm dev`, pick it in the library, run the travel slider) if you have a browser: no body should fold, cross the frame or hit a wheel.
+6. Compare the drawn bike with the photo, side by side. The frame must look like this frame: every tube, lug, bracket and housing the photo shows, at its real width. Each link must be recognisable as the real part. A drawing that passes every number but looks wrong is not finished: fix the outlines (references/outlines.md → Check) and export again.
 
 Then tell the user, briefly:
 

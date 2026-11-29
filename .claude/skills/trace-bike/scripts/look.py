@@ -6,6 +6,11 @@
   look.py crop    PHOTO X Y OUT.png [--size 160]
   look.py overlay PHOTO OVERLAY.json OUT.png [--at X Y] [--size 400]
   look.py flip    PHOTO OUT.png
+  look.py contours PHOTO OUT.json OUT.png [--threshold 232] [--tolerance 2]
+
+`contours` (needs numpy and OpenCV) finds the bike's silhouette on a plain light
+background: outer edges and holes as polygons, written to OUT.json and drawn on
+OUT.png with each vertex labelled "<contour>.<vertex>".
 
 All coordinates, in and out, are the photo's own pixels (origin top-left, y down).
 """
@@ -87,6 +92,8 @@ def draw_overlay(out, to_view, data):
         colour = (120, 255, 80) if line["name"] == "geometry" else (255, 40, 200)
         if line["name"] == "shock":
             colour = (255, 120, 0)
+        if line["name"].startswith("outline"):
+            colour = (0, 200, 255)
         pts = [to_view(p["x"], p["y"]) for p in line["points"]]
         draw.line(pts, fill=colour + (190,), width=2)
     for mark in data.get("marks", []):
@@ -103,6 +110,46 @@ def draw_overlay(out, to_view, data):
         # Stagger the kinds so the labels of one spot don't cover each other.
         dy = {"landmark": -18, "clicked": 2, "solved": 18, "geometry": -34}[mark["kind"]]
         label(draw, (x + r + 2, y + dy), mark["name"], colour, 13)
+
+
+def contours(photo, threshold, tolerance):
+    """Silhouette polygons of everything darker than `threshold` (0-255)."""
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:
+        sys.exit("contours needs OpenCV: python -m pip install opencv-python-headless")
+    pixels = cv2.imread(photo)
+    mask = (pixels.min(axis=2) < threshold).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    found, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    out = []
+    for i, c in enumerate(found):
+        area = cv2.contourArea(c)
+        if area < 300:
+            continue
+        ring = cv2.approxPolyDP(c, tolerance, True)[:, 0, :]
+        out.append(
+            {
+                "id": len(out),
+                "hole": bool(hierarchy[0][i][3] != -1),
+                "area": round(area),
+                "points": [{"x": int(x), "y": int(y)} for x, y in ring],
+            }
+        )
+    return out
+
+
+def draw_contours(out, to_view, rings):
+    draw = ImageDraw.Draw(out, "RGBA")
+    for ring in rings:
+        colour = (0, 120, 255) if ring["hole"] else (255, 40, 40)
+        pts = [to_view(p["x"], p["y"]) for p in ring["points"]]
+        draw.line(pts + pts[:1], fill=colour + (220,), width=1)
+        for k, (x, y) in enumerate(pts):
+            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=colour)
+            label(draw, (x + 3, y - 12), f"{ring['id']}.{k}", colour, 10)
 
 
 def main():
@@ -125,6 +172,12 @@ def main():
     p.add_argument("out")
     p.add_argument("--at", type=float, nargs=2)
     p.add_argument("--size", type=int, default=400)
+    p = sub.add_parser("contours")
+    p.add_argument("photo")
+    p.add_argument("data")
+    p.add_argument("out")
+    p.add_argument("--threshold", type=int, default=232)
+    p.add_argument("--tolerance", type=float, default=2.0)
     args = parser.parse_args()
 
     image = load(args.photo)
@@ -148,6 +201,21 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     if args.command == "flip":
         ImageOps.mirror(image).save(args.out)
+        return
+
+    if args.command == "contours":
+        rings = contours(args.photo, args.threshold, args.tolerance)
+        with open(args.data, "w", encoding="utf-8") as f:
+            json.dump(rings, f)
+        box = (0, 0, image.width, image.height)
+        out, to_view = view(image, box, OUTPUT)
+        draw_contours(out, to_view, rings)
+        out.save(args.out)
+        print(args.data)
+        print(args.out)
+        for ring in rings:
+            print(f"  contour {ring['id']}: {'hole' if ring['hole'] else 'outer'}, "
+                  f"{ring['area']} px2, {len(ring['points'])} vertices")
         return
 
     if args.command == "grid":
