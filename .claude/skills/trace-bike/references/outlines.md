@@ -1,29 +1,29 @@
 # Drawing body outlines
 
-`trace.mjs outlines --write` only guesses: it draws tubes between landmarks and pivots. A guessed frame rarely looks like the real one: its seat tube is a sliver, its top tube runs to an invented corner, and it has no lugs, gearbox or windows. Trace every body the photo shows. Use the guesses only for a body the photo hides.
+The app draws each body as a flat silhouette. Aim for **clean lines**: a simplified, technical-drawing version of the real part. It should be recognisably this bike, but with no photographic detail.
 
-Outlines are pixel rings in the trace's `outlines`: `{ "body", "path", "holes" }`. Export anchors them to the body's points, so a ring must sit where its body is **at top-out**.
+- **Keep:** every tube at its real width and angle, lugs and junctions as smooth plates, pivot bosses, a gearbox or motor housing, the shock bracket, and the shape of each link.
+- **Leave out:** bottle and accessory bosses, rails, cable ports, brake and derailleur tabs, seat-collar clamps, ribs, small windows, logos, and edge noise from the photo. Sharp corners become small fillets.
 
-## Trace
+Two approaches fail, and both have shipped before. `trace.mjs outlines --write` guesses tubes between landmarks, which gives the wrong shape: a sliver seat tube, invented corners, no lugs or housing. Tracing the photo's edge pixel by pixel gives the right shape but keeps every boss, tab and notch. Build outlines from simple shapes instead.
 
-1. **Get the silhouette.** On a plain light background, run `look.py contours <photo> work/c.json work/c.png`. It writes the outer edge and the holes as polygons, with every vertex numbered. Lower `--threshold` if light paint or silver parts drop out. On a busy background, click vertices from `look.py crop`s instead: one every 10–20 px along straight edges, and closer on curves.
-2. **Frame.** Walk the outer contour over the stretches that belong to the frame. Where a moving body covers the frame, bridge across along the frame's own edges on either side, for example the seat tube behind a rocker or the BB shell behind a chainstay. Include the head tube, lugs, seat collar, gearbox or motor housing, and shock and chainguide brackets.
-3. **Frame holes.** The front-triangle opening goes in `holes`. Where a link or shock overlaps the opening, route it along the frame's edge instead of round the link. Add real windows, such as lug cut-outs. Skip false holes: highlights or silver paint that read as background.
-4. **Moving bodies.** Outline each one: rocker, seatstay, chainstay or swingarm, and any links. Give each its windows.
-5. **Pose them.** If the photo is at top-out, use the rings as they are. If it is sagged, or drooped because no shock is fitted, move each body's ring by the rigid transform that takes its photographed pivots to its top-out pivots. `check --overlay` writes the top-out pivots as `solved` marks in pixels. Parts whose model position differs from the photo's (for example a dropout insert in another slot) shift with the point they hold.
-6. **Each extra configuration or size.** The rings are shared, but a configuration with a different top-out needs its moving bodies posed again.
+## Build from shapes
+
+`scripts/shapes.py SPEC.json TRACE.json --overlay o.json --write --preview <photo> work/pv.png` turns a spec of shapes into outlines in the trace. Each body's outline is the union of its shapes, with inside corners filleted. Keep the spec beside the traces (`tracing/<brand>/<model-year>/shapes.json`), so the outlines can be rebuilt and tweaked. The format is in the script's header.
+
+1. **Measure the photo.** On a plain background, `look.py contours <photo> work/c.json work/c.png` gives the silhouette edges, with numbered vertices. Otherwise click edge points from `look.py crop`s.
+2. **Tubes → `band`.** Fit a line to each edge of the tube. The centreline is their mid-line, and the width is the gap between them. Measure on clean stretches, away from bosses. A tapered tube gets two widths.
+3. **Pivot bosses and axles → `disc`.** Use about the radius of the visible boss.
+4. **Lugs, head tube, brackets → `poly`. Housings and link plates → `hull`.** A `hull` point can be a disc (`[x, y, r]`), which gives a link round ends. Use a handful of vertices.
+5. **`cut`** only for an opening that defines the part, such as a large window in a rocker. The front-triangle opening forms by itself.
+6. **Moving bodies.** Give each one `photoPoints`: the photographed pixel positions of its pivots. `shapes.py` then moves its outline to top-out with `--overlay` (from `trace.mjs check --overlay`). This matters most when the photo is sagged or drooped. Use `follow` for parts the model places differently from the photo, such as a dropout insert in another slot.
+7. **Each configuration or size** has its own top-out. Run `check --overlay` and `shapes.py` again for each trace.
 
 ## Check
 
-Do this before exporting, and again in the app:
+1. **The preview.** `--preview` puts the photo with the outlines beside the outlines filled.
+   - The filled side must read as a clean drawing of this frame: every tube, lug, housing and link present, at its photographed width.
+   - There must be no bosses, tabs, spikes, notches, slivers or stray gaps where shapes don't quite meet.
+2. **In the app**, at top-out and at full travel. Do joints meet cleanly, and does nothing jut out? On a narrow browser pane, copy the canvas into a full-width image to see the whole bike.
 
-1. **On the photo.** Run `check --overlay work/o.json`, then `look.py overlay <photo> work/o.json work/o.png`. Outlines are drawn in cyan.
-   - The frame ring must hug the frame's edge all the way round, with zoomed crops (`--at X Y`) at every junction.
-   - Moving-body rings sit on their parts. On a sagged or drooped photo they sit higher by that amount instead, so compare their shapes.
-2. **In the app.** Put the drawn bike beside the photo, and at full travel. Fix the ring and export again if you see any of these:
-   - a tube or plate in one but not the other;
-   - a tube narrower than in the photo;
-   - a spike, a sliver or a self-crossing edge;
-   - a body that wouldn't be recognised as the real part.
-
-   It is done when the drawing would pass as a side view of this bike.
+Fix the spec and run it again until both look right.
