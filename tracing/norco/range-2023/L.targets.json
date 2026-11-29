@@ -60,7 +60,8 @@
       "value": 100,
       "tolerance": 20,
       "kind": "published",
-      "source": "https://theloamwolf.com/2022/03/23/review-norco-range-c1/ (around 100% at sag in the bigger cogs)"
+      "source": "https://theloamwolf.com/2022/03/23/review-norco-range-c1/ (around 100% at sag in the bigger cogs; cog not stated, so held out)",
+      "holdout": true
     },
     {
       "metric": "antiSquat",
@@ -70,5 +71,6 @@
       "holdout": true,
       "source": "https://www.vitalmtb.com/comment/389846 (about 68% at sag)"
     }
-  ]
+  ],
+  "hold": ["mainPivot", "idler"]
 }

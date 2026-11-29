@@ -9,7 +9,7 @@
     "category": "enduro",
     "source": {
       "url": "https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/",
-      "notes": "Norco Range (gen 3: the High Virtual Pivot Range launched for 2022 and still Norco's current non-electric Range; Norco's live listing is the 2023 Range C2, https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/, read Nov 2026), size XL, 29 front and rear. Geometry from Norco's chart on that page: reach 510, stack 653, head angle 63, effective seat angle 77.25, head tube 145, seat tube 455, rear centre 447.5, BB drop 20, BB height 355, horizontal top tube 658, wheelbase 1329, trail 142, fork offset 44; Bike Insights (https://bikeinsights.com/bikes/60f327b6ddb634002245ee6d-norco-bicycles-range) agrees except BB height 352. 170 mm front and rear; Fox DHX2 coil, 205x62.5 trunnion (Norco spec; Flow lists 205x65); RockShox ZEB 170, 44 offset; SRAM GX 32t and 10-52; 18t idler on the frame (Blister and North Shore Billet, https://blisterreview.com/gear-reviews/north-shore-billet-idler-pulley-norco-range-hp). Layout: a four-bar described as an upside-down Horst link (BikeRadar https://www.bikeradar.com/news/2022-norco-range, Flow https://flowmountainbike.com/post-all/2022-norco-range/, ENDURO https://enduro-mtb.com/en/new-2022-norco-range/): the seatstay hangs from a main pivot high on the seat tube beside the idler, a pivot just ahead of the axle joins it to the chainstay, which carries the axle (size-specific bolt-on dropouts set the rear centre), and the chainstay's front drives a large lower rocker (\"Linkarm\") that rotates about the BB shell and compresses the shock against a trunnion on the down tube. Traced from Norco's product photo of a size L C1 (RMS 4.2 mm); the XL keeps the L pivots and types its own rear axle (Norco changes rear centre by dropout and Linkarm). See tracing/norco/range-2023/XL.trace.json and XL.targets.json. Solved: 170.3 mm travel, leverage 2.84 falling to 2.44 (14%), anti-squat 97% and anti-rise 88% at 30% sag in 32x21. Published for comparison: anti-squat around 100% at sag (Loam Wolf, https://theloamwolf.com/2022/03/23/review-norco-range-c1/); Norco publishes no curves. ASSUMPTIONS AND ESTIMATES (verify): (1) The lower link's three pivots are hidden behind the chainring and seat tube; they were solved by the fit against the travel, an assumed curve and the anti-squat, and moved 25-35 mm from where the photo suggests (its frame pivot sits about 40 mm up and ahead of the BB centre, not exactly on it). Treat the leverage curve and anti-rise as estimates. (2) The leverage curve is assumed: a straight line falling about 15% around the published average 2.72 (Norco calls it straight-progressive). A forum kinematics post (https://www.vitalmtb.com/comment/389846) gives 3.24 to 2.47 and 68% anti-squat at sag; it was held out, and this file does not match it (2.82 start). (3) The main pivot is hidden behind the idler and chain guide (estimated, +/-15 mm). (4) The brake caliper is assumed to sit on the chainstay. (5) Fork axle-to-crown 583 mm is the usual ZEB 29 170 figure, not read from RockShox; it gives wheelbase 1326.8, BB height 351.6 and trail 141.2, within Norco's numbers. (6) Coil shock (no spring block); the fork uses the app's approximate air chamber. (7) Tyres modelled 64 mm front (2.5) and 61 mm rear (2.4). (8) Outlines are built from simple shapes measured off the photo (tracing/norco/range-2023/shapes.json); the lower link is drawn round its solved pivots."
+      "notes": "Norco Range (gen 3: the High Virtual Pivot Range launched for 2022 and still Norco's current non-electric Range; Norco's live listing is the 2023 Range C2, https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/, read Nov 2026), size XL, 29 front and rear. Geometry from Norco's chart on that page: reach 510, stack 653, head angle 63, effective seat angle 77.25, head tube 145, seat tube 455, rear centre 447.5, BB drop 20, BB height 355, horizontal top tube 658, wheelbase 1329, trail 142, fork offset 44; Bike Insights (https://bikeinsights.com/bikes/60f327b6ddb634002245ee6d-norco-bicycles-range) agrees except BB height 352. 170 mm front and rear; Fox DHX2 coil, 205x62.5 trunnion (Norco spec; Flow lists 205x65); RockShox ZEB 170, 44 offset; SRAM GX 32t and 10-52; 18t idler on the frame (Blister and North Shore Billet, https://blisterreview.com/gear-reviews/north-shore-billet-idler-pulley-norco-range-hp). Layout from Norco's exploded-view assembly document (https://www.norco.com/cmsb/uploads/bikes/bikes/range-assembler-doc-revb-my22-2022-06-02-customer.pdf, rev B, MY22) and reviews (BikeRadar https://www.bikeradar.com/news/2022-norco-range, Flow https://flowmountainbike.com/post-all/2022-norco-range/): a four-bar, an \"upside-down Horst\". The seatstay hangs from the main pivot, which shares its axle with the 18t idler (sheet 6); a pivot just ahead of the axle joins it to the chainstay, which carries the axle on size-specific bolt-on dropouts and brake mount (sheet 8); the chainstay's front pins to the long arm of the size-specific Linkarm, which turns on bearings on the BB cups (sheet 4); a short Linkarm boss up and behind the BB carries an aluminium shock extension that clamps the shock's 15 mm eyelet (sheets 2 and 5). The extension is modelled as part of the shock: 258 mm effective eye-to-eye (205 mm shock plus about 53 mm, measured on the photo), stroke 62.5. Traced from Norco's product photo of a size L C1 (RMS 4.2 mm); the XL keeps the L pivots and types its own rear axle (Norco changes rear centre by dropout and Linkarm, so the real XL Linkarm differs slightly). See tracing/norco/range-2023/XL.trace.json and XL.targets.json. Solved: 170.4 mm travel, leverage 2.94 falling to 2.47 (16%), anti-squat 64% at 30% sag in 32x21, anti-rise 93%. Held-out checks (not fitted): Loam Wolf reports about 100% anti-squat at sag in the bigger cogs (https://theloamwolf.com/2022/03/23/review-norco-range-c1/), this file gives 95% in 32x42; a forum kinematics post (https://www.vitalmtb.com/comment/389846) gives 68% at sag and leverage 3.24 falling to 2.47, this file gives 62% and 2.91 to 2.47. ASSUMPTIONS AND ESTIMATES (verify): (1) The chainstay-to-Linkarm pivot is hidden behind the chainring; it was solved by the fit (it lands at the end of the visible chainstay, about 98 mm below and behind the BB), and it alone sets the shape of the leverage curve. (2) The leverage curve is assumed: a straight line falling about 15% around the published average 2.72 (Norco calls it straight-progressive). Travel and anti-squat follow from the documented pivots, but treat the curve's shape as an estimate. (3) The shock extension's pin on the Linkarm is hidden (estimated +/-10 mm; the fit moved it 4 mm), and its length is measured from the photo, not published. (4) The brake mount is on the chainstay's dropout (sheet 8), so the caliper is on the chainstay. (5) Fork axle-to-crown 583 mm is the usual ZEB 29 170 figure, not read from RockShox (Norco's maximum fork length is 596); it gives wheelbase 1326.8, BB height 351.6 and trail 141.2, within Norco's numbers. (6) Coil shock (no spring block); the fork uses the app's approximate air chamber. (7) Tyres modelled 64 mm front (2.5) and 61 mm rear (2.4). (8) Outlines are built from simple shapes measured off the photo (tracing/norco/range-2023/shapes.json); the Linkarm is drawn round its solved pivots."
     }
   },
   "configuration": {
@@ -91,8 +91,8 @@
   },
   "points": {
     "mainPivot": {
-      "x": 474,
-      "y": 368
+      "x": 478,
+      "y": 372
     },
     "idler": {
       "x": 478,
@@ -103,8 +103,8 @@
       "y": 483
     },
     "shockLinkEye": {
-      "x": 500,
-      "y": 425
+      "x": 467,
+      "y": 434
     },
     "shockFrameEye": {
       "x": 601,
@@ -113,10 +113,6 @@
     "horstPivot": {
       "x": 281,
       "y": 450
-    },
-    "linkFrame": {
-      "x": 489,
-      "y": 459
     }
   },
   "typed": {
@@ -124,33 +120,25 @@
       "x": -447.053,
       "y": 20
     },
-    "mainPivot": {
-      "x": -18.157,
-      "y": 172.402
-    },
-    "idler": {
-      "x": -16.658,
-      "y": 162.866
-    },
     "linkFrame": {
-      "x": 33.897,
-      "y": 22.55
+      "x": 0,
+      "y": 0
     },
     "shockFrameEye": {
-      "x": 203.024,
-      "y": 130.269
+      "x": 206.386,
+      "y": 132.432
     },
     "horstPivot": {
-      "x": -376.919,
-      "y": 17.663
+      "x": -377.008,
+      "y": 17.938
     },
     "chainstayLink": {
-      "x": -29.38,
-      "y": -72.472
+      "x": -43.853,
+      "y": -87.637
     },
     "shockLinkEye": {
-      "x": 4.093,
-      "y": 80.757
+      "x": -36.371,
+      "y": 45.066
     }
   },
   "provenance": {
@@ -165,24 +153,24 @@
       "note": "Centre of the 18T idler hub, above and behind the chainring."
     },
     "mainPivot": {
-      "source": "estimated",
-      "uncertainty": 15,
-      "note": "Hidden behind the idler and chain guide. Reviews put the main pivot high on the seat tube with the idler 'around' it; placed just ahead of and above the idler centre."
+      "source": "photo",
+      "uncertainty": 5,
+      "note": "Main pivot, concentric with the 18t idler: Norco's assembly document (sheet 6) installs the idler with the main pivot hardware on one axle."
     },
     "chainstayLink": {
       "source": "estimated",
-      "uncertainty": 30,
-      "note": "Chainstay-to-lower-link pivot, hidden behind the chainring: below and just behind the BB, where the chainstay ends. Placed so the link arm stays clear of toggle over the stroke."
+      "uncertainty": 40,
+      "note": "Chainstay-to-Linkarm pivot, at the end of the Linkarm's long arm (assembly document sheets 4 and 7); hidden behind the chainring and solved by the fit."
     },
     "linkFrame": {
-      "source": "estimated",
-      "uncertainty": 10,
-      "note": "Lower link (Linkarm) frame pivot: reviews say it rotates around the BB shell, so placed on the BB."
+      "source": "typed",
+      "uncertainty": 0.5,
+      "note": "Linkarm frame pivot: Norco's assembly document (sheet 4) mounts the Linkarm on bearings on the BB cups, so it is concentric with the BB."
     },
     "shockLinkEye": {
       "source": "estimated",
-      "uncertainty": 20,
-      "note": "Shock shaft eye on the lower link, hidden behind the seat tube base. Norco media-kit side close-up shows the shock eyelet about 65 mm above and slightly ahead of the BB; placed 205 mm from the trunnion along the shock axis."
+      "uncertainty": 10,
+      "note": "Pin of the shock extension on the Linkarm, up and behind the BB (assembly document sheet 5; the large bolt in Norco's media-kit close-up). The aluminium shock extension clamps the shock eyelet and is modelled as part of the shock."
     },
     "shockFrameEye": {
       "source": "photo",
@@ -199,7 +187,7 @@
     {
       "a": "shockLinkEye",
       "b": "shockFrameEye",
-      "length": 205,
+      "length": 258,
       "tolerance": 0.5
     }
   ],
@@ -225,7 +213,7 @@
     "shock": {
       "bodyEye": "shockFrameEye",
       "shaftEye": "shockLinkEye",
-      "eyeToEye": 205,
+      "eyeToEye": 258,
       "stroke": 62.5
     },
     "rearAxle": "rearAxle",
@@ -470,24 +458,24 @@
       "body": "seatstay",
       "path": [
         {
-          "x": 487.25,
-          "y": 363
+          "x": 488.75,
+          "y": 369.25
         },
         {
-          "x": 481.5,
-          "y": 357
+          "x": 483.5,
+          "y": 362.5
         },
         {
-          "x": 472.5,
-          "y": 357
+          "x": 474.75,
+          "y": 361.5
         },
         {
-          "x": 464.75,
-          "y": 363.5
+          "x": 466,
+          "y": 368.25
         },
         {
-          "x": 285.25,
-          "y": 440.75
+          "x": 286.75,
+          "y": 440.5
         },
         {
           "x": 277.25,
@@ -510,20 +498,20 @@
           "y": 459.25
         },
         {
-          "x": 292.25,
+          "x": 293.25,
           "y": 452
         },
         {
-          "x": 472,
+          "x": 471.5,
+          "y": 382.75
+        },
+        {
+          "x": 481.25,
+          "y": 382.5
+        },
+        {
+          "x": 487.5,
           "y": 377.5
-        },
-        {
-          "x": 481.5,
-          "y": 377
-        },
-        {
-          "x": 487.25,
-          "y": 371
         }
       ]
     },
@@ -531,52 +519,56 @@
       "body": "chainstay",
       "path": [
         {
-          "x": 232.5,
-          "y": 445
+          "x": 232.75,
+          "y": 444
         },
         {
           "x": 233.75,
           "y": 454.5
         },
         {
-          "x": 242.5,
-          "y": 460.75
+          "x": 241.5,
+          "y": 460.5
         },
         {
           "x": 252,
           "y": 460
         },
         {
-          "x": 441.75,
-          "y": 488
+          "x": 438.25,
+          "y": 487.5
         },
         {
-          "x": 464.75,
-          "y": 507.25
+          "x": 456.75,
+          "y": 516
         },
         {
-          "x": 469.25,
-          "y": 509
-        },
-        {
-          "x": 475.25,
-          "y": 507.25
-        },
-        {
-          "x": 479,
-          "y": 501.5
-        },
-        {
-          "x": 477.25,
-          "y": 494.75
-        },
-        {
-          "x": 466.75,
-          "y": 483.25
+          "x": 461.25,
+          "y": 517.75
         },
         {
           "x": 465.5,
-          "y": 472.25
+          "y": 517
+        },
+        {
+          "x": 471,
+          "y": 510.25
+        },
+        {
+          "x": 470.25,
+          "y": 504.75
+        },
+        {
+          "x": 463.25,
+          "y": 490
+        },
+        {
+          "x": 467,
+          "y": 479.75
+        },
+        {
+          "x": 466.75,
+          "y": 475.25
         },
         {
           "x": 462.25,
@@ -607,8 +599,8 @@
           "y": 435.25
         },
         {
-          "x": 237.75,
-          "y": 437.25
+          "x": 238.5,
+          "y": 436.75
         }
       ]
     },
@@ -616,52 +608,44 @@
       "body": "lowerLink",
       "path": [
         {
-          "x": 491.75,
-          "y": 407.25
+          "x": 469.25,
+          "y": 425.75
         },
         {
-          "x": 483,
-          "y": 408.75
+          "x": 461.25,
+          "y": 426.75
         },
         {
-          "x": 478.75,
-          "y": 416.25
+          "x": 456,
+          "y": 434.25
         },
         {
-          "x": 460.25,
-          "y": 497.5
+          "x": 452.5,
+          "y": 511.25
         },
         {
-          "x": 461,
-          "y": 504.5
+          "x": 456.25,
+          "y": 517
         },
         {
-          "x": 467,
-          "y": 509.5
+          "x": 462,
+          "y": 519
         },
         {
-          "x": 472.75,
-          "y": 509.5
+          "x": 470.5,
+          "y": 514.25
         },
         {
-          "x": 477.25,
-          "y": 506.5
+          "x": 499.75,
+          "y": 470
         },
         {
-          "x": 516.5,
-          "y": 456.5
+          "x": 502.75,
+          "y": 461.5
         },
         {
-          "x": 519,
-          "y": 450.5
-        },
-        {
-          "x": 517.5,
-          "y": 442.75
-        },
-        {
-          "x": 497.25,
-          "y": 411.5
+          "x": 498,
+          "y": 450
         }
       ]
     }
