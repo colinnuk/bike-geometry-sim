@@ -1,0 +1,36 @@
+{
+  "sag": 30,
+  "cog": 17,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 204,
+      "tolerance": 3,
+      "kind": "published",
+      "source": "https://www.evo.com/mountain/devinci-wilson-frameset (204 mm with the stock coil); https://bikewise.io/devinci/wilson-gx-dh-7s-2021"
+    },
+    {
+      "metric": "leverageStart",
+      "value": 3,
+      "tolerance": 0.12,
+      "kind": "assumed",
+      "source": "Not published. A straight progressive line about the published average (204/75 = 2.72) is assumed, typical of coil DH bikes."
+    },
+    {
+      "metric": "leverageAtTravel",
+      "travel": 102,
+      "value": 2.72,
+      "tolerance": 0.1,
+      "kind": "assumed",
+      "source": "Not published. A straight progressive line about the published average (204/75 = 2.72) is assumed, typical of coil DH bikes."
+    },
+    {
+      "metric": "leverageEnd",
+      "value": 2.45,
+      "tolerance": 0.12,
+      "kind": "assumed",
+      "source": "Not published. A straight progressive line about the published average (204/75 = 2.72) is assumed, typical of coil DH bikes."
+    }
+  ],
+  "hold": []
+}

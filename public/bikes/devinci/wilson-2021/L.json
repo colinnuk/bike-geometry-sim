@@ -1,0 +1,977 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Devinci",
+  "model": "Wilson",
+  "year": 2021,
+  "size": "L",
+  "category": "downhill",
+  "source": {
+    "url": "https://www.devinci.com/en/bikes-2021/mountain/wilson-gx-dh-7s-silver/",
+    "notes": "Devinci Wilson (the Wilson 29 aluminium frame, 2021 model year), size L, 29 front and rear. Geometry from Devinci's 2021 page (https://www.devinci.com/en/bikes-2021/mountain/wilson-gx-dh-7s-silver/, read Nov 2026) and its full chart (https://devinci-media-prod.azureedge.net/media/5i5oagsi/geo20204.jpg), Lo / Hi: reach 465 / 470, stack 623 / 619, seat tube 430, top tube 614 / 613, wheelbase 1310 / 1309, head angle 62 / 62.5, seat angle 76.8 / 77.3, chainstay 460 / 458, BB height 353 / 360, head tube 110. (The page's table header labels its two column blocks the other way round; the full chart and Bike Insights, https://bikeinsights.com/bikes/61412eb780d481001ce923f3-cycles-devinci-wilson, settle Lo as the lower, slacker column.) The Lo position is the default; Hi is the shock-mount flip chip. Travel 204 mm (evo https://www.evo.com/mountain/devinci-wilson-frameset, Bikewise https://bikewise.io/devinci/wilson-gx-dh-7s-2021); RockShox Super Deluxe Coil 250x75 (bikes.fan listing, not confirmed by Devinci); RockShox BoXXer 200, 56 offset; SRAM GX DH 7-speed 11-25 (11-13-15-17-19-22-25, SRAM). Split Pivot (Devinci): the seatstay pivots concentric with the rear axle, the chainstay on a main pivot by the BB. Traced from Devinci's product photo (RMS 5.4 mm, calibrates as an L). See tracing/devinci/wilson-2021/L.trace.json and L.targets.json. Solved (Lo): 204.2 mm travel, leverage 2.99 falling to 2.51 (16%), anti-squat 1% and anti-rise 54% at 30% sag in 36x17, axle path about 38 mm forward at full travel. Hi: BB height 360.1, head angle 62.15, chainstay 459.1 against Devinci's 360, 62.5 and 458. Devinci's cable-routing guide (https://www.devinci.com/media/hobb4q5y/wilson_pg_kfc_eng.pdf, \"Wilson 2021+\") renders the frame without its shock: it shows the seatstay's front end pinned at the seat-tube base beside a short black rocker in the frame's clevis, which this file models as the rocker that carries the seatstay and drives the shock's lower eye. The bolts it shows round the BB are the ISCG05 tabs, not pivots. ASSUMPTIONS AND ESTIMATES (verify): (1) Devinci publishes no leverage, anti-squat or pivot data. The rocker's frame pivot and the shock's lower eye are hidden; the fit placed them, the frame pivot about 35 mm from where the guide suggests. Treat the leverage curve as an estimate. (2) The leverage curve is assumed: a straight line falling about 20% around the published average 2.72. (3) The main pivot is not visible in the photo or the guide; it is placed just above and behind the BB (estimated, +/-20 mm; the fit moved it 14 mm), so anti-squat (near zero here) and the forward-ending axle path are NOT reliable. (4) The Hi chip moves the upper shock eye 2.8 mm along the shock towards the lower eye, chosen to reproduce Devinci's Hi BB height. (5) BB drop 19 is derived from Devinci's Lo BB height 353 and a 2.4 rear tyre. (6) Fork axle-to-crown 606 mm was chosen to match Devinci's wheelbase and BB height (this file: wheelbase 1310.2, BB height 354.7); RockShox's figure was not read. (7) Chainring 36t assumed (not on Devinci's page). (8) Coil shock (no spring block); the fork uses the app's approximate air chamber. (9) Tyres 64 mm front (Assegai 2.5) and 61 mm rear (DHR II 2.4). (10) Outlines are built from simple shapes measured off the photo (tracing/devinci/wilson-2021/shapes.json); the hidden link is drawn round its solved pivots."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "29\"",
+      "frame": {
+        "stack": 623,
+        "reach": 465,
+        "headAngle": 62,
+        "seatAngle": 76.8,
+        "headTubeLength": 110,
+        "seatTubeLength": 430,
+        "chainstayLength": 460,
+        "bbDrop": 19
+      },
+      "fork": {
+        "axleToCrown": 606,
+        "offset": 56,
+        "lowerHeadsetStack": 0,
+        "travel": 200,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 270,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 64
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 61
+        }
+      },
+      "published": {
+        "wheelbase": 1310,
+        "bbHeight": 353,
+        "effectiveTopTube": 614
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -43.699,
+            "y": 46.5
+          },
+          "seatstayFront": {
+            "x": 24.905,
+            "y": 84.859
+          },
+          "shockFrameEye": {
+            "x": 236.066,
+            "y": 244.187
+          },
+          "linkFrame": {
+            "x": 97.165,
+            "y": 81.303
+          },
+          "shockSeatstayEye": {
+            "x": 24.33,
+            "y": 111.264
+          },
+          "rearAxle": {
+            "x": -459.607,
+            "y": 19
+          },
+          "splitPivot": {
+            "x": -459.607,
+            "y": 19
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "linkFrame", "shockFrameEye"]
+          },
+          {
+            "id": "chainstay",
+            "points": ["mainPivot", "splitPivot", "rearAxle"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["splitPivot", "seatstayFront"]
+          },
+          {
+            "id": "rocker",
+            "points": ["linkFrame", "seatstayFront", "shockSeatstayEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockSeatstayEye",
+          "eyeToEye": 250,
+          "stroke": 75
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "seatstay",
+        "drivetrain": {
+          "chainring": 36,
+          "cogs": [11, 13, 15, 17, 19, 22, 25]
+        },
+        "chips": [
+          {
+            "id": "geometry",
+            "label": "Geometry",
+            "default": "lo",
+            "positions": [
+              {
+                "id": "lo",
+                "label": "Lo",
+                "points": {}
+              },
+              {
+                "id": "hi",
+                "label": "Hi",
+                "points": {
+                  "shockFrameEye": {
+                    "x": 233.695,
+                    "y": 242.698
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.1793,
+                "v": 0.232761
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.233162,
+                "v": 0.19206
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.277213,
+                "v": 0.124721
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.293618,
+                "v": -0.010886
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.248814,
+                "v": -0.107051
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.185923,
+                "v": -0.159417
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.118146,
+                "v": -0.187659
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.055461,
+                "v": -0.203006
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.100464,
+                "v": -0.253822
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.064238,
+                "v": -0.381498
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.066448,
+                "v": -0.492306
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "seatTubeTop",
+                "u": 0.307797,
+                "v": -0.254619
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.254804,
+                "v": 0.043274
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.235038,
+                "v": 0.048519
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.18501,
+                "v": 0.103152
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.164859,
+                "v": 0.113621
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.144868,
+                "v": 0.113326
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.12655,
+                "v": 0.103826
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.111875,
+                "v": 0.076846
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.112736,
+                "v": 0.060247
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.124746,
+                "v": 0.038583
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": 0.424152,
+                "v": -0.601756
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": 0.424188,
+                "v": 0.267522
+              },
+              {
+                "a": "mainPivot",
+                "b": "bb",
+                "u": -0.015756,
+                "v": 0.981979
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.460429,
+                "v": 0.247039
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.22704,
+                "v": 0.467512
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": 0.033026,
+                "v": 0.516614
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.084667,
+                "v": 0.51039
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.269503,
+                "v": 0.439008
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.376371,
+                "v": 0.35547
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.478322,
+                "v": 0.2002
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.518724,
+                "v": 0.003559
+              },
+              {
+                "a": "bb",
+                "b": "mainPivot",
+                "u": -0.425868,
+                "v": -0.430779
+              },
+              {
+                "a": "bb",
+                "b": "linkFrame",
+                "u": 0.364287,
+                "v": -0.237915
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "linkFrame",
+                "u": 0.035229,
+                "v": 0.196957
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "linkFrame",
+                "u": 0.006456,
+                "v": 0.223385
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "linkFrame",
+                "u": -0.052637,
+                "v": 0.205029
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "linkFrame",
+                "u": -0.291688,
+                "v": 0.224651
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.076935,
+                "v": 0.337773
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.09338,
+                "v": 0.277053
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.208015,
+                "v": 0.212719
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.276918,
+                "v": 0.123917
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.297865,
+                "v": 0.014804
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.273173,
+                "v": -0.083969
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.189402,
+                "v": -0.182266
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.061872,
+                "v": -0.223762
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.079415,
+                "v": 0.259532
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.261305,
+                  "v": 0.860007
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.214845,
+                  "v": 0.858127
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.177719,
+                  "v": 0.888686
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.279874,
+                  "v": -0.008385
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.11531,
+                  "v": -0.024471
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.034866,
+                  "v": -0.070611
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": 0.004044,
+                  "v": -0.067788
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": 0.037945,
+                  "v": -0.042207
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "bb",
+                  "u": 0.239251,
+                  "v": -0.201607
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "bb",
+                  "u": 0.278237,
+                  "v": -0.215677
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "bb",
+                  "u": 0.298776,
+                  "v": -0.251677
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "mainPivot",
+                  "u": 0.346048,
+                  "v": -0.13275
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "mainPivot",
+                  "u": 0.337819,
+                  "v": -0.173064
+                },
+                {
+                  "a": "linkFrame",
+                  "b": "mainPivot",
+                  "u": 0.167526,
+                  "v": -0.545014
+                },
+                {
+                  "a": "seatTubeTop",
+                  "b": "linkFrame",
+                  "u": 0.438936,
+                  "v": 0.089077
+                },
+                {
+                  "a": "seatTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.426781,
+                  "v": -0.144914
+                },
+                {
+                  "a": "seatTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.433089,
+                  "v": -0.134669
+                },
+                {
+                  "a": "seatTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.446545,
+                  "v": -0.12924
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": 0.398023,
+                  "v": -0.650209
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.154732,
+                  "v": -0.35816
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.223599,
+                  "v": -0.411814
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.244369,
+                  "v": -0.413547
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "linkFrame",
+                  "u": -0.301526,
+                  "v": -0.387368
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.303807,
+                  "v": 0.909459
+                }
+              ]
+            ]
+          },
+          {
+            "body": "chainstay",
+            "path": [
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.08277,
+                "v": 0.011461
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.076729,
+                "v": -0.009535
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.065254,
+                "v": -0.024043
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.049049,
+                "v": -0.033264
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.032375,
+                "v": -0.035658
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.478191,
+                "v": -0.015436
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.041508,
+                "v": 0.037027
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.020466,
+                "v": 0.048451
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.000731,
+                "v": 0.051678
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.016905,
+                "v": 0.049148
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.038412,
+                "v": 0.035659
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.049537,
+                "v": 0.018962
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.053385,
+                "v": -0.00073
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.052012,
+                "v": -0.017039
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.043275,
+                "v": -0.035102
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.031008,
+                "v": -0.04717
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": -0.011036,
+                "v": -0.056026
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.032797,
+                "v": -0.053426
+              },
+              {
+                "a": "splitPivot",
+                "b": "mainPivot",
+                "u": 0.479932,
+                "v": -0.135294
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.04248,
+                "v": 0.062324
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.070407,
+                "v": 0.046158
+              },
+              {
+                "a": "mainPivot",
+                "b": "splitPivot",
+                "u": -0.080377,
+                "v": 0.028134
+              }
+            ]
+          },
+          {
+            "body": "seatstay",
+            "path": [
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.038722,
+                "v": 0.005824
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.031111,
+                "v": -0.020396
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.015522,
+                "v": -0.035406
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": 0.353568,
+                "v": -0.246645
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": 0.388329,
+                "v": -0.254675
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": 0.427141,
+                "v": -0.245061
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": 0.01691,
+                "v": 0.050636
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.002601,
+                "v": 0.052804
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.020285,
+                "v": 0.048829
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.033678,
+                "v": 0.041047
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.04704,
+                "v": 0.025765
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.054342,
+                "v": -0.003743
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.048089,
+                "v": -0.028168
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.033389,
+                "v": -0.045733
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": -0.011293,
+                "v": -0.056291
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": 0.007911,
+                "v": -0.05681
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": 0.026412,
+                "v": -0.050807
+              },
+              {
+                "a": "splitPivot",
+                "b": "seatstayFront",
+                "u": 0.049069,
+                "v": -0.034135
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": 0.394284,
+                "v": -0.118965
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": 0.01832,
+                "v": 0.050392
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.003729,
+                "v": 0.0497
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.022812,
+                "v": 0.039494
+              },
+              {
+                "a": "seatstayFront",
+                "b": "splitPivot",
+                "u": -0.034744,
+                "v": 0.022942
+              }
+            ]
+          },
+          {
+            "body": "rocker",
+            "path": [
+              {
+                "a": "shockSeatstayEye",
+                "b": "seatstayFront",
+                "u": -0.170268,
+                "v": -0.405347
+              },
+              {
+                "a": "seatstayFront",
+                "b": "shockSeatstayEye",
+                "u": -0.074694,
+                "v": 0.504441
+              },
+              {
+                "a": "seatstayFront",
+                "b": "shockSeatstayEye",
+                "u": -0.312671,
+                "v": 0.412022
+              },
+              {
+                "a": "seatstayFront",
+                "b": "shockSeatstayEye",
+                "u": -0.485763,
+                "v": 0.160872
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.019941,
+                "v": 0.185191
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.118363,
+                "v": 0.141131
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.178642,
+                "v": 0.048611
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.186213,
+                "v": -0.019922
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.149647,
+                "v": -0.111516
+              },
+              {
+                "a": "linkFrame",
+                "b": "seatstayFront",
+                "u": -0.038557,
+                "v": -0.185283
+              },
+              {
+                "a": "shockSeatstayEye",
+                "b": "seatstayFront",
+                "u": -0.422383,
+                "v": 0.131178
+              },
+              {
+                "a": "shockSeatstayEye",
+                "b": "seatstayFront",
+                "u": -0.409928,
+                "v": -0.163781
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "rearAxle": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "From Devinci's Lo chainstay 460 and a BB drop of 19 (Lo BB height 353 less a 372 mm rear wheel radius)."
+          },
+          "splitPivot": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "Split Pivot: the seatstay pivots concentric with the rear axle (the round boss at the dropout)."
+          },
+          "mainPivot": {
+            "source": "estimated",
+            "uncertainty": 20,
+            "note": "Main pivot, hidden behind the chainring and chain guide in the photo and not shown in Devinci's cable-routing guide (the bolts round the BB there are the ISCG05 tabs). Placed just above and behind the crank spindle, where the lower stay meets the frame."
+          },
+          "seatstayFront": {
+            "source": "photo",
+            "uncertainty": 8,
+            "note": "The rounded front end of the big seatstay, beside the shock's lower end: its pivot bolt."
+          },
+          "shockFrameEye": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "Upper shock eye: the bolt under the top tube (flip-chip mount)."
+          },
+          "linkFrame": {
+            "source": "estimated",
+            "uncertainty": 15,
+            "note": "Frame pivot of the short black rocker at the seat-tube base (visible beside the seatstay pivot in Devinci's cable-routing guide; the photo shows its dark edge beside the shock's lower end). The rocker carries the seatstay front pivot and the shock eye."
+          },
+          "shockSeatstayEye": {
+            "source": "estimated",
+            "uncertainty": 15,
+            "note": "Shock shaft eye on the black rocker, hidden behind the frame: 250 mm from the upper eye along the shock axis."
+          }
+        }
+      }
+    }
+  ]
+}

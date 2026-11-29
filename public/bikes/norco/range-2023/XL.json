@@ -1,0 +1,800 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Norco",
+  "model": "Range",
+  "year": 2023,
+  "size": "XL",
+  "category": "enduro",
+  "source": {
+    "url": "https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/",
+    "notes": "Norco Range (gen 3: the High Virtual Pivot Range launched for 2022 and still Norco's current non-electric Range; Norco's live listing is the 2023 Range C2, https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/, read Nov 2026), size XL, 29 front and rear. Geometry from Norco's chart on that page: reach 510, stack 653, head angle 63, effective seat angle 77.25, head tube 145, seat tube 455, rear centre 447.5, BB drop 20, BB height 355, horizontal top tube 658, wheelbase 1329, trail 142, fork offset 44; Bike Insights (https://bikeinsights.com/bikes/60f327b6ddb634002245ee6d-norco-bicycles-range) agrees except BB height 352. 170 mm front and rear; Fox DHX2 coil, 205x62.5 trunnion (Norco spec; Flow lists 205x65); RockShox ZEB 170, 44 offset; SRAM GX 32t and 10-52; 18t idler on the frame (Blister and North Shore Billet, https://blisterreview.com/gear-reviews/north-shore-billet-idler-pulley-norco-range-hp). Layout from Norco's exploded-view assembly document (https://www.norco.com/cmsb/uploads/bikes/bikes/range-assembler-doc-revb-my22-2022-06-02-customer.pdf, rev B, MY22) and reviews (BikeRadar https://www.bikeradar.com/news/2022-norco-range, Flow https://flowmountainbike.com/post-all/2022-norco-range/): a four-bar, an \"upside-down Horst\". The seatstay hangs from the main pivot, which shares its axle with the 18t idler (sheet 6); a pivot just ahead of the axle joins it to the chainstay, which carries the axle on size-specific bolt-on dropouts and brake mount (sheet 8); the chainstay's front pins to the long arm of the size-specific Linkarm, which turns on bearings on the BB cups (sheet 4); a short Linkarm boss up and behind the BB carries an aluminium shock extension that clamps the shock's 15 mm eyelet (sheets 2 and 5). The extension is modelled as part of the shock: 258 mm effective eye-to-eye (205 mm shock plus about 53 mm, measured on the photo), stroke 62.5. Traced from Norco's product photo of a size L C1 (RMS 4.2 mm); the XL keeps the L pivots and types its own rear axle (Norco changes rear centre by dropout and Linkarm, so the real XL Linkarm differs slightly). See tracing/norco/range-2023/XL.trace.json and XL.targets.json. Solved: 170.4 mm travel, leverage 2.94 falling to 2.47 (16%), anti-squat 64% at 30% sag in 32x21, anti-rise 93%. Held-out checks (not fitted): Loam Wolf reports about 100% anti-squat at sag in the bigger cogs (https://theloamwolf.com/2022/03/23/review-norco-range-c1/), this file gives 95% in 32x42; a forum kinematics post (https://www.vitalmtb.com/comment/389846) gives 68% at sag and leverage 3.24 falling to 2.47, this file gives 62% and 2.91 to 2.47. ASSUMPTIONS AND ESTIMATES (verify): (1) The chainstay-to-Linkarm pivot is hidden behind the chainring; it was solved by the fit (it lands at the end of the visible chainstay, about 98 mm below and behind the BB), and it alone sets the shape of the leverage curve. (2) The leverage curve is assumed: a straight line falling about 15% around the published average 2.72 (Norco calls it straight-progressive). Travel and anti-squat follow from the documented pivots, but treat the curve's shape as an estimate. (3) The shock extension's pin on the Linkarm is hidden (estimated +/-10 mm; the fit moved it 4 mm), and its length is measured from the photo, not published. (4) The brake mount is on the chainstay's dropout (sheet 8), so the caliper is on the chainstay. (5) Fork axle-to-crown 583 mm is the usual ZEB 29 170 figure, not read from RockShox (Norco's maximum fork length is 596); it gives wheelbase 1326.8, BB height 351.6 and trail 141.2, within Norco's numbers. (6) Coil shock (no spring block); the fork uses the app's approximate air chamber. (7) Tyres modelled 64 mm front (2.5) and 61 mm rear (2.4). (8) Outlines are built from simple shapes measured off the photo (tracing/norco/range-2023/shapes.json); the Linkarm is drawn round its solved pivots."
+  },
+  "defaultConfiguration": "standard",
+  "configurations": [
+    {
+      "id": "standard",
+      "label": "29\"",
+      "frame": {
+        "stack": 653,
+        "reach": 510,
+        "headAngle": 63,
+        "seatAngle": 77.25,
+        "headTubeLength": 145,
+        "seatTubeLength": 455,
+        "chainstayLength": 447.5,
+        "bbDrop": 20
+      },
+      "fork": {
+        "axleToCrown": 583,
+        "offset": 44,
+        "lowerHeadsetStack": 0,
+        "travel": 170,
+        "spring": {
+          "type": "air",
+          "pistonDiameter": 28,
+          "positiveLength": 240,
+          "negativeLength": 40,
+          "spacerVolume": 8,
+          "spacers": 0,
+          "maxSpacers": 4
+        }
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 64
+        },
+        "rear": {
+          "rim": "29",
+          "tyreWidth": 61
+        }
+      },
+      "published": {
+        "wheelbase": 1329,
+        "trail": 142,
+        "bbHeight": 355,
+        "effectiveTopTube": 658
+      },
+      "suspension": {
+        "points": {
+          "mainPivot": {
+            "x": -16.982,
+            "y": 163.677
+          },
+          "idler": {
+            "x": -16.982,
+            "y": 163.677
+          },
+          "chainstayLink": {
+            "x": -43.853,
+            "y": -87.637
+          },
+          "shockLinkEye": {
+            "x": -36.371,
+            "y": 45.066
+          },
+          "shockFrameEye": {
+            "x": 206.386,
+            "y": 132.432
+          },
+          "horstPivot": {
+            "x": -377.008,
+            "y": 17.938
+          },
+          "rearAxle": {
+            "x": -447.053,
+            "y": 20
+          },
+          "linkFrame": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["mainPivot", "idler", "linkFrame", "shockFrameEye"]
+          },
+          {
+            "id": "seatstay",
+            "points": ["mainPivot", "horstPivot"]
+          },
+          {
+            "id": "chainstay",
+            "points": ["horstPivot", "rearAxle", "chainstayLink"]
+          },
+          {
+            "id": "lowerLink",
+            "points": ["linkFrame", "chainstayLink", "shockLinkEye"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockLinkEye",
+          "eyeToEye": 258,
+          "stroke": 62.5
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "chainstay",
+        "idler": {
+          "point": "idler",
+          "body": "frame",
+          "teeth": 18
+        },
+        "drivetrain": {
+          "chainring": 32,
+          "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52]
+        },
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.267065,
+                "v": 0.23219
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.328367,
+                "v": 0.17983
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.378397,
+                "v": 0.078601
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.379522,
+                "v": -0.019245
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.339632,
+                "v": -0.113745
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.203496,
+                "v": -0.204643
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.061718,
+                "v": -0.225508
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.117278,
+                "v": -0.296264
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": 0.318052,
+                "v": 0.26605
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": 0.308162,
+                "v": 0.234192
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": 0.276789,
+                "v": 0.220646
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": -0.059986,
+                "v": 0.235939
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": -0.10082,
+                "v": 0.198164
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": -0.108819,
+                "v": 0.159898
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": -0.095152,
+                "v": 0.122667
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "mainPivot",
+                "u": -0.033513,
+                "v": 0.089947
+              },
+              {
+                "a": "mainPivot",
+                "b": "seatTubeTop",
+                "u": 0.352218,
+                "v": 0.003199
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": -0.201193,
+                "v": -0.112344
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": -0.092206,
+                "v": -0.173194
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": -0.000898,
+                "v": -0.184743
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": 0.065319,
+                "v": -0.165884
+              },
+              {
+                "a": "mainPivot",
+                "b": "linkFrame",
+                "u": 0.164071,
+                "v": -0.099734
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": 0.338647,
+                "v": 0.082972
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": 0.269157,
+                "v": 0.117634
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": 0.261963,
+                "v": 0.247143
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.035788,
+                "v": 0.208462
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.157537,
+                "v": 0.136114
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.220781,
+                "v": 0.002153
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.197469,
+                "v": -0.134501
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.09129,
+                "v": -0.253892
+              },
+              {
+                "a": "linkFrame",
+                "b": "mainPivot",
+                "u": -0.050381,
+                "v": -0.353026
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": 0.119768,
+                "v": 0.071299
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": 0.084147,
+                "v": 0.061918
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": 0.003752,
+                "v": 0.091147
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": -0.046179,
+                "v": 0.067314
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": -0.067276,
+                "v": 0.029242
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": -0.06736,
+                "v": -0.01189
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": -0.014991,
+                "v": -0.074049
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "mainPivot",
+                "u": -0.010824,
+                "v": -0.102216
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.292922,
+                "v": 0.290819
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.416616,
+                "v": 0.080361
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.393668,
+                "v": -0.104168
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.303237,
+                "v": -0.207902
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.15943,
+                "v": -0.251422
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.152021,
+                "v": 0.265863
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.478866,
+                  "v": 0.267566
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.298991,
+                  "v": 0.261999
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.23885,
+                  "v": 0.299594
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "linkFrame",
+                  "u": 0.468405,
+                  "v": 0.35838
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "linkFrame",
+                  "u": 0.462556,
+                  "v": 0.297331
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "linkFrame",
+                  "u": 0.426597,
+                  "v": 0.272772
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.267362,
+                  "v": -0.201373
+                },
+                {
+                  "a": "mainPivot",
+                  "b": "seatTubeTop",
+                  "u": 0.466144,
+                  "v": -0.204873
+                },
+                {
+                  "a": "seatTubeTop",
+                  "b": "mainPivot",
+                  "u": 0.499557,
+                  "v": 0.219402
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.485284,
+                  "v": -0.363995
+                }
+              ]
+            ]
+          },
+          {
+            "body": "seatstay",
+            "path": [
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.052002,
+                "v": 0.006605
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.040673,
+                "v": -0.032172
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.003974,
+                "v": -0.051774
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.046196,
+                "v": -0.037331
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": 0.04081,
+                "v": 0.031515
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.001356,
+                "v": 0.04693
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.033109,
+                "v": 0.034091
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.047883,
+                "v": -0.003248
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.033512,
+                "v": -0.034337
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.000566,
+                "v": -0.047374
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": 0.049375,
+                "v": -0.0303
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.047239,
+                "v": 0.035925
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.003974,
+                "v": 0.051774
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.032171,
+                "v": 0.040673
+              }
+            ]
+          },
+          {
+            "body": "chainstay",
+            "path": [
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.37088,
+                "v": 0.111724
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.330996,
+                "v": -0.183006
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.105944,
+                "v": -0.34342
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.189344,
+                "v": -0.317624
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.154657,
+                "v": -0.067501
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.015975,
+                "v": 0.044714
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": -0.009335,
+                "v": 0.046137
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": -0.029334,
+                "v": 0.035485
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": -0.045821,
+                "v": -0.007154
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": -0.033137,
+                "v": -0.033393
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.025784,
+                "v": -0.095654
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.023722,
+                "v": -0.152921
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.032284,
+                "v": -0.17498
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.065721,
+                "v": -0.201365
+              },
+              {
+                "a": "chainstayLink",
+                "b": "horstPivot",
+                "u": 0.098491,
+                "v": -0.2045
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.30502,
+                "v": -0.192155
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.075154,
+                "v": -0.295938
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.261561,
+                "v": -0.247338
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.278074,
+                "v": 0.292615
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.000263,
+                "v": 0.373315
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.216953,
+                "v": 0.32241
+              }
+            ]
+          },
+          {
+            "body": "lowerLink",
+            "path": [
+              {
+                "a": "shockLinkEye",
+                "b": "linkFrame",
+                "u": -0.222328,
+                "v": 0.270612
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "linkFrame",
+                "u": -0.355153,
+                "v": 0.052413
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "linkFrame",
+                "u": -0.272514,
+                "v": -0.225633
+              },
+              {
+                "a": "chainstayLink",
+                "b": "linkFrame",
+                "u": -0.123358,
+                "v": 0.142632
+              },
+              {
+                "a": "chainstayLink",
+                "b": "linkFrame",
+                "u": -0.187345,
+                "v": 0.031154
+              },
+              {
+                "a": "chainstayLink",
+                "b": "linkFrame",
+                "u": -0.171767,
+                "v": -0.081767
+              },
+              {
+                "a": "chainstayLink",
+                "b": "linkFrame",
+                "u": -0.020208,
+                "v": -0.183109
+              },
+              {
+                "a": "linkFrame",
+                "b": "shockLinkEye",
+                "u": -0.476584,
+                "v": -0.155443
+              },
+              {
+                "a": "linkFrame",
+                "b": "shockLinkEye",
+                "u": -0.324798,
+                "v": -0.397367
+              },
+              {
+                "a": "linkFrame",
+                "b": "shockLinkEye",
+                "u": 0.054135,
+                "v": -0.506114
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "rearAxle": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "From Norco's size XL rear centre 447.5 and BB drop 20 (Norco sets rear centre by size with bolt-on dropouts; the pivots are taken from the size L solve)."
+          },
+          "idler": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "Centre of the 18T idler hub, above and behind the chainring."
+          },
+          "mainPivot": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "Main pivot, concentric with the 18t idler: Norco's assembly document (sheet 6) installs the idler with the main pivot hardware on one axle."
+          },
+          "chainstayLink": {
+            "source": "estimated",
+            "uncertainty": 40,
+            "note": "Chainstay-to-Linkarm pivot, at the end of the Linkarm's long arm (assembly document sheets 4 and 7); hidden behind the chainring and solved by the fit."
+          },
+          "linkFrame": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "Linkarm frame pivot: Norco's assembly document (sheet 4) mounts the Linkarm on bearings on the BB cups, so it is concentric with the BB."
+          },
+          "shockLinkEye": {
+            "source": "estimated",
+            "uncertainty": 10,
+            "note": "Pin of the shock extension on the Linkarm, up and behind the BB (assembly document sheet 5; the large bolt in Norco's media-kit close-up). The aluminium shock extension clamps the shock eyelet and is modelled as part of the shock."
+          },
+          "shockFrameEye": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The trunnion bolt on the down tube at the shock body's front."
+          },
+          "horstPivot": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "Seatstay-to-chainstay pivot: the round bolt where the stays meet, about 70 mm ahead of the axle (the axle is the UDH derailleur mount behind it). The seatstay hangs from the high main pivot and the chainstay carries the axle: the \"upside-down Horst\" reviewers describe."
+          }
+        }
+      }
+    }
+  ]
+}
