@@ -1,0 +1,74 @@
+{
+  "sag": 30,
+  "cog": 21,
+  "targets": [
+    {
+      "metric": "wheelTravel",
+      "value": 170,
+      "tolerance": 3,
+      "kind": "published",
+      "source": "https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/"
+    },
+    {
+      "metric": "leverageStart",
+      "value": 2.95,
+      "tolerance": 0.12,
+      "kind": "assumed",
+      "source": "Not published. Norco calls the curve straight-progressive (https://flowmountainbike.com/post-all/2022-norco-range/); a straight line falling 15% about the published average (170/62.5 = 2.72) is assumed."
+    },
+    {
+      "metric": "leverageAtTravel",
+      "travel": 85,
+      "value": 2.72,
+      "tolerance": 0.1,
+      "kind": "assumed",
+      "source": "Not published. Norco calls the curve straight-progressive (https://flowmountainbike.com/post-all/2022-norco-range/); a straight line falling 15% about the published average (170/62.5 = 2.72) is assumed."
+    },
+    {
+      "metric": "leverageAtTravel",
+      "travel": 140,
+      "value": 2.57,
+      "tolerance": 0.1,
+      "kind": "assumed",
+      "source": "Not published. Norco calls the curve straight-progressive (https://flowmountainbike.com/post-all/2022-norco-range/); a straight line falling 15% about the published average (170/62.5 = 2.72) is assumed."
+    },
+    {
+      "metric": "leverageEnd",
+      "value": 2.5,
+      "tolerance": 0.12,
+      "kind": "assumed",
+      "source": "Not published. Norco calls the curve straight-progressive (https://flowmountainbike.com/post-all/2022-norco-range/); a straight line falling 15% about the published average (170/62.5 = 2.72) is assumed."
+    },
+    {
+      "metric": "leverageStart",
+      "value": 3.24,
+      "tolerance": 0.25,
+      "kind": "curve",
+      "source": "https://www.vitalmtb.com/comment/389846 (forum kinematics comparison; model and method not stated)",
+      "holdout": true
+    },
+    {
+      "metric": "leverageEnd",
+      "value": 2.47,
+      "tolerance": 0.25,
+      "kind": "curve",
+      "source": "https://www.vitalmtb.com/comment/389846",
+      "holdout": true
+    },
+    {
+      "metric": "antiSquat",
+      "value": 100,
+      "tolerance": 20,
+      "kind": "published",
+      "source": "https://theloamwolf.com/2022/03/23/review-norco-range-c1/ (around 100% at sag in the bigger cogs)"
+    },
+    {
+      "metric": "antiSquat",
+      "value": 68,
+      "tolerance": 15,
+      "kind": "curve",
+      "holdout": true,
+      "source": "https://www.vitalmtb.com/comment/389846 (about 68% at sag)"
+    }
+  ]
+}

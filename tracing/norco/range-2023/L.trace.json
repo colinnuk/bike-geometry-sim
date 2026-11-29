@@ -1,0 +1,679 @@
+{
+  "$schema": "/schema/trace.schema.json",
+  "traceVersion": 2,
+  "bike": {
+    "brand": "Norco",
+    "model": "Range",
+    "year": 2023,
+    "size": "L",
+    "category": "enduro",
+    "source": {
+      "url": "https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/",
+      "notes": "Norco Range (gen 3: the High Virtual Pivot Range launched for 2022 and still Norco's current non-electric Range; Norco's live listing is the 2023 Range C2, https://www.norco.com/bikes/mountain/enduro/range/2023-range-c2/, read Nov 2026), size L, 29 front and rear. Geometry from Norco's chart on that page: reach 480, stack 641, head angle 63.25, effective seat angle 77, head tube 130, seat tube 410, rear centre 442.5, BB drop 20, BB height 355, horizontal top tube 628, wheelbase 1285, trail 140, fork offset 44; Bike Insights (https://bikeinsights.com/bikes/60f327b6ddb634002245ee6d-norco-bicycles-range) agrees except BB height 352. 170 mm front and rear; Fox DHX2 coil, 205x62.5 trunnion (Norco spec; Flow lists 205x65); RockShox ZEB 170, 44 offset; SRAM GX 32t and 10-52; 18t idler on the frame (Blister and North Shore Billet, https://blisterreview.com/gear-reviews/north-shore-billet-idler-pulley-norco-range-hp). Layout: a four-bar described as an upside-down Horst link (BikeRadar https://www.bikeradar.com/news/2022-norco-range, Flow https://flowmountainbike.com/post-all/2022-norco-range/, ENDURO https://enduro-mtb.com/en/new-2022-norco-range/): the seatstay hangs from a main pivot high on the seat tube beside the idler, a pivot just ahead of the axle joins it to the chainstay, which carries the axle (size-specific bolt-on dropouts set the rear centre), and the chainstay's front drives a large lower rocker (\"Linkarm\") that rotates about the BB shell and compresses the shock against a trunnion on the down tube. Traced from Norco's product photo of a size L C1 (RMS 4.2 mm). See tracing/norco/range-2023/L.trace.json and L.targets.json. Solved: 169.5 mm travel, leverage 2.82 falling to 2.45 (13%), anti-squat 94% and anti-rise 86% at 30% sag in 32x21, 31 mm rearward axle path, 2.8 deg kickback at sag. Published for comparison: anti-squat around 100% at sag (Loam Wolf, https://theloamwolf.com/2022/03/23/review-norco-range-c1/); Norco publishes no curves. ASSUMPTIONS AND ESTIMATES (verify): (1) The lower link's three pivots are hidden behind the chainring and seat tube; they were solved by the fit against the travel, an assumed curve and the anti-squat, and moved 25-35 mm from where the photo suggests (its frame pivot sits about 40 mm up and ahead of the BB centre, not exactly on it). Treat the leverage curve and anti-rise as estimates. (2) The leverage curve is assumed: a straight line falling about 15% around the published average 2.72 (Norco calls it straight-progressive). A forum kinematics post (https://www.vitalmtb.com/comment/389846) gives 3.24 to 2.47 and 68% anti-squat at sag; it was held out, and this file does not match it (2.82 start). (3) The main pivot is hidden behind the idler and chain guide (estimated, +/-15 mm). (4) The brake caliper is assumed to sit on the chainstay. (5) Fork axle-to-crown 583 mm is the usual ZEB 29 170 figure, not read from RockShox; it gives wheelbase 1282.3, BB height 351.6 and trail 139.4, within Norco's numbers. (6) Coil shock (no spring block); the fork uses the app's approximate air chamber. (7) Tyres modelled 64 mm front (2.5) and 61 mm rear (2.4). (8) Outlines are built from simple shapes measured off the photo (tracing/norco/range-2023/shapes.json); the lower link is drawn round its solved pivots."
+    }
+  },
+  "configuration": {
+    "id": "standard",
+    "label": "29\""
+  },
+  "photo": {
+    "url": null,
+    "filename": "norco-range.webp",
+    "width": 1200,
+    "height": 670,
+    "sha256": "4e5bed6f798b29ec28ffeaaceb999136ed66fecdaeded353e76ad8f78731e657"
+  },
+  "calibration": {
+    "landmarks": {
+      "bb": {
+        "x": 489,
+        "y": 459
+      },
+      "rearAxle": {
+        "x": 244,
+        "y": 449
+      },
+      "frontAxle": {
+        "x": 945,
+        "y": 452
+      },
+      "headTubeTop": {
+        "x": 749,
+        "y": 113
+      },
+      "headTubeBottom": {
+        "x": 783,
+        "y": 180
+      },
+      "shockBodyEye": {
+        "x": 601,
+        "y": 389
+      }
+    },
+    "dimensions": {}
+  },
+  "points": {
+    "mainPivot": {
+      "x": 474,
+      "y": 368
+    },
+    "idler": {
+      "x": 478,
+      "y": 372
+    },
+    "chainstayLink": {
+      "x": 477,
+      "y": 483
+    },
+    "shockLinkEye": {
+      "x": 500,
+      "y": 425
+    },
+    "shockFrameEye": {
+      "x": 601,
+      "y": 389
+    },
+    "horstPivot": {
+      "x": 281,
+      "y": 450
+    },
+    "linkFrame": {
+      "x": 489,
+      "y": 459
+    }
+  },
+  "typed": {
+    "rearAxle": {
+      "x": -442.048,
+      "y": 20
+    },
+    "mainPivot": {
+      "x": -18.157,
+      "y": 172.402
+    },
+    "idler": {
+      "x": -16.658,
+      "y": 162.866
+    },
+    "linkFrame": {
+      "x": 33.897,
+      "y": 22.55
+    },
+    "shockFrameEye": {
+      "x": 203.024,
+      "y": 130.269
+    },
+    "horstPivot": {
+      "x": -376.919,
+      "y": 17.663
+    },
+    "chainstayLink": {
+      "x": -29.38,
+      "y": -72.472
+    },
+    "shockLinkEye": {
+      "x": 4.093,
+      "y": 80.757
+    }
+  },
+  "provenance": {
+    "rearAxle": {
+      "source": "typed",
+      "uncertainty": 0.5,
+      "note": "From Norco's size L rear centre 442.5 and BB drop 20."
+    },
+    "idler": {
+      "source": "photo",
+      "uncertainty": 5,
+      "note": "Centre of the 18T idler hub, above and behind the chainring."
+    },
+    "mainPivot": {
+      "source": "estimated",
+      "uncertainty": 15,
+      "note": "Hidden behind the idler and chain guide. Reviews put the main pivot high on the seat tube with the idler 'around' it; placed just ahead of and above the idler centre."
+    },
+    "chainstayLink": {
+      "source": "estimated",
+      "uncertainty": 30,
+      "note": "Chainstay-to-lower-link pivot, hidden behind the chainring: below and just behind the BB, where the chainstay ends. Placed so the link arm stays clear of toggle over the stroke."
+    },
+    "linkFrame": {
+      "source": "estimated",
+      "uncertainty": 10,
+      "note": "Lower link (Linkarm) frame pivot: reviews say it rotates around the BB shell, so placed on the BB."
+    },
+    "shockLinkEye": {
+      "source": "estimated",
+      "uncertainty": 20,
+      "note": "Shock shaft eye on the lower link, hidden behind the seat tube base. Norco media-kit side close-up shows the shock eyelet about 65 mm above and slightly ahead of the BB; placed 205 mm from the trunnion along the shock axis."
+    },
+    "shockFrameEye": {
+      "source": "photo",
+      "uncertainty": 5,
+      "note": "The trunnion bolt on the down tube at the shock body's front."
+    },
+    "horstPivot": {
+      "source": "photo",
+      "uncertainty": 5,
+      "note": "Seatstay-to-chainstay pivot: the round bolt where the stays meet, about 70 mm ahead of the axle (the axle is the UDH derailleur mount behind it). The seatstay hangs from the high main pivot and the chainstay carries the axle: the \"upside-down Horst\" reviewers describe."
+    }
+  },
+  "constraints": [
+    {
+      "a": "shockLinkEye",
+      "b": "shockFrameEye",
+      "length": 205,
+      "tolerance": 0.5
+    }
+  ],
+  "topology": {
+    "bodies": [
+      {
+        "id": "frame",
+        "points": ["mainPivot", "idler", "linkFrame", "shockFrameEye"]
+      },
+      {
+        "id": "seatstay",
+        "points": ["mainPivot", "horstPivot"]
+      },
+      {
+        "id": "chainstay",
+        "points": ["horstPivot", "rearAxle", "chainstayLink"]
+      },
+      {
+        "id": "lowerLink",
+        "points": ["linkFrame", "chainstayLink", "shockLinkEye"]
+      }
+    ],
+    "shock": {
+      "bodyEye": "shockFrameEye",
+      "shaftEye": "shockLinkEye",
+      "eyeToEye": 205,
+      "stroke": 62.5
+    },
+    "rearAxle": "rearAxle",
+    "caliperBody": "chainstay",
+    "idler": {
+      "point": "idler",
+      "body": "frame",
+      "teeth": 18
+    }
+  },
+  "outlines": [
+    {
+      "body": "frame",
+      "path": [
+        {
+          "x": 757.25,
+          "y": 89.75
+        },
+        {
+          "x": 752,
+          "y": 87.5
+        },
+        {
+          "x": 744,
+          "y": 87.5
+        },
+        {
+          "x": 737.75,
+          "y": 90.5
+        },
+        {
+          "x": 733,
+          "y": 96
+        },
+        {
+          "x": 731.5,
+          "y": 107.5
+        },
+        {
+          "x": 738.5,
+          "y": 125
+        },
+        {
+          "x": 735.75,
+          "y": 130.75
+        },
+        {
+          "x": 485,
+          "y": 273.5
+        },
+        {
+          "x": 480.5,
+          "y": 273.5
+        },
+        {
+          "x": 477.5,
+          "y": 270
+        },
+        {
+          "x": 466,
+          "y": 226
+        },
+        {
+          "x": 459.5,
+          "y": 222.25
+        },
+        {
+          "x": 454.25,
+          "y": 222.75
+        },
+        {
+          "x": 450,
+          "y": 226
+        },
+        {
+          "x": 448.25,
+          "y": 235.25
+        },
+        {
+          "x": 463.5,
+          "y": 326.75
+        },
+        {
+          "x": 466.25,
+          "y": 355
+        },
+        {
+          "x": 461.75,
+          "y": 365.25
+        },
+        {
+          "x": 461.5,
+          "y": 373.5
+        },
+        {
+          "x": 463.75,
+          "y": 379.25
+        },
+        {
+          "x": 470.5,
+          "y": 387.5
+        },
+        {
+          "x": 476.25,
+          "y": 431.75
+        },
+        {
+          "x": 473.75,
+          "y": 438.25
+        },
+        {
+          "x": 462.25,
+          "y": 440
+        },
+        {
+          "x": 468.25,
+          "y": 466.25
+        },
+        {
+          "x": 475.75,
+          "y": 476.5
+        },
+        {
+          "x": 488.25,
+          "y": 481
+        },
+        {
+          "x": 500.25,
+          "y": 477.75
+        },
+        {
+          "x": 510,
+          "y": 467.25
+        },
+        {
+          "x": 518.5,
+          "y": 462.75
+        },
+        {
+          "x": 583.75,
+          "y": 396.5
+        },
+        {
+          "x": 588.25,
+          "y": 396
+        },
+        {
+          "x": 597.5,
+          "y": 401
+        },
+        {
+          "x": 604,
+          "y": 399
+        },
+        {
+          "x": 607.25,
+          "y": 394.75
+        },
+        {
+          "x": 608,
+          "y": 389.75
+        },
+        {
+          "x": 602.75,
+          "y": 381.25
+        },
+        {
+          "x": 602.75,
+          "y": 377.75
+        },
+        {
+          "x": 773,
+          "y": 205.25
+        },
+        {
+          "x": 790.25,
+          "y": 206.5
+        },
+        {
+          "x": 801.25,
+          "y": 199.25
+        },
+        {
+          "x": 805,
+          "y": 190.25
+        },
+        {
+          "x": 803.25,
+          "y": 179.75
+        },
+        {
+          "x": 763,
+          "y": 96
+        }
+      ],
+      "holes": [
+        [
+          {
+            "x": 750.25,
+            "y": 155.5
+          },
+          {
+            "x": 756.25,
+            "y": 166.75
+          },
+          {
+            "x": 755.75,
+            "y": 171.75
+          },
+          {
+            "x": 514,
+            "y": 410.75
+          },
+          {
+            "x": 508.5,
+            "y": 410.75
+          },
+          {
+            "x": 506,
+            "y": 407.75
+          },
+          {
+            "x": 493.25,
+            "y": 329.5
+          },
+          {
+            "x": 485.75,
+            "y": 303.75
+          },
+          {
+            "x": 486.25,
+            "y": 298.75
+          },
+          {
+            "x": 743,
+            "y": 156.25
+          }
+        ]
+      ]
+    },
+    {
+      "body": "seatstay",
+      "path": [
+        {
+          "x": 487.25,
+          "y": 363
+        },
+        {
+          "x": 481.5,
+          "y": 357
+        },
+        {
+          "x": 472.5,
+          "y": 357
+        },
+        {
+          "x": 464.75,
+          "y": 363.5
+        },
+        {
+          "x": 285.25,
+          "y": 440.75
+        },
+        {
+          "x": 277.25,
+          "y": 440.75
+        },
+        {
+          "x": 272,
+          "y": 445.75
+        },
+        {
+          "x": 272,
+          "y": 454.25
+        },
+        {
+          "x": 277.25,
+          "y": 459.25
+        },
+        {
+          "x": 284.75,
+          "y": 459.25
+        },
+        {
+          "x": 292.25,
+          "y": 452
+        },
+        {
+          "x": 472,
+          "y": 377.5
+        },
+        {
+          "x": 481.5,
+          "y": 377
+        },
+        {
+          "x": 487.25,
+          "y": 371
+        }
+      ]
+    },
+    {
+      "body": "chainstay",
+      "path": [
+        {
+          "x": 232.5,
+          "y": 445
+        },
+        {
+          "x": 233.75,
+          "y": 454.5
+        },
+        {
+          "x": 242.5,
+          "y": 460.75
+        },
+        {
+          "x": 252,
+          "y": 460
+        },
+        {
+          "x": 441.75,
+          "y": 488
+        },
+        {
+          "x": 464.75,
+          "y": 507.25
+        },
+        {
+          "x": 469.25,
+          "y": 509
+        },
+        {
+          "x": 475.25,
+          "y": 507.25
+        },
+        {
+          "x": 479,
+          "y": 501.5
+        },
+        {
+          "x": 477.25,
+          "y": 494.75
+        },
+        {
+          "x": 466.75,
+          "y": 483.25
+        },
+        {
+          "x": 465.5,
+          "y": 472.25
+        },
+        {
+          "x": 462.25,
+          "y": 468.5
+        },
+        {
+          "x": 456.5,
+          "y": 466
+        },
+        {
+          "x": 292.25,
+          "y": 443.5
+        },
+        {
+          "x": 284.25,
+          "y": 439.5
+        },
+        {
+          "x": 272.25,
+          "y": 440.75
+        },
+        {
+          "x": 256,
+          "y": 438.5
+        },
+        {
+          "x": 246.25,
+          "y": 435.25
+        },
+        {
+          "x": 237.75,
+          "y": 437.25
+        }
+      ]
+    },
+    {
+      "body": "lowerLink",
+      "path": [
+        {
+          "x": 491.75,
+          "y": 407.25
+        },
+        {
+          "x": 483,
+          "y": 408.75
+        },
+        {
+          "x": 478.75,
+          "y": 416.25
+        },
+        {
+          "x": 460.25,
+          "y": 497.5
+        },
+        {
+          "x": 461,
+          "y": 504.5
+        },
+        {
+          "x": 467,
+          "y": 509.5
+        },
+        {
+          "x": 472.75,
+          "y": 509.5
+        },
+        {
+          "x": 477.25,
+          "y": 506.5
+        },
+        {
+          "x": 516.5,
+          "y": 456.5
+        },
+        {
+          "x": 519,
+          "y": 450.5
+        },
+        {
+          "x": 517.5,
+          "y": 442.75
+        },
+        {
+          "x": 497.25,
+          "y": 411.5
+        }
+      ]
+    }
+  ],
+  "geometry": {
+    "frame": {
+      "stack": 641,
+      "reach": 480,
+      "headAngle": 63.25,
+      "seatAngle": 77,
+      "headTubeLength": 130,
+      "seatTubeLength": 410,
+      "chainstayLength": 442.5,
+      "bbDrop": 20
+    },
+    "fork": {
+      "axleToCrown": 583,
+      "offset": 44,
+      "lowerHeadsetStack": 0,
+      "travel": 170,
+      "spring": {
+        "type": "air",
+        "pistonDiameter": 28,
+        "positiveLength": 240,
+        "negativeLength": 40,
+        "spacerVolume": 8,
+        "spacers": 0,
+        "maxSpacers": 4
+      }
+    },
+    "wheels": {
+      "front": {
+        "rim": "29",
+        "tyreWidth": 64
+      },
+      "rear": {
+        "rim": "29",
+        "tyreWidth": 61
+      }
+    },
+    "published": {
+      "wheelbase": 1285,
+      "trail": 140,
+      "bbHeight": 355,
+      "effectiveTopTube": 628
+    },
+    "drivetrain": {
+      "chainring": 32,
+      "cogs": [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52]
+    }
+  }
+}
