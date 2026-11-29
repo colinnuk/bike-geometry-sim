@@ -178,224 +178,170 @@
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.038771,
-                "v": 0.21286
+                "u": 0.040859,
+                "v": 0.211897
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.015652,
-                "v": 0.162756
+                "u": 0.016938,
+                "v": 0.154567
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.018241,
-                "v": -0.051141
+                "u": 0.165691,
+                "v": -0.423038
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.043937,
-                "v": -0.083255
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.164056,
-                "v": -0.108295
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.149931,
-                "v": -0.182807
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.196182,
-                "v": -0.214277
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.140949,
-                "v": -0.290077
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.0902,
-                "v": -0.246403
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.129377,
-                "v": -0.183451
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.030457,
-                "v": -0.178321
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.013124,
-                "v": -0.281739
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.052312,
-                "v": -0.350465
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.02534,
-                "v": -0.408919
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.032414,
-                "v": -0.503342
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.124271,
-                "v": -0.545727
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.142261,
-                "v": -0.594543
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.178921,
-                "v": -1.107764
+                "u": 0.117367,
+                "v": -0.555202
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.490892,
-                "v": 0.194476
+                "u": 0.497255,
+                "v": 0.156901
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.435173,
-                "v": 0.123003
+                "u": 0.48095,
+                "v": 0.126014
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.217108,
-                "v": 0.209183
+                "u": 0.444839,
+                "v": 0.112425
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.171089,
-                "v": 0.114601
+                "u": 0.205099,
+                "v": 0.194211
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.242562,
-                "v": 0.058883
+                "u": 0.138101,
+                "v": 0.196928
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.215679,
-                "v": 0.018329
+                "u": 0.09527,
+                "v": 0.173201
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.163604,
-                "v": 0.027832
+                "u": 0.0727,
+                "v": 0.142297
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.132881,
-                "v": -0.018515
+                "u": 0.064222,
+                "v": 0.06661
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.169594,
-                "v": -0.051192
+                "u": 0.08795,
+                "v": 0.023779
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.217698,
-                "v": -0.016366
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.398248,
-                "v": 0.179224
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.280559,
-                "v": 0.215544
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.159029,
-                "v": 0.246071
-              },
-              {
-                "a": "rockerFrame",
-                "b": "idler",
-                "u": 0.373625,
-                "v": -0.177188
-              },
-              {
-                "a": "rockerFrame",
-                "b": "idler",
-                "u": 0.384301,
-                "v": -0.154549
+                "u": 0.14009,
+                "v": -0.010785
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -9.602574,
-                "v": -15.202862
+                "u": -7.110051,
+                "v": -7.679796
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -5.903218,
-                "v": -4.210491
+                "u": -4.552127,
+                "v": -5.603498
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -2.585181,
-                "v": 6.997494
+                "u": -0.431986,
+                "v": -6.549295
               },
               {
                 "a": "mainPivot",
                 "b": "idler",
-                "u": -0.279881,
-                "v": -17.392932
+                "u": -1.635531,
+                "v": 6.019233
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -3.774704,
+                "v": 4.46101
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -5.283999,
+                "v": 1.791775
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -5.516576,
+                "v": -0.844516
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -4.38958,
+                "v": -3.746327
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -2.520414,
+                "v": -5.558084
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": -0.997519,
+                "v": 7.357855
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": -1.818056,
+                "v": 8.576674
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": 0.123446,
+                "v": 17.795209
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -0.582833,
+                "v": -19.486192
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -2.468962,
+                "v": -19.929406
               },
               {
                 "a": "mainPivot",
@@ -406,32 +352,14 @@
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": 0.410206,
-                "v": 0.374886
+                "u": 0.405274,
+                "v": 0.375581
               },
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": 0.293226,
-                "v": 0.401414
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.163749,
-                "v": 0.339164
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.094701,
-                "v": 0.348884
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.035373,
-                "v": 0.427653
+                "u": 0.275617,
+                "v": 0.401378
               },
               {
                 "a": "bb",
@@ -442,8 +370,8 @@
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": -0.431827,
-                "v": 0.181577
+                "u": -0.43464,
+                "v": 0.179458
               },
               {
                 "a": "bb",
@@ -460,20 +388,8 @@
               {
                 "a": "bb",
                 "b": "shockFrameEye",
-                "u": -0.165891,
-                "v": -0.432357
-              },
-              {
-                "a": "bb",
-                "b": "shockFrameEye",
-                "u": 0.008816,
-                "v": -0.478079
-              },
-              {
-                "a": "bb",
-                "b": "shockFrameEye",
-                "u": 0.202678,
-                "v": -0.640819
+                "u": 0.220148,
+                "v": -0.645391
               },
               {
                 "a": "shockFrameEye",
@@ -484,38 +400,38 @@
               {
                 "a": "shockFrameEye",
                 "b": "bb",
-                "u": 0.321203,
-                "v": 0.628531
+                "u": 0.16606,
+                "v": 0.594464
               },
               {
                 "a": "shockFrameEye",
-                "b": "idler",
-                "u": -1.140575,
-                "v": 0.362031
+                "b": "bb",
+                "u": 0.060707,
+                "v": 0.673371
               },
               {
                 "a": "shockFrameEye",
-                "b": "idler",
-                "u": -1.212502,
-                "v": 0.208682
+                "b": "bb",
+                "u": -0.022211,
+                "v": 0.701294
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": -0.151394,
-                "v": 0.887996
+                "u": 0.041836,
+                "v": 0.368367
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": 0.048415,
-                "v": 0.421039
+                "u": 0.046175,
+                "v": 0.328382
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": 0.016313,
-                "v": 0.263664
+                "u": 0.015349,
+                "v": 0.261576
               },
               {
                 "a": "headTubeBottom",
@@ -527,324 +443,118 @@
             "holes": [
               [
                 {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.411943,
-                  "v": 0.769859
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.345138,
-                  "v": 0.800685
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.021346,
-                  "v": 1.41601
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.014271,
-                  "v": 1.510432
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.057676,
-                  "v": 1.574017
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.198373,
-                  "v": 1.861769
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.209945,
-                  "v": 1.968395
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.281892,
-                  "v": 2.03198
-                },
-                {
-                  "a": "rockerFrame",
+                  "a": "headTubeTop",
                   "b": "headTubeBottom",
-                  "u": 0.486651,
-                  "v": -0.105452
+                  "u": 0.430023,
+                  "v": -0.552604
                 },
                 {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.175973,
-                  "v": 1.602815
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.489599,
+                  "v": -0.549708
                 },
                 {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.212821,
-                  "v": 1.547398
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.269671,
-                  "v": 1.548437
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.318669,
-                  "v": 1.467534
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.305334,
-                  "v": 1.429897
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.349244,
-                  "v": 1.41434
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.394192,
-                  "v": 1.341933
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.37014,
-                  "v": 1.293973
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.400714,
-                  "v": 1.240779
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.459392,
-                  "v": 1.227049
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.495659,
-                  "v": -1.154642
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.434759,
-                  "v": -1.147185
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.27339,
-                  "v": -0.885264
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.262028,
-                  "v": -0.817697
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.220341,
-                  "v": -0.795867
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.46704,
+                  "v": 0.587441
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -1.095559,
-                  "v": -0.56376
+                  "u": -0.444163,
+                  "v": -0.017792
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.968569,
-                  "v": -0.495182
+                  "u": -0.38413,
+                  "v": 0.020043
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.95338,
-                  "v": -0.397231
+                  "u": -0.314129,
+                  "v": 0.012198
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.300058,
-                  "v": 0.309933
+                  "u": -0.272539,
+                  "v": -0.026851
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.229973,
-                  "v": 0.309096
+                  "u": -0.221607,
+                  "v": -0.164145
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.216961,
-                  "v": 0.224827
+                  "u": -0.050402,
+                  "v": -0.208247
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.346128,
-                  "v": -0.025972
+                  "u": 0.02323,
+                  "v": -0.205622
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.249516,
-                  "v": -0.153297
+                  "u": 0.157144,
+                  "v": -0.144136
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.025076,
-                  "v": -0.14196
+                  "u": 0.23199,
+                  "v": -0.039888
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": 0.130115,
-                  "v": -0.0597
+                  "u": 0.347462,
+                  "v": -0.055287
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": 0.172836,
-                  "v": -0.004134
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.174845,
-                  "v": 0.16407
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.245935,
-                  "v": 0.247335
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.302003,
-                  "v": 0.246665
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "idler",
-                  "u": 0.38704,
-                  "v": 0.063416
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "idler",
-                  "u": 0.131199,
-                  "v": -0.009647
+                  "u": 0.378456,
+                  "v": -0.101219
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.138529,
-                  "v": -0.023872
+                  "u": 0.34966,
+                  "v": -0.038742
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.327823,
-                  "v": -0.166033
+                  "u": 0.387349,
+                  "v": -0.076236
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.299838,
-                  "v": -0.522746
+                  "u": 0.385983,
+                  "v": -0.106602
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "seatTubeTop",
+                  "u": 0.344243,
+                  "v": -0.179003
                 },
                 {
                   "a": "headTubeTop",
                   "b": "headTubeBottom",
-                  "u": 0.374828,
-                  "v": -1.056359
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.421699,
-                  "v": -0.845027
-                }
-              ],
-              [
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.403041,
-                  "v": -0.5123
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.451857,
-                  "v": -0.494311
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.481338,
-                  "v": 0.525136
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.428013,
-                  "v": 0.651029
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.443426,
-                  "v": 0.684431
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.442886,
-                  "v": -0.733259
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.392782,
-                  "v": -0.71014
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.376713,
-                  "v": -0.59131
+                  "u": 0.38892,
+                  "v": -0.619732
                 }
               ]
             ]
@@ -853,136 +563,82 @@
             "body": "rocker",
             "path": [
               {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": -0.153362,
-                "v": 0.058182
+                "u": -0.158094,
+                "v": 0.152509
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.202155,
+                "v": 0.013545
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.193062,
+                "v": -0.046576
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.128792,
+                "v": -0.141883
               },
               {
                 "a": "seatstayRocker",
                 "b": "rockerFrame",
-                "u": -0.067146,
-                "v": 0.140231
+                "u": -0.091475,
+                "v": 0.119592
               },
               {
                 "a": "seatstayRocker",
                 "b": "rockerFrame",
-                "u": 0.307002,
-                "v": 0.312909
+                "u": -0.155251,
+                "v": 0.035633
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.150675,
+                "v": -0.073511
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.094495,
+                "v": -0.144102
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.006428,
+                "v": -0.171285
               },
               {
                 "a": "rockerFrame",
                 "b": "shockRockerEye",
-                "u": 0.394357,
-                "v": 0.588191
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.133527,
-                "v": -0.30969
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.086986,
-                "v": -0.168965
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.158243,
-                "v": -0.082172
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.18851,
-                "v": 0.096321
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.128369,
-                "v": 0.183676
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.026677,
-                "v": 0.231333
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.081121,
-                "v": 0.216996
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.198181,
-                "v": 0.109759
+                "u": -0.109601,
+                "v": -0.133199
               },
               {
                 "a": "rockerFrame",
                 "b": "shockRockerEye",
-                "u": 0.264018,
-                "v": 0.011983
+                "u": 0.020505,
+                "v": -0.182785
               },
               {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": 0.069883,
-                "v": -0.176426
-              },
-              {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": -0.04976,
-                "v": -0.169486
-              },
-              {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": -0.178562,
-                "v": -0.069555
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatstayRocker",
-                "u": 0.149395,
-                "v": 0.079265
-              },
-              {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": 0.323438,
-                "v": -0.078895
+                "u": 0.01096,
+                "v": 0.230387
               },
               {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": 0.277216,
-                "v": -0.047227
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": 0.014123,
-                "v": -0.192888
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": -0.099748,
-                "v": -0.152695
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": -0.159884,
-                "v": -0.054324
+                "u": -0.106549,
+                "v": 0.201458
               }
             ],
             "holes": [
@@ -990,44 +646,50 @@
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.331263,
-                  "v": -0.283872
+                  "u": 0.427384,
+                  "v": -0.338383
                 },
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.356063,
-                  "v": -0.218721
+                  "u": 0.411997,
+                  "v": -0.261753
                 },
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.462099,
-                  "v": -0.151913
+                  "u": 0.448643,
+                  "v": -0.189204
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.332194,
-                  "v": 0.269142
+                  "u": 0.459985,
+                  "v": 0.164443
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.280285,
-                  "v": 0.351579
+                  "u": 0.381912,
+                  "v": 0.209947
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.305072,
-                  "v": 0.416533
+                  "u": 0.36278,
+                  "v": 0.292553
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.418518,
-                  "v": 0.471692
+                  "u": 0.414155,
+                  "v": 0.374279
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "shockRockerEye",
+                  "u": 0.490785,
+                  "v": 0.389666
                 }
               ]
             ]
@@ -1038,347 +700,235 @@
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.024273,
-                "v": -0.044757
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.308439,
-                "v": 0.716778
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.258238,
-                "v": 0.688223
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.215163,
-                "v": 0.722971
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.378602,
-                "v": 0.786691
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.207717,
-                "v": 0.481006
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.159867,
-                "v": 0.47361
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.103602,
-                "v": 0.544002
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.050118,
-                "v": 0.524261
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.071993,
-                "v": 0.299678
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.091404,
-                "v": 0.138454
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.159895,
-                "v": 0.022154
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.129528,
-                "v": -0.088118
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.048908,
-                "v": -0.169711
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.178637,
-                "v": -0.045621
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.420281,
-                "v": -0.101799
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.025793,
-                "v": 0.131247
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.084478,
-                "v": 0.100879
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.147387,
-                "v": -0.0032
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.127376,
-                "v": -0.167836
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.059464,
-                "v": -0.324952
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.030617,
-                "v": -0.322295
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.362024,
-                "v": -0.453373
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.407,
-                "v": -0.548155
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.370259,
-                "v": -0.723506
+                "u": -0.01198,
+                "v": 0.007502
               },
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.041315,
-                "v": 0.030585
+                "u": -0.014232,
+                "v": -0.008948
               },
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.001197,
-                "v": 0.050356
+                "u": -0.008883,
+                "v": -0.025608
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.000515,
+                "v": -0.037491
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.018023,
+                "v": -0.046411
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.280547,
+                "v": 0.69639
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.25952,
+                "v": 0.622911
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.290506,
+                "v": 0.517916
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.279683,
+                "v": 0.478539
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.136357,
+                "v": 0.088965
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.161008,
+                "v": -0.016139
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.102778,
+                "v": -0.126338
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.047139,
+                "v": -0.153916
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.018362,
+                "v": -0.160145
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.006868,
+                "v": 0.134406
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.06102,
+                "v": 0.119564
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.121701,
+                "v": 0.064383
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.144686,
+                "v": -0.017379
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.114355,
+                "v": -0.099875
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.385077,
+                "v": -0.619435
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.395413,
+                "v": -0.661164
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.039546,
+                "v": 0.033046
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.007074,
+                "v": 0.030362
               }
-            ],
-            "holes": [
-              [
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.206656,
-                  "v": 0.318757
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.322996,
-                  "v": 0.442452
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.412197,
-                  "v": 0.475207
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.44549,
-                  "v": 0.467237
-                },
-                {
-                  "a": "horstPivot",
-                  "b": "rearAxle",
-                  "u": 0.489037,
-                  "v": -0.288925
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.291388,
-                  "v": 0.198128
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.254863,
-                  "v": 0.215036
-                }
-              ]
             ]
           },
           {
             "body": "chainstay",
             "path": [
               {
-                "a": "horstPivot",
-                "b": "mainPivot",
-                "u": -0.012515,
-                "v": -0.05065
-              },
-              {
-                "a": "horstPivot",
-                "b": "mainPivot",
-                "u": 0.378538,
-                "v": -0.041733
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.06394,
+                "v": -0.000737
               },
               {
                 "a": "mainPivot",
                 "b": "horstPivot",
-                "u": 0.174787,
-                "v": 0.055416
+                "u": -0.046144,
+                "v": -0.045339
               },
               {
                 "a": "mainPivot",
                 "b": "horstPivot",
-                "u": 0.08488,
-                "v": 0.055306
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.021651,
-                "v": 0.06201
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.031737,
-                "v": 0.048394
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.059476,
-                "v": 0.014734
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.053892,
-                "v": -0.030912
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.007531,
-                "v": -0.064738
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.080733,
-                "v": -0.059926
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.165926,
-                "v": -0.061491
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.188224,
-                "v": -0.072105
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.277841,
-                "v": -0.056221
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.312873,
-                "v": -0.072935
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.391431,
-                "v": -0.055666
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.440684,
-                "v": -0.075272
+                "u": -0.002778,
+                "v": -0.065041
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.464984,
-                "v": 0.057713
+                "u": -0.004452,
+                "v": 0.066637
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.423628,
-                "v": 0.077442
+                "u": -0.031426,
+                "v": 0.053104
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.364006,
-                "v": 0.058955
+                "u": -0.049808,
+                "v": 0.024784
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.09413,
-                "v": 0.066535
+                "u": -0.056841,
+                "v": -0.0002
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.069998,
-                "v": 0.007685
+                "u": -0.041956,
+                "v": -0.036596
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.031456,
-                "v": -0.040351
+                "u": -0.023574,
+                "v": -0.049265
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.003801,
+                "v": -0.05284
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": 0.024474,
+                "v": -0.046785
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.032536,
+                "v": 0.049973
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.004737,
+                "v": 0.059916
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.044657,
+                "v": 0.043808
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.061152,
+                "v": 0.019449
               }
             ]
           }
@@ -1602,224 +1152,170 @@
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.038771,
-                "v": 0.21286
+                "u": 0.040859,
+                "v": 0.211897
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.015652,
-                "v": 0.162756
+                "u": 0.016938,
+                "v": 0.154567
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.018241,
-                "v": -0.051141
+                "u": 0.165691,
+                "v": -0.423038
               },
               {
                 "a": "headTubeTop",
                 "b": "headTubeBottom",
-                "u": 0.043937,
-                "v": -0.083255
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.164056,
-                "v": -0.108295
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.149931,
-                "v": -0.182807
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.196182,
-                "v": -0.214277
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.140949,
-                "v": -0.290077
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.0902,
-                "v": -0.246403
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.129377,
-                "v": -0.183451
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.030457,
-                "v": -0.178321
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.013124,
-                "v": -0.281739
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.052312,
-                "v": -0.350465
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.02534,
-                "v": -0.408919
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.032414,
-                "v": -0.503342
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.124271,
-                "v": -0.545727
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.142261,
-                "v": -0.594543
-              },
-              {
-                "a": "headTubeTop",
-                "b": "headTubeBottom",
-                "u": 0.178921,
-                "v": -1.107764
+                "u": 0.117367,
+                "v": -0.555202
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.490892,
-                "v": 0.194476
+                "u": 0.497255,
+                "v": 0.156901
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.435173,
-                "v": 0.123003
+                "u": 0.48095,
+                "v": 0.126014
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.217108,
-                "v": 0.209183
+                "u": 0.444839,
+                "v": 0.112425
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.171089,
-                "v": 0.114601
+                "u": 0.205099,
+                "v": 0.194211
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.242562,
-                "v": 0.058883
+                "u": 0.138101,
+                "v": 0.196928
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.215679,
-                "v": 0.018329
+                "u": 0.09527,
+                "v": 0.173201
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.163604,
-                "v": 0.027832
+                "u": 0.0727,
+                "v": 0.142297
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.132881,
-                "v": -0.018515
+                "u": 0.064222,
+                "v": 0.06661
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.169594,
-                "v": -0.051192
+                "u": 0.08795,
+                "v": 0.023779
               },
               {
                 "a": "seatTubeTop",
                 "b": "rockerFrame",
-                "u": 0.217698,
-                "v": -0.016366
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.398248,
-                "v": 0.179224
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.280559,
-                "v": 0.215544
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatTubeTop",
-                "u": 0.159029,
-                "v": 0.246071
-              },
-              {
-                "a": "rockerFrame",
-                "b": "idler",
-                "u": 0.373625,
-                "v": -0.177188
-              },
-              {
-                "a": "rockerFrame",
-                "b": "idler",
-                "u": 0.384301,
-                "v": -0.154549
+                "u": 0.14009,
+                "v": -0.010785
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -9.602574,
-                "v": -15.202862
+                "u": -7.110051,
+                "v": -7.679796
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -5.903218,
-                "v": -4.210491
+                "u": -4.552127,
+                "v": -5.603498
               },
               {
                 "a": "idler",
                 "b": "mainPivot",
-                "u": -2.585181,
-                "v": 6.997494
+                "u": -0.431986,
+                "v": -6.549295
               },
               {
                 "a": "mainPivot",
                 "b": "idler",
-                "u": -0.279881,
-                "v": -17.392932
+                "u": -1.635531,
+                "v": 6.019233
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -3.774704,
+                "v": 4.46101
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -5.283999,
+                "v": 1.791775
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -5.516576,
+                "v": -0.844516
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -4.38958,
+                "v": -3.746327
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -2.520414,
+                "v": -5.558084
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": -0.997519,
+                "v": 7.357855
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": -1.818056,
+                "v": 8.576674
+              },
+              {
+                "a": "idler",
+                "b": "mainPivot",
+                "u": 0.123446,
+                "v": 17.795209
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -0.582833,
+                "v": -19.486192
+              },
+              {
+                "a": "mainPivot",
+                "b": "idler",
+                "u": -2.468962,
+                "v": -19.929406
               },
               {
                 "a": "mainPivot",
@@ -1830,32 +1326,14 @@
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": 0.410206,
-                "v": 0.374886
+                "u": 0.405274,
+                "v": 0.375581
               },
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": 0.293226,
-                "v": 0.401414
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.163749,
-                "v": 0.339164
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.094701,
-                "v": 0.348884
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": 0.035373,
-                "v": 0.427653
+                "u": 0.275617,
+                "v": 0.401378
               },
               {
                 "a": "bb",
@@ -1866,8 +1344,8 @@
               {
                 "a": "bb",
                 "b": "mainPivot",
-                "u": -0.431827,
-                "v": 0.181577
+                "u": -0.43464,
+                "v": 0.179458
               },
               {
                 "a": "bb",
@@ -1883,21 +1361,9 @@
               },
               {
                 "a": "bb",
-                "b": "mainPivot",
-                "u": -0.46611,
-                "v": -0.276334
-              },
-              {
-                "a": "bb",
-                "b": "mainPivot",
-                "u": -0.338978,
-                "v": -0.445124
-              },
-              {
-                "a": "bb",
                 "b": "shockFrameEye",
-                "u": 0.127786,
-                "v": -0.591471
+                "u": 0.143062,
+                "v": -0.597038
               },
               {
                 "a": "bb",
@@ -1908,38 +1374,38 @@
               {
                 "a": "shockFrameEye",
                 "b": "bb",
-                "u": 0.44439,
-                "v": 0.620498
+                "u": 0.302456,
+                "v": 0.603008
               },
               {
                 "a": "shockFrameEye",
-                "b": "idler",
-                "u": -1.04304,
-                "v": 0.897875
+                "b": "bb",
+                "u": 0.214654,
+                "v": 0.6826
               },
               {
                 "a": "shockFrameEye",
-                "b": "idler",
-                "u": -1.153211,
-                "v": 0.76305
+                "b": "bb",
+                "u": 0.142676,
+                "v": 0.714603
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": -0.151394,
-                "v": 0.887996
+                "u": 0.041836,
+                "v": 0.368367
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": 0.048415,
-                "v": 0.421039
+                "u": 0.046175,
+                "v": 0.328382
               },
               {
                 "a": "headTubeBottom",
                 "b": "headTubeTop",
-                "u": 0.016313,
-                "v": 0.263664
+                "u": 0.015349,
+                "v": 0.261576
               },
               {
                 "a": "headTubeBottom",
@@ -1951,324 +1417,118 @@
             "holes": [
               [
                 {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.411943,
-                  "v": 0.769859
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.345138,
-                  "v": 0.800685
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.021346,
-                  "v": 1.41601
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.014271,
-                  "v": 1.510432
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.057676,
-                  "v": 1.574017
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.198373,
-                  "v": 1.861769
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.209945,
-                  "v": 1.968395
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": -0.281892,
-                  "v": 2.03198
-                },
-                {
-                  "a": "rockerFrame",
+                  "a": "headTubeTop",
                   "b": "headTubeBottom",
-                  "u": 0.486651,
-                  "v": -0.105452
+                  "u": 0.430023,
+                  "v": -0.552604
                 },
                 {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.221283,
-                  "v": 1.809064
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.489599,
+                  "v": -0.549708
                 },
                 {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.262155,
-                  "v": 1.745916
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.326422,
-                  "v": 1.746296
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.38067,
-                  "v": 1.654174
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.365073,
-                  "v": 1.611823
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.414483,
-                  "v": 1.593626
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.464272,
-                  "v": 1.511162
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.436417,
-                  "v": 1.457293
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.47023,
-                  "v": 1.396745
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.463643,
-                  "v": -1.380408
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.413854,
-                  "v": -1.297945
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.345128,
-                  "v": -1.288666
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.166406,
-                  "v": -0.990385
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.154509,
-                  "v": -0.91386
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "rockerFrame",
-                  "u": 0.107698,
-                  "v": -0.888605
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.46704,
+                  "v": 0.587441
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -1.230407,
-                  "v": -0.036304
+                  "u": -0.444095,
+                  "v": 0.344544
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -1.086612,
-                  "v": 0.000202
+                  "u": -0.374759,
+                  "v": 0.3672
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -1.046899,
-                  "v": 0.094036
+                  "u": -0.306946,
+                  "v": 0.341819
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.21823,
-                  "v": 0.63509
+                  "u": -0.275281,
+                  "v": 0.292459
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.148574,
-                  "v": 0.616674
+                  "u": -0.258951,
+                  "v": 0.14282
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.156743,
-                  "v": 0.529405
+                  "u": -0.099346,
+                  "v": 0.055908
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.348419,
-                  "v": 0.311796
+                  "u": -0.025288,
+                  "v": 0.040054
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.284051,
-                  "v": 0.160634
+                  "u": 0.123631,
+                  "v": 0.067753
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": -0.057472,
-                  "v": 0.115634
+                  "u": 0.224393,
+                  "v": 0.152898
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": 0.117869,
-                  "v": 0.158705
+                  "u": 0.335641,
+                  "v": 0.108581
                 },
                 {
                   "a": "shockFrameEye",
                   "b": "idler",
-                  "u": 0.174394,
-                  "v": 0.20338
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.218593,
-                  "v": 0.370552
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.310347,
-                  "v": 0.435722
-                },
-                {
-                  "a": "shockFrameEye",
-                  "b": "idler",
-                  "u": 0.366071,
-                  "v": 0.420989
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.400954,
-                  "v": -0.140844
-                },
-                {
-                  "a": "rockerFrame",
-                  "b": "shockFrameEye",
-                  "u": 0.119731,
-                  "v": -0.077355
+                  "u": 0.355015,
+                  "v": 0.055018
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.138529,
-                  "v": -0.023872
+                  "u": 0.34966,
+                  "v": -0.038742
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.327823,
-                  "v": -0.166033
+                  "u": 0.387349,
+                  "v": -0.076236
                 },
                 {
                   "a": "rockerFrame",
                   "b": "seatTubeTop",
-                  "u": 0.299838,
-                  "v": -0.522746
+                  "u": 0.385983,
+                  "v": -0.106602
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "seatTubeTop",
+                  "u": 0.344243,
+                  "v": -0.179003
                 },
                 {
                   "a": "headTubeTop",
                   "b": "headTubeBottom",
-                  "u": 0.374828,
-                  "v": -1.056359
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.421699,
-                  "v": -0.845027
-                }
-              ],
-              [
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.403041,
-                  "v": -0.5123
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.451857,
-                  "v": -0.494311
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.481338,
-                  "v": 0.525136
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.428013,
-                  "v": 0.651029
-                },
-                {
-                  "a": "headTubeBottom",
-                  "b": "headTubeTop",
-                  "u": 0.443426,
-                  "v": 0.684431
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.442886,
-                  "v": -0.733259
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.392782,
-                  "v": -0.71014
-                },
-                {
-                  "a": "headTubeTop",
-                  "b": "headTubeBottom",
-                  "u": 0.376713,
-                  "v": -0.59131
+                  "u": 0.38892,
+                  "v": -0.619732
                 }
               ]
             ]
@@ -2277,136 +1537,82 @@
             "body": "rocker",
             "path": [
               {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": -0.153353,
-                "v": 0.05808
+                "u": -0.158054,
+                "v": 0.152555
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.202202,
+                "v": 0.013617
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.193078,
+                "v": -0.046569
+              },
+              {
+                "a": "shockRockerEye",
+                "b": "rockerFrame",
+                "u": -0.128731,
+                "v": -0.141832
               },
               {
                 "a": "seatstayRocker",
                 "b": "rockerFrame",
-                "u": -0.067161,
-                "v": 0.140292
+                "u": -0.091427,
+                "v": 0.119595
               },
               {
                 "a": "seatstayRocker",
                 "b": "rockerFrame",
-                "u": 0.307015,
-                "v": 0.312935
+                "u": -0.155247,
+                "v": 0.035575
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.150666,
+                "v": -0.073526
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.094422,
+                "v": -0.144122
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "rockerFrame",
+                "u": -0.006351,
+                "v": -0.171238
               },
               {
                 "a": "rockerFrame",
                 "b": "shockRockerEye",
-                "u": 0.394423,
-                "v": 0.588204
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.133599,
-                "v": -0.30973
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.086966,
-                "v": -0.168948
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.158301,
-                "v": -0.082167
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.188456,
-                "v": 0.09628
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.128288,
-                "v": 0.183617
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": -0.026765,
-                "v": 0.231336
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.081215,
-                "v": 0.217046
-              },
-              {
-                "a": "shockRockerEye",
-                "b": "rockerFrame",
-                "u": 0.198243,
-                "v": 0.109831
+                "u": -0.109607,
+                "v": -0.13318
               },
               {
                 "a": "rockerFrame",
                 "b": "shockRockerEye",
-                "u": 0.263918,
-                "v": 0.011996
+                "u": 0.020439,
+                "v": -0.182841
               },
               {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": 0.069921,
-                "v": -0.176367
-              },
-              {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": -0.049722,
-                "v": -0.169506
-              },
-              {
-                "a": "rockerFrame",
-                "b": "shockRockerEye",
-                "u": -0.178506,
-                "v": -0.069615
-              },
-              {
-                "a": "rockerFrame",
-                "b": "seatstayRocker",
-                "u": 0.149338,
-                "v": 0.079279
-              },
-              {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": 0.323397,
-                "v": -0.07898
+                "u": 0.011055,
+                "v": 0.230382
               },
               {
-                "a": "seatstayRocker",
+                "a": "shockRockerEye",
                 "b": "rockerFrame",
-                "u": 0.277301,
-                "v": -0.047246
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": 0.01412,
-                "v": -0.192803
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": -0.099717,
-                "v": -0.152684
-              },
-              {
-                "a": "seatstayRocker",
-                "b": "rockerFrame",
-                "u": -0.159881,
-                "v": -0.054281
+                "u": -0.106667,
+                "v": 0.20143
               }
             ],
             "holes": [
@@ -2414,44 +1620,50 @@
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.331334,
-                  "v": -0.283821
+                  "u": 0.427471,
+                  "v": -0.338372
                 },
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.356118,
-                  "v": -0.218747
+                  "u": 0.411983,
+                  "v": -0.261651
                 },
                 {
                   "a": "shockRockerEye",
                   "b": "rockerFrame",
-                  "u": 0.462073,
-                  "v": -0.151948
+                  "u": 0.448627,
+                  "v": -0.18916
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.332301,
-                  "v": 0.269102
+                  "u": 0.460032,
+                  "v": 0.164536
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.28015,
-                  "v": 0.351544
+                  "u": 0.382015,
+                  "v": 0.209877
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.305131,
-                  "v": 0.416608
+                  "u": 0.362813,
+                  "v": 0.292429
                 },
                 {
                   "a": "rockerFrame",
                   "b": "shockRockerEye",
-                  "u": 0.418514,
-                  "v": 0.471743
+                  "u": 0.414089,
+                  "v": 0.374253
+                },
+                {
+                  "a": "rockerFrame",
+                  "b": "shockRockerEye",
+                  "u": 0.49081,
+                  "v": 0.389741
                 }
               ]
             ]
@@ -2462,347 +1674,235 @@
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.024277,
-                "v": -0.044777
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.311626,
-                "v": 0.734057
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.260421,
-                "v": 0.705923
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.217386,
-                "v": 0.741555
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.468092,
-                "v": 0.833718
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.291018,
-                "v": 0.527377
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.242589,
-                "v": 0.520451
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.186777,
-                "v": 0.592405
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.13241,
-                "v": 0.573338
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.151294,
-                "v": 0.346028
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.016019,
-                "v": 0.185464
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.086951,
-                "v": 0.068994
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": -0.057828,
-                "v": -0.042779
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.022409,
-                "v": -0.126453
-              },
-              {
-                "a": "rearAxle",
-                "b": "horstPivot",
-                "u": 0.254178,
-                "v": -0.004317
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.338548,
-                "v": -0.138862
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.027926,
-                "v": 0.132243
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.083936,
-                "v": 0.103085
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.148964,
-                "v": -0.001155
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.131104,
-                "v": -0.167807
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": -0.064726,
-                "v": -0.327497
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.026297,
-                "v": -0.326052
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.359292,
-                "v": -0.463219
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.403296,
-                "v": -0.559634
-              },
-              {
-                "a": "horstPivot",
-                "b": "rearAxle",
-                "u": 0.363716,
-                "v": -0.736251
+                "u": -0.012,
+                "v": 0.007511
               },
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.041315,
-                "v": 0.030586
+                "u": -0.014229,
+                "v": -0.008963
               },
               {
                 "a": "seatstayRocker",
                 "b": "horstPivot",
-                "u": 0.001198,
-                "v": 0.050363
+                "u": -0.008875,
+                "v": -0.025603
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.00051,
+                "v": -0.037495
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.018014,
+                "v": -0.046426
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.283089,
+                "v": 0.71383
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.260794,
+                "v": 0.639851
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.290601,
+                "v": 0.533402
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.279094,
+                "v": 0.493795
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.062283,
+                "v": 0.136173
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.088601,
+                "v": 0.030283
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": -0.031381,
+                "v": -0.081859
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.024464,
+                "v": -0.11048
+              },
+              {
+                "a": "rearAxle",
+                "b": "horstPivot",
+                "u": 0.090588,
+                "v": -0.117823
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.008896,
+                "v": 0.135774
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.059933,
+                "v": 0.121731
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.12203,
+                "v": 0.066815
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.146487,
+                "v": -0.015546
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": -0.116996,
+                "v": -0.099222
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.38021,
+                "v": -0.631347
+              },
+              {
+                "a": "horstPivot",
+                "b": "rearAxle",
+                "u": 0.39,
+                "v": -0.673695
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.039563,
+                "v": 0.03306
+              },
+              {
+                "a": "seatstayRocker",
+                "b": "horstPivot",
+                "u": 0.007067,
+                "v": 0.030373
               }
-            ],
-            "holes": [
-              [
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.287616,
-                  "v": 0.363377
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.406976,
-                  "v": 0.486774
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.497488,
-                  "v": 0.518548
-                },
-                {
-                  "a": "horstPivot",
-                  "b": "rearAxle",
-                  "u": 0.46902,
-                  "v": -0.509992
-                },
-                {
-                  "a": "horstPivot",
-                  "b": "rearAxle",
-                  "u": 0.405348,
-                  "v": -0.328916
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.371528,
-                  "v": 0.240307
-                },
-                {
-                  "a": "rearAxle",
-                  "b": "horstPivot",
-                  "u": 0.334873,
-                  "v": 0.25793
-                }
-              ]
             ]
           },
           {
             "body": "chainstay",
             "path": [
               {
-                "a": "horstPivot",
-                "b": "mainPivot",
-                "u": -0.012516,
-                "v": -0.050648
-              },
-              {
-                "a": "horstPivot",
-                "b": "mainPivot",
-                "u": 0.378522,
-                "v": -0.04172
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.063943,
+                "v": -0.000719
               },
               {
                 "a": "mainPivot",
                 "b": "horstPivot",
-                "u": 0.174781,
-                "v": 0.055421
+                "u": -0.046135,
+                "v": -0.045355
               },
               {
                 "a": "mainPivot",
                 "b": "horstPivot",
-                "u": 0.084872,
-                "v": 0.055294
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.021663,
-                "v": 0.061996
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.031725,
-                "v": 0.048371
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.059468,
-                "v": 0.014741
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.053906,
-                "v": -0.030919
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": -0.00752,
-                "v": -0.064722
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.080741,
-                "v": -0.059948
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.165957,
-                "v": -0.061489
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.188232,
-                "v": -0.072097
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.277829,
-                "v": -0.056223
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.312847,
-                "v": -0.072924
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.391402,
-                "v": -0.055661
-              },
-              {
-                "a": "mainPivot",
-                "b": "horstPivot",
-                "u": 0.440666,
-                "v": -0.075252
+                "u": -0.002778,
+                "v": -0.065031
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.465012,
-                "v": 0.057722
+                "u": -0.00446,
+                "v": 0.066625
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.423632,
-                "v": 0.077447
+                "u": -0.031406,
+                "v": 0.05311
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.364016,
-                "v": 0.058963
+                "u": -0.049826,
+                "v": 0.024761
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.094134,
-                "v": 0.066511
+                "u": -0.05685,
+                "v": -0.000213
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.069984,
-                "v": 0.007694
+                "u": -0.041974,
+                "v": -0.036596
               },
               {
                 "a": "horstPivot",
                 "b": "mainPivot",
-                "u": 0.031454,
-                "v": -0.040348
+                "u": -0.023591,
+                "v": -0.049247
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": -0.003802,
+                "v": -0.052821
+              },
+              {
+                "a": "horstPivot",
+                "b": "mainPivot",
+                "u": 0.024488,
+                "v": -0.046776
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": 0.032526,
+                "v": 0.049978
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.004716,
+                "v": 0.059943
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.04466,
+                "v": 0.043803
+              },
+              {
+                "a": "mainPivot",
+                "b": "horstPivot",
+                "u": -0.061137,
+                "v": 0.019433
               }
             ]
           }
