@@ -86,8 +86,11 @@ export type WorkingCopyAction =
   /** The shock's or the fork's spring; spacers are kept whole and within the maximum. */
   | { type: 'setSpring'; end: 'shock' | 'fork'; spring: SpringSpec }
 
-/** Editable tooth counts. */
-export const CHAINRING_RANGE = { min: 20, max: 60 } as const
+/**
+ * Editable tooth counts. Chainrings are edited in even sizes only; a bike file
+ * may still carry an odd one, which stays until the chainring is edited.
+ */
+export const CHAINRING_RANGE = { min: 20, max: 60, step: 2 } as const
 export const COG_RANGE = { min: 9, max: 60 } as const
 
 /** Editable shock sizes (mm). */
@@ -320,9 +323,10 @@ export function workingCopyReducer(
     case 'setChainring': {
       const drivetrain = state.suspension?.drivetrain
       if (!drivetrain || !Number.isFinite(action.teeth)) return state
+      const { step } = CHAINRING_RANGE
       return withDrivetrain(state, {
         ...drivetrain,
-        chainring: teethIn(CHAINRING_RANGE, action.teeth),
+        chainring: teethIn(CHAINRING_RANGE, Math.round(action.teeth / step) * step),
       })
     }
     case 'setCogs': {

@@ -1399,6 +1399,18 @@ describe('Drivetrain', () => {
     expect(screen.getByRole('figure', { name: 'Pedal kickback' }).innerHTML).toBe(kickback)
   })
 
+  it('keeps the chainring to even sizes', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+
+    expect(screen.getByRole('slider', { name: 'Chainring' })).toHaveAttribute('step', '2')
+    const field = screen.getByRole('spinbutton', { name: 'Chainring' })
+    await user.clear(field)
+    await user.type(field, '33{Enter}')
+
+    expect(inputValue('Chainring')).toBe(34)
+  })
+
   it('editing the cogs marks the bike Modified, and the plotted cog follows', async () => {
     const user = userEvent.setup()
     await renderApp()
