@@ -164,3 +164,6 @@ tracing/photos/
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Claude Code dev-server launch configs (machine-specific)
+.claude/launch.json
