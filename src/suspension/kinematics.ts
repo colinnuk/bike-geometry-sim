@@ -72,7 +72,9 @@ export interface KinematicsError {
 }
 
 export type SweepResult = { ok: true; sweep: Sweep } | { ok: false; error: KinematicsError }
-export type PoseResult = { ok: true; pose: LinkagePose } | { ok: false; error: KinematicsError }
+/** A pose solved exactly at a stroke, with its bodies' instant centres there. */
+export type ExactPose = LinkagePose & Pick<SuspensionSample, 'instantCentres'>
+export type PoseResult = { ok: true; pose: ExactPose } | { ok: false; error: KinematicsError }
 
 interface MovingBody {
   id: string
@@ -600,7 +602,9 @@ export function checkSuspension(
 
 /**
  * Solves the linkage exactly at `stroke` (clamped to the shock's stroke),
- * warm-started from the nearest sample of `sweep` (a sweep of the same suspension).
+ * warm-started from the nearest sample of `sweep` (a sweep of the same
+ * suspension), with the instant centres there: interpolating them between
+ * samples would go wrong where one passes through infinity.
  */
 export function poseAtStroke(suspension: Suspension, sweep: Sweep, stroke: number): PoseResult {
   const prepared = prepare(suspension)
@@ -613,9 +617,21 @@ export function poseAtStroke(suspension: Suspension, sweep: Sweep, stroke: numbe
   const nearest = sweep.samples.reduce((best, sample) =>
     Math.abs(sample.stroke - s) < Math.abs(best.stroke - s) ? sample : best,
   )
-  const result = newton(model, unknownsOf(model, nearest), suspension.shock.eyeToEye - s)
+  const shockLength = suspension.shock.eyeToEye - s
+  const result = newton(model, unknownsOf(model, nearest), shockLength)
   if (!result.ok) return { ok: false, error: assemblyError(s, result.culprit) }
-  return { ok: true, pose: poseOf(model, result.q, s, first.rearAxle.y - first.wheelTravel) }
+  const v = velocity(model, result.q, shockLength)
+  if (!v) return { ok: false, error: assemblyError(s, 'linkage') }
+  return {
+    ok: true,
+    pose: {
+      ...poseOf(model, result.q, s, first.rearAxle.y - first.wheelTravel),
+      instantCentres: {
+        axle: instantCentre(model, result.q, v, model.axleBody),
+        caliper: instantCentre(model, result.q, v, model.caliperBody),
+      },
+    },
+  }
 }
 
 /** Chain pitch (mm): half an inch. */

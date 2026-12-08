@@ -13,6 +13,9 @@ interface Props {
   onLinkTravel: (value: boolean) => void
   playing: boolean
   onPlaying: (value: boolean) => void
+  /** Whether the drawing shows the rear's virtual pivot; offered only with a rear linkage. */
+  showVirtualPivot: boolean
+  onShowVirtualPivot: (value: boolean) => void
 }
 
 /** Linked or animated travel lands between steps; show it to 0.1 mm. */
@@ -32,6 +35,8 @@ export default function TravelControls({
   onLinkTravel,
   playing,
   onPlaying,
+  showVirtualPivot,
+  onShowVirtualPivot,
 }: Props) {
   if (forkTravel === null && shockStroke === null) return null
   return (
@@ -72,6 +77,16 @@ export default function TravelControls({
           value={shown(frontTravel)}
           onChange={onFrontTravel}
         />
+      )}
+      {shockStroke !== null && (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={showVirtualPivot}
+            onChange={(e) => onShowVirtualPivot(e.target.checked)}
+          />
+          Show virtual pivot
+        </label>
       )}
     </fieldset>
   )

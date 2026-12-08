@@ -33,6 +33,8 @@ const riderSchema = z.object({
   frontSag: z.number().finite(),
   riderWeight: z.number().finite(),
   rearBias: z.number().finite(),
+  /** Optional: sessions saved before it existed still parse. */
+  showVirtualPivot: z.boolean().optional(),
 })
 
 const savedSchema = z.object({
@@ -102,6 +104,7 @@ export function sessionFrom(state: AppState, previous: SavedSession | null): Sav
       frontSag: state.frontSag,
       riderWeight: state.riderWeight,
       rearBias: state.rearBias,
+      showVirtualPivot: state.showVirtualPivot,
     },
   }
 }

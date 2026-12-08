@@ -194,6 +194,19 @@ describe('poseAtStroke', () => {
     expect(pose.rearAxle).toEqual(pose.points.axle)
   })
 
+  it('gives the instant centres at the stroke, as the sweep has them at its samples', () => {
+    const suspension = fourBar({ x: -400, y: 100 })
+    const sweep = okSweep(suspension)
+    for (const sample of [sweep.samples[0]!, sweep.samples[37]!, sweep.samples.at(-1)!]) {
+      const result = poseAtStroke(suspension, sweep, sample.stroke)
+      if (!result.ok) throw new Error(result.error.message)
+      const [ic, expected] = [result.pose.instantCentres.axle, sample.instantCentres.axle]
+      if (ic?.kind !== 'point' || expected?.kind !== 'point') throw new Error('expected points')
+      expect(ic.x).toBeCloseTo(expected.x, 6)
+      expect(ic.y).toBeCloseTo(expected.y, 6)
+    }
+  })
+
   it('clamps to the shock stroke', () => {
     const suspension = singlePivot()
     const sweep = okSweep(suspension)

@@ -302,6 +302,8 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
                 onLinkTravel={(value) => dispatch({ type: 'setLinkTravel', value })}
                 playing={playing}
                 onPlaying={setPlaying}
+                showVirtualPivot={state.showVirtualPivot}
+                onShowVirtualPivot={(value) => dispatch({ type: 'setShowVirtualPivot', value })}
               />
               <ChipControls
                 chips={workingCopy.suspension?.chips ?? []}
@@ -379,6 +381,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
               <BikeCanvas
                 points={pose.points}
                 linkage={pose.linkage}
+                showVirtualPivot={state.showVirtualPivot}
                 bounds={bounds ?? undefined}
                 fitKey={selection && fitKey(selection)}
                 handles={handles}

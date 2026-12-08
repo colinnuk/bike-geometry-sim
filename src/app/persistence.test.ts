@@ -83,6 +83,19 @@ describe('session persistence', () => {
     expect(state.configurationId).toBe(TRAIL.defaultConfiguration)
   })
 
+  it('restores the virtual pivot toggle, off for a session saved before it existed', () => {
+    const rider = { linkTravel: true, rearSag: 30, frontSag: 20, riderWeight: 80, rearBias: 60 }
+    expect(withRider(initialAppState, { ...rider, showVirtualPivot: true }).showVirtualPivot).toBe(
+      true,
+    )
+    expect(withRider({ ...initialAppState, showVirtualPivot: true }, rider).showVirtualPivot).toBe(
+      false,
+    )
+    const saved = sessionFrom({ ...onTrail(), showVirtualPivot: true }, null)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+    expect(readSession(localStorage)?.rider.showVirtualPivot).toBe(true)
+  })
+
   it('clamps restored rider settings to the slider ranges', () => {
     const state = withRider(initialAppState, {
       linkTravel: false,
