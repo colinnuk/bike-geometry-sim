@@ -835,29 +835,54 @@ export function chainPath(
 export interface ChainSample {
   stroke: number
   wheelTravel: number
-  /** Change in the main chain's tension run length from top-out (mm). */
+  /** Main-chain growth from top-out (mm), the cassette locked to the axle's body. */
   growth: number
-  /** Change in a jackshaft's primary-chain tension run from top-out (mm); 0 without one. */
+  /** A jackshaft's primary-chain growth from top-out (mm), the shaft locked to its body; 0 without one. */
   primaryGrowth: number
   /** Pedal kickback at the cranks (°). */
   kickback: number
 }
 
+/** The moving body carrying `point`, or the frame when no moving body does. */
+function carrierOf(suspension: Suspension, point: string): string {
+  return (
+    suspension.bodies.find((b) => b.id !== FRAME_BODY && b.points.includes(point))?.id ?? FRAME_BODY
+  )
+}
+
 /**
- * Chain growth and pedal kickback in `cog` over a sweep of `suspension`. With
- * a jackshaft, main-chain growth turns the shaft by g / (outputTeeth × 12.7)
- * of a turn, which the primary chain gears down by inputTeeth / chainring;
- * primary-chain growth turns the cranks directly.
+ * Chain growth and pedal kickback in `cog` over a sweep of `suspension`, with
+ * the cassette locked to the body carrying the axle (the convention Linkage
+ * and most brands' charts use): each run's length from `chainRun`, whose end
+ * references are fixed to the frame, plus r_cog·Δθ for the axle body's rotation
+ * Δθ from top-out. A jackshaft is likewise locked to its own body: r·Δθ of
+ * that body is taken off the main run (output sprocket) and added to the
+ * primary run (input sprocket). With a jackshaft, main-chain growth turns the
+ * shaft by g / (outputTeeth × 12.7) of a turn, which the primary chain gears
+ * down by inputTeeth / chainring; primary-chain growth turns the cranks directly.
  */
 export function chainGrowth(suspension: Suspension, sweep: Sweep, cog: number): ChainSample[] {
   const { jackshaft, drivetrain } = suspension
+  const first = sweep.samples[0]
+  const rotation = (sample: SuspensionSample, body: string) =>
+    (sample.poses[body]?.angle ?? 0) - (first?.poses[body]?.angle ?? 0)
+  const axleBody = carrierOf(suspension, suspension.rearAxle)
   const growthOf = (lengths: number[]) => lengths.map((length) => length - lengths[0]!)
   const main = growthOf(
-    sweep.samples.map((sample) => chainRun(sprocketsOf(suspension, sample, cog)).length),
+    sweep.samples.map(
+      (sample) =>
+        chainRun(sprocketsOf(suspension, sample, cog)).length +
+        sprocketRadius(cog) * rotation(sample, axleBody) -
+        (jackshaft ? sprocketRadius(jackshaft.outputTeeth) * rotation(sample, jackshaft.body) : 0),
+    ),
   )
   const primary = jackshaft
     ? growthOf(
-        sweep.samples.map((sample) => chainRun(primarySprocketsOf(suspension, sample)).length),
+        sweep.samples.map(
+          (sample) =>
+            chainRun(primarySprocketsOf(suspension, sample)).length +
+            sprocketRadius(jackshaft.inputTeeth) * rotation(sample, jackshaft.body),
+        ),
       )
     : main.map(() => 0)
   return sweep.samples.map((sample, i) => ({

@@ -427,7 +427,9 @@ describe('chainGrowth', () => {
   const rotation = (sweep: Sweep, i: number) =>
     sweep.samples[i]!.poses.swingarm!.angle - sweep.samples[0]!.poses.swingarm!.angle
 
-  it('is (r_idler − r_cog)·Δφ with the idler concentric with the main pivot', () => {
+  it('is r_idler·Δφ, whatever the cog, with the idler concentric with the main pivot', () => {
+    // The cassette is locked to the swingarm: the run from the idler round the cog
+    // turns rigidly with the swingarm about the idler's centre.
     for (const body of ['frame', 'swingarm']) {
       const suspension = highPivot({ point: 'pivot', body, teeth: 16 })
       const sweep = okSweep(suspension)
@@ -437,33 +439,20 @@ describe('chainGrowth', () => {
         expect(growth[0]!.growth).toBeCloseTo(0, 9)
         growth.forEach((g, i) => {
           expect(g.wheelTravel).toBe(sweep.samples[i]!.wheelTravel)
-          expect(g.growth).toBeCloseTo(
-            (sprocketRadius(16) - sprocketRadius(cog)) * rotation(sweep, i),
-            6,
-          )
+          expect(g.growth).toBeCloseTo(sprocketRadius(16) * rotation(sweep, i), 6)
         })
       }
     }
   })
 
-  it('is zero when the concentric idler and the cog have equal teeth', () => {
-    const suspension = highPivot({ point: 'pivot', body: 'frame', teeth: 16 })
-    for (const g of chainGrowth(suspension, okSweep(suspension), 16)) {
-      expect(g.growth).toBeCloseTo(0, 6)
-      expect(g.kickback).toBeCloseTo(0, 6)
-    }
-  })
-
-  it('without an idler, a pivot at the BB grows by (r_ring − r_cog)·Δφ', () => {
+  it('without an idler, a pivot at the BB grows by r_ring·Δφ: the cranks turn with the swingarm', () => {
     const suspension = singlePivot()
     const sweep = okSweep(suspension)
-    const growth = chainGrowth(suspension, sweep, 10)
-    growth.forEach((g, i) => {
-      expect(g.growth).toBeCloseTo(
-        (sprocketRadius(32) - sprocketRadius(10)) * rotation(sweep, i),
-        6,
-      )
-    })
+    for (const cog of [10, 52]) {
+      chainGrowth(suspension, sweep, cog).forEach((g, i) => {
+        expect(g.growth).toBeCloseTo(sprocketRadius(32) * rotation(sweep, i), 6)
+      })
+    }
   })
 
   it('a high pivot without an idler grows the chain under compression', () => {
@@ -603,13 +592,18 @@ describe('chainPath', () => {
     expect(Math.max(...near.map((p) => p.y))).toBeCloseTo(30 - sprocketRadius(14), 1)
   })
 
-  it('grows in length by the chain growth', () => {
+  it('grows in length by the chain growth, less the cassette turning with the swingarm', () => {
+    // The path ends at the bottom of the cog in frame coordinates; chain growth
+    // locks the cassette to the swingarm, which adds r_cog·Δφ.
     const suspension = highPivot()
     const sweep = okSweep(suspension)
     const growth = chainGrowth(suspension, sweep, 10).at(-1)!.growth
+    const turned =
+      sprocketRadius(10) *
+      (sweep.samples.at(-1)!.poses.swingarm!.angle - sweep.samples[0]!.poses.swingarm!.angle)
     const top = polylineLength(chainPath(suspension, sweep.samples[0]!, 10))
     const bottom = polylineLength(chainPath(suspension, sweep.samples.at(-1)!, 10))
-    expect(bottom - top).toBeCloseTo(growth, 0)
+    expect(bottom - top + turned).toBeCloseTo(growth, 0)
   })
 })
 
@@ -686,23 +680,18 @@ describe('jackshaft', () => {
     jackshaft: { point: 'jack', body: 'frame', inputTeeth, outputTeeth },
   })
 
-  it('a frame jackshaft concentric with the main pivot grows the main chain by (r_out − r_cog)·Δφ, about 0 for equal teeth', () => {
+  it('a frame jackshaft concentric with the main pivot grows the main chain by r_out·Δφ, whatever the cog', () => {
     const suspension: Suspension = {
       ...highPivot(),
       jackshaft: { point: 'pivot', body: 'frame', inputTeeth: 18, outputTeeth: 16 },
     }
     const sweep = okSweep(suspension)
-    for (const g of chainGrowth(suspension, sweep, 16)) {
-      expect(g.growth).toBeCloseTo(0, 6)
-      expect(g.primaryGrowth).toBeCloseTo(0, 9)
-      expect(g.kickback).toBeCloseTo(0, 6)
+    for (const cog of [10, 16]) {
+      chainGrowth(suspension, sweep, cog).forEach((g, i) => {
+        expect(g.growth).toBeCloseTo(sprocketRadius(16) * rotation(sweep, i), 6)
+        expect(g.primaryGrowth).toBeCloseTo(0, 9)
+      })
     }
-    chainGrowth(suspension, sweep, 10).forEach((g, i) => {
-      expect(g.growth).toBeCloseTo(
-        (sprocketRadius(16) - sprocketRadius(10)) * rotation(sweep, i),
-        6,
-      )
-    })
   })
 
   it('kickback scales with inputTeeth / chainring and inversely with outputTeeth', () => {
@@ -723,9 +712,9 @@ describe('jackshaft', () => {
   })
 
   it('a link-mounted jackshaft grows the primary chain, and both runs add to kickback', () => {
-    // Single pivot at the BB, shaft on the swingarm: the primary run is a ring and
-    // a sprocket on an arm about the ring's centre, growing (r_ring − r_in)·Δφ;
-    // the main run is rigid on the arm, growing (r_out − r_cog)·Δφ.
+    // Single pivot at the BB, shaft on the swingarm and locked to it: the primary
+    // run is a ring and a sprocket on an arm about the ring's centre, growing
+    // r_ring·Δφ; the main run turns rigidly with the arm, so it doesn't grow.
     const suspension: Suspension = {
       ...withPoint(singlePivot(), 'swingarm', 'jack', { x: -120, y: 60 }),
       jackshaft: { point: 'jack', body: 'swingarm', inputTeeth: 20, outputTeeth: 14 },
@@ -735,8 +724,8 @@ describe('jackshaft', () => {
     expect(Math.abs(growth.at(-1)!.primaryGrowth)).toBeGreaterThan(1)
     growth.forEach((g, i) => {
       const phi = rotation(sweep, i)
-      const main = (sprocketRadius(14) - sprocketRadius(10)) * phi
-      const primary = (sprocketRadius(32) - sprocketRadius(20)) * phi
+      const main = 0
+      const primary = sprocketRadius(32) * phi
       expect(g.growth).toBeCloseTo(main, 6)
       expect(g.primaryGrowth).toBeCloseTo(primary, 6)
       expect(g.kickback).toBeCloseTo(
@@ -746,17 +735,14 @@ describe('jackshaft', () => {
     })
   })
 
-  it('works with an idler: concentric with the main pivot, growth is (r_idler − r_cog)·Δφ', () => {
+  it('works with an idler: concentric with the main pivot, growth is r_idler·Δφ', () => {
     const suspension: Suspension = {
       ...frameJackshaft(),
       idler: { point: 'pivot', body: 'frame', teeth: 16 },
     }
     const sweep = okSweep(suspension)
     chainGrowth(suspension, sweep, 10).forEach((g, i) => {
-      expect(g.growth).toBeCloseTo(
-        (sprocketRadius(16) - sprocketRadius(10)) * rotation(sweep, i),
-        6,
-      )
+      expect(g.growth).toBeCloseTo(sprocketRadius(16) * rotation(sweep, i), 6)
     })
     const { main } = chainRuns(suspension, sweep.samples[0]!, 10)
     expect(main.map((w) => w.centre)).toEqual([
