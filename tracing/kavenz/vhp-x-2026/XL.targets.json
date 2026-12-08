@@ -15,7 +15,7 @@
       "value": 2.0,
       "tolerance": 0.25,
       "kind": "published",
-      "source": "https://www.kavenz.com/vhp-x travel table: 225x67.5 gives 184 mm and 225x75 gives 199 mm, so the last 7.5 mm of stroke gives 15 mm of travel (ratio 2.0)"
+      "source": "https://www.kavenz.com/vhp-x travel table: 225x67.5 gives 184 mm and 225x75 gives 199 mm, so the last 7.5 mm of stroke gives 15 mm of travel (ratio 2.0). Kavenz's own pivot drawing (Kavenz Studio) gives 182.8 mm for the 225x67.5 against the table's 184, about 2.27 over the last 7.5 mm, so the table and the drawing disagree here; this file follows the drawing."
     },
     {
       "metric": "axleRearwardMax",
@@ -70,6 +70,33 @@
       "kind": "curve",
       "holdout": true,
       "source": "https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp (29 LOW, about 16.2 mm rearward at 110 mm, 6.8 mm at 195 mm)"
+    },
+    {
+      "metric": "leverageStart",
+      "value": 3.39,
+      "tolerance": 0.1,
+      "kind": "published",
+      "holdout": true,
+      "source": "https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio at https://www.kavenz.com/studio, VHP X L, 32T ring, 16T idler, read Dec 2026): 225x75, 29 High, +10: leverage 3.39 at top-out. Kavenz computes this from the same pivot set this file types, so it checks the transfer, not the linkage."
+    },
+    {
+      "metric": "leverageEnd",
+      "value": 2.25,
+      "tolerance": 0.1,
+      "kind": "published",
+      "holdout": true,
+      "source": "https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio at https://www.kavenz.com/studio, VHP X L, 32T ring, 16T idler, read Dec 2026): 225x75, 29 High, +10: leverage 2.25 at bottom-out. Kavenz computes this from the same pivot set this file types, so it checks the transfer, not the linkage."
+    },
+    {
+      "metric": "wheelTravel",
+      "chips": {
+        "shockMount": "low"
+      },
+      "value": 196.0,
+      "tolerance": 2,
+      "kind": "published",
+      "holdout": true,
+      "source": "https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio at https://www.kavenz.com/studio, VHP X L, 32T ring, 16T idler, read Dec 2026): 225x75, 29 Low, +10: travel 196.0 (Kavenz travel table: 193). Kavenz computes this from the same pivot set this file types, so it checks the transfer, not the linkage."
     }
   ]
 }
