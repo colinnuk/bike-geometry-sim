@@ -2516,3 +2516,62 @@ describe('Seed library', () => {
     expect(steep).toBeGreaterThan(neutral + 3)
   })
 })
+
+describe('Virtual pivot', () => {
+  let ctx: ReturnType<typeof recordingContext>
+  let resize: (width: number, height: number) => void
+
+  beforeEach(() => {
+    ctx = recordingContext()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: ResizeObserverCallback) {
+          resize = (width, height) =>
+            this.callback(
+              [{ contentRect: { width, height } } as ResizeObserverEntry],
+              this as unknown as ResizeObserver,
+            )
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx.context as never)
+  })
+
+  /** Dashed lines are only drawn for the virtual pivot's axle and chain lines. */
+  const dashed = () =>
+    ctx.calls.some((c) => c.name === 'setLineDash' && (c.args[0] as unknown as number[]).length > 0)
+
+  it('is off by default; the checkbox draws it, kept as rider state across a reload', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<App />)
+    await screen.findByRole('img', { name: /bike/i })
+    act(() => resize(800, 500))
+    const toggle = screen.getByRole('checkbox', { name: 'Show virtual pivot' })
+    expect(toggle).not.toBeChecked()
+    expect(dashed()).toBe(false)
+
+    await user.click(toggle)
+    await vi.waitFor(() => expect(dashed()).toBe(true))
+    // Moving through the travel redraws it at the new stroke.
+    ctx.calls.length = 0
+    fireEvent.change(screen.getByRole('slider', { name: 'Rear travel' }), {
+      target: { value: '30' },
+    })
+    await vi.waitFor(() => expect(dashed()).toBe(true))
+    unmount()
+
+    await renderAppWithCanvas()
+    expect(screen.getByRole('checkbox', { name: 'Show virtual pivot' })).toBeChecked()
+  })
+
+  it('is not offered without a rear linkage', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.selectOptions(picker('Model'), 'Hardtail')
+    await waitForInput('Reach', 460)
+    expect(screen.queryByRole('checkbox', { name: 'Show virtual pivot' })).not.toBeInTheDocument()
+  })
+})

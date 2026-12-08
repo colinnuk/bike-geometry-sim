@@ -18,6 +18,8 @@ interface Props {
   points: BikePoints
   /** The rear linkage, for a full-suspension bike. */
   linkage?: LinkageDrawing | null
+  /** Draws the linkage's virtual pivot over the bike; it never counts toward the fit. */
+  showVirtualPivot?: boolean
   /** What the view fits; defaults to `points`' own bounds. */
   bounds?: Bounds
   /** Changing this refits the view (e.g. the selected bike's id). */
@@ -34,6 +36,7 @@ interface Props {
 export default function BikeCanvas({
   points,
   linkage = null,
+  showVirtualPivot = false,
   bounds,
   fitKey,
   handles = [],
@@ -85,8 +88,8 @@ export default function BikeCanvas({
         FIT,
       )
     }
-    draw(ctx, points, viewRef.current!.viewport, linkage)
-  }, [points, linkage, bounds, size, fitKey, dragging])
+    draw(ctx, points, viewRef.current!.viewport, linkage, { virtualPivot: showVirtualPivot })
+  }, [points, linkage, showVirtualPivot, bounds, size, fitKey, dragging])
 
   const pointerAt = (event: PointerEvent<HTMLCanvasElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect()

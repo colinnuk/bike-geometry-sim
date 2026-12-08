@@ -15,6 +15,7 @@ import {
 import { solve, type BikePoints, type Derived, type Geometry, type Point } from '../geometry/solve'
 import { shockBodyLength, type LinkageDrawing } from '../drawing/draw'
 import { resolveOutline } from '../drawing/outline'
+import { icPathRuns } from '../drawing/virtualPivot'
 import { FRAME_BODY, type BikeConfiguration, type BikeFile } from '../library/bikeSchema'
 import type { LibraryIndex } from '../library/buildLibrary'
 import { loadBike, loadIndex } from '../library/loadLibrary'
@@ -34,6 +35,7 @@ import {
   type ChainWrap,
   type ChipSelection,
   type GroundStance,
+  type InstantCentre,
   type SuspensionSample,
   type Sweep,
 } from '../suspension/kinematics'
@@ -108,6 +110,8 @@ export interface AppState {
   riderWeight: number
   /** Rider state: the share of the rider's weight on the rear wheel (%). */
   rearBias: number
+  /** Rider state: whether the drawing shows the rear's virtual pivot (instant centre). */
+  showVirtualPivot: boolean
   loadError: string | null
 }
 
@@ -136,6 +140,7 @@ export type AppAction =
   | { type: 'setFrontSag'; value: number }
   | { type: 'setRiderWeight'; value: number }
   | { type: 'setRearBias'; value: number }
+  | { type: 'setShowVirtualPivot'; value: boolean }
   /** Per-bike session state, kept by Reset: an end's coil rate (lb/in); null for recommended. */
   | { type: 'setRateOverride'; end: SpringEnd; value: number | null }
   /**
@@ -181,6 +186,7 @@ export const initialAppState: AppState = {
   frontSag: 20,
   riderWeight: 80,
   rearBias: 60,
+  showVirtualPivot: false,
   loadError: null,
 }
 
@@ -365,6 +371,14 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
       .map((outline) => resolveOutline(outline, posed, result.points))
   const plain = suspension.bodies.filter((b) => !outlined.has(b.id))
   const chains = chainRuns(suspension, pose, cog ?? middleCog(suspension.drivetrain.cogs))
+  // A direction turns with the stance; a point moves with it.
+  const icInStance = (ic: InstantCentre | null): InstantCentre | null => {
+    if (!ic) return null
+    if (ic.kind === 'point') return { kind: 'point', ...result.toStance(ic) }
+    const origin = result.toStance({ x: 0, y: 0 })
+    const tip = result.toStance(ic.direction)
+    return { kind: 'infinite', direction: { x: tip.x - origin.x, y: tip.y - origin.y } }
+  }
   // Rotating into the stance keeps each wrap's radius and sweep.
   const inStance = (wraps: ChainWrap[]) =>
     wraps.map((wrap) => ({
@@ -396,6 +410,17 @@ function poseAt(workingCopy: WorkingCopyState, travel: Travel, cog?: number): Po
         .map((overlay) => axlePath(overlay.sweep)),
       chain: inStance(chains.main),
       primaryChain: inStance(chains.primary),
+      virtualPivot: {
+        centre: icInStance(pose.instantCentres.axle),
+        axle: result.toStance(pose.rearAxle),
+        // Like the axle path, frame-relative, so it follows the frame's stance.
+        path: icPathRuns(
+          sweep.samples.map((sample) => ({
+            centre: sample.instantCentres.axle,
+            axle: sample.rearAxle,
+          })),
+        ).map((run) => run.map(result.toStance)),
+      },
     },
     rearWheelTravel: pose.wheelTravel,
     stance: result,
@@ -901,6 +926,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, riderWeight: clampTo(RIDER_WEIGHT_RANGE, action.value) }
     case 'setRearBias':
       return { ...state, rearBias: clampTo(REAR_BIAS_RANGE, action.value) }
+    case 'setShowVirtualPivot':
+      return { ...state, showVirtualPivot: action.value }
     case 'setRateOverride':
       return {
         ...state,
@@ -957,6 +984,7 @@ export function withRider(state: AppState, rider: SavedRider): AppState {
     { type: 'setFrontSag', value: rider.frontSag },
     { type: 'setRiderWeight', value: rider.riderWeight },
     { type: 'setRearBias', value: rider.rearBias },
+    { type: 'setShowVirtualPivot', value: rider.showVirtualPivot ?? false },
   ]
   return actions.reduce(appReducer, state)
 }

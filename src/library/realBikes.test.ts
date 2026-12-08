@@ -10,6 +10,7 @@ import {
   chainRuns,
   checkSuspension,
   chipCombinations,
+  defaultChips,
   poseAtStroke,
   sweepSuspension,
   withChips,
@@ -17,7 +18,8 @@ import {
 import { exportBike } from '../tracing/convert'
 import { calibrateProject } from '../tracing/fit'
 import { parseTraceProject, TRACE_VERSION } from '../tracing/traceSchema'
-import { parseBikeFile, type BikeFile } from './bikeSchema'
+import { virtualWorkSteps } from '../test/virtualWork'
+import { FRAME_BODY, parseBikeFile, type BikeFile } from './bikeSchema'
 
 const root = resolve(import.meta.dirname, '../..')
 const json = (path: string) => JSON.parse(readFileSync(resolve(root, path), 'utf8')) as unknown
@@ -892,4 +894,43 @@ describe('Generic Trail M, a Horst 4-bar', () => {
     )
     expect(suspension.outlines!.find((o) => o.body === 'frame')!.holes).toHaveLength(1)
   })
+})
+
+describe('chain growth on every library bike', () => {
+  // Virtual work (see virtualWorkSteps) needs every sprocket before the cog
+  // on the frame: bikes with a jackshaft or an idler on a link are left out.
+  const bikes = readdirSync(resolve(root, 'public/bikes'), { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.json') && path.includes('/') && !path.startsWith('generic/'))
+    .flatMap((path) =>
+      bikeAt(`public/bikes/${path}`).configurations.map((c) => [`${path} ${c.id}`, c] as const),
+    )
+    .filter(
+      ([, c]) =>
+        c.suspension &&
+        !c.suspension.jackshaft &&
+        (!c.suspension.idler || c.suspension.idler.body === FRAME_BODY),
+    )
+
+  it('covers bikes with and without a frame idler', () => {
+    expect(bikes.length).toBeGreaterThan(10)
+    expect(bikes.some(([, c]) => c.suspension!.idler)).toBe(true)
+  })
+
+  it.each(bikes)(
+    '%s: chain growth is minus the chain line’s arm about the axle body’s instant centre × its turn',
+    (_, c) => {
+      const suspension = withChips(c.suspension!, defaultChips(c.suspension!))
+      const result = sweepSuspension(suspension)
+      if (!result.ok) throw new Error(result.error.message)
+      for (const cog of [suspension.drivetrain.cogs[0]!, suspension.drivetrain.cogs.at(-1)!]) {
+        const steps = virtualWorkSteps(suspension, result.sweep, cog)
+        expect(steps.length).toBeGreaterThan(result.sweep.samples.length / 2)
+        expect(Math.max(...steps.map((s) => s.residual))).toBeLessThan(0.02)
+        // The check has teeth: a cassette fixed to the frame would be off by the cog's turn.
+        const turns = steps.map((s) => s.cogTurn).sort((a, b) => a - b)
+        expect(turns[turns.length >> 1]).toBeGreaterThan(0.05)
+      }
+    },
+  )
 })

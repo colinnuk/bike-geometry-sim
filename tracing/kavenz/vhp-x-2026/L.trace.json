@@ -9,7 +9,7 @@
     "category": "enduro",
     "source": {
       "url": "https://www.kavenz.com/vhp-x",
-      "notes": "Kavenz VHP X (2026; the platform that replaced the VHP v7 and G2), 29\" front and rear, in two configurations: DH (default): 225x75 shock (199 mm), 200 mm fork, +10 dropout; and Enduro: 205x65 shock (176 mm), 180 mm fork, +0 dropout. Both have High/Low shock mount and dropout chips (High by default). Geometry from Kavenz's chart at https://www.kavenz.com/vhp-x (read Nov 2026): 200 mm column (A-C 601, offset 55): head angle 63.4, effective seat angle 77.2, BB drop 30 (29\"), estimated BB height 348; L reach 483, stack 658, head tube 125, seat tube 425, wheelbase 1294 (+10 dropout), top tube 628; XL reach 503, stack 662, head tube 130, seat tube 440, wheelbase 1317, top tube 643. Chainstay by dropout insert (29\"): +0 425, +10 435, +20 445, +30 454 (Kavenz: +0 not compatible with the 225 shock on 29\"; +20 suits L-XL, +30 suits XL). Travel table (29 High / 29 Low): 225x67.5 184/180, 225x70 188/184, 225x72.5 193/189, 225x75 199/193. Kinematics graphs for 225x75 (29 HIGH/LOW, +10, 32x18), read by eye: https://www.kavenz.com/web/image/22888-9acef105/Antisquat_225x75.webp, https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp, https://www.kavenz.com/web/image/22889-30442762/Antirise_225x75.webp. Kavenz publishes no leverage curve. Also read: https://www.singletracks.com/mtb-gear/the-kavenz-vhp-x-modular-frame-can-run-either-a-gearbox-or-a-derailleur-based-drivetrain/ (high pivot with idler, 154-200 mm travel, BSA or Pinion with the same kinematics). Pinkbike's launch article refused automated reads and wasn't checked. Solved vs published (default chips): travel 198.7 (199); leverage 3.48 -> 2.16, 38% progression (Kavenz's table implies about 2.0 over the last 7.5 mm, this file gives 2.19); axle rearward max 15.0 (graph 14.8) and 4.5 at 195 mm (graph about 4); anti-rise 82% at 60 mm (graph 88%); anti-squat 102% at 60 mm in the 18t, held out (graph 113%). Low mount: travel 194 (193), axle rearward max 16.2 (graph 16.2), anti-squat about 4 points higher at sag (graph about 10). Points were traced from a side-on studio photo of a bare silver/black Pinion-version frame with no shock or wheels, which calibrates as an L (head tube and BB, RMS 2.9 mm). See tracing/kavenz/vhp-x-2026/. ASSUMPTIONS AND ESTIMATES (verify): (1) Layout read from the photo and Kavenz's launch photos: a Horst-type 4-bar. The chainstay runs from a main pivot at the idler to a pivot below and ahead of the axle; the seatstay/dropout piece carries the axle and drives a rocker on the seat tube; the rocker's front eye drives a vertical shock down to a bracket above the BB. The brake is assumed on the seatstay. (2) The main pivot is hidden behind the idler: it is placed concentric with the idler (+/-20 mm) and moved 2.6 mm by the fit. (3) The photo has no shock, so the rear end hangs about 29 mm below top-out (axle about level with the BB). The seatstay, Horst and rocker points were rotated with their bodies to the top-out pose before fitting (+/-8 mm). The photographed dropout looks like the +30 insert. (4) The bracket hole in the photo is 219 mm from the rocker eye at top-out, not 225: the shock bracket's hardware differs by shock length, so the 225x75 frame eye was solved by the fit (3 mm from the hole, along the shock). (5) Shock mount Low is an estimate: the frame eye moved 18 mm forward (and 2 mm towards the rocker), chosen to reproduce Kavenz's 193 mm travel and Low axle path; it lands on a second hole visible in the bracket. In this file Low raises the BB about 3 mm and steepens the head angle 0.2 deg; Kavenz doesn't publish geometry for it. The MX High/Low positions and the 185 and 205 shocks aren't modelled. (6) The dropout chip moves the axle straight back at BB drop 30 to the published chainstays; how Kavenz's inserts actually move the axle isn't published. (7) Tyres 29x2.5 (63.5 mm) assumed; Kavenz's estimated BB height of 348 implies about a 2.6\" tyre (this file gives 343). (8) Drivetrain: 32t ring (as in Kavenz's anti-squat graph), 16t idler (published), SRAM 10-52 12-speed cassette assumed. The Pinion gearbox version shares the kinematics (Singletracks) but isn't modelled separately. (9) The shock is left as a coil (frames ship without a shock; Kavenz's launch bike has a coil); the fork spring is left at the default. (10) The same linkage points are used for every size; Kavenz says nothing about per-size linkages. (11) The mullet (MX) setup isn't modelled. (12) Kavenz's L top tube (628) is within 5 mm of reach + stack/tan(seat angle) (632.5) and is kept as effective top tube. ENDURO CONFIGURATION: geometry from Kavenz's 180 mm column (A-C 591, offset 44, head angle 63.6, effective seat angle 77.4, BB drop 32 for 29\"); L reach 487, stack 655, wheelbase 1268 (+0 dropout), top tube 627; XL reach 507, stack 659, wheelbase 1291, top tube 648. Travel table, 205 shocks (29 High / 29 Low): 205x57.5 161/157, 205x60 165/161, 205x62.5 170/166, 205x65 176/171. Kavenz publishes kinematics graphs only for the 225x75. Solved: travel 175.6 (176); leverage 3.49 -> 2.20, 37% progression (the table implies about 2.0 over the last 7.5 mm, this file gives 2.23); anti-squat 98% and anti-rise 82% at sag in the 18t; Low mount travel 169.7 (171, held out). ENDURO ASSUMPTIONS (verify): (E1) The frame and linkage are the DH solution, rotated about 0.6 deg to the Enduro top-out (+0 dropout at BB drop 32); the +0 axle is the +10 one moved 10 mm forward. (E2) The 205x65 frame eye isn't in the photo (Kavenz fits per-shock bracket hardware); it is solved from the travel table alone and sits about 20 mm higher along the shock line than the 225 eye. (E3) Low uses the same offset from High as the DH configuration (18 mm forward, 2 mm towards the rocker). (E4) Kavenz's top tube figures (627 L, 648 XL) are 6 mm short of reach + stack/tan(seat angle) and are left out of `published`. (E5) Kavenz says +0 doesn't fit a Pinion gearbox with 29\" wheels; the photographed frame is a Pinion one, so a Pinion Enduro build would use +10 or longer."
+      "notes": "Kavenz VHP X (2026; the platform that replaced the VHP v7 and G2), 29\" front and rear, in two configurations: DH (default): 225x75 shock (199 mm), 200 mm fork, +10 dropout; and Enduro: 205x65 shock (176 mm), 180 mm fork, +0 dropout. Both have High/Low shock mount and dropout chips (High by default). Geometry from Kavenz's chart at https://www.kavenz.com/vhp-x (read Nov 2026): 200 mm column (A-C 601, offset 55): head angle 63.4, effective seat angle 77.2, BB drop 30 (29\"), estimated BB height 348; L reach 483, stack 658, head tube 125, seat tube 425, wheelbase 1294 (+10 dropout), top tube 628; XL reach 503, stack 662, head tube 130, seat tube 440, wheelbase 1317, top tube 643. Chainstay by dropout insert (29\"): +0 425, +10 435, +20 445, +30 454 (Kavenz: +0 not compatible with the 225 shock on 29\"; +20 suits L-XL, +30 suits XL). Travel table (29 High / 29 Low): 225x67.5 184/180, 225x70 188/184, 225x72.5 193/189, 225x75 199/193. Kinematics graphs for 225x75 (29 HIGH/LOW, +10, 32x18), read by eye: https://www.kavenz.com/web/image/22888-9acef105/Antisquat_225x75.webp, https://www.kavenz.com/web/image/22887-43d1ae15/AxlePath_225x75.webp, https://www.kavenz.com/web/image/22889-30442762/Antirise_225x75.webp. Kavenz publishes no leverage curve. Also read: https://www.singletracks.com/mtb-gear/the-kavenz-vhp-x-modular-frame-can-run-either-a-gearbox-or-a-derailleur-based-drivetrain/ (high pivot with idler, 154-200 mm travel, BSA or Pinion with the same kinematics). Pinkbike's launch article refused automated reads and wasn't checked. Linkage: Kavenz Studio (https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; read Dec 2026)), Kavenz's own geometry and kinematics calculator, carries the VHP X pivot coordinates from Kavenz's L frame drawing (29 High, +0 dropout, levelled with a 585/45 fork): main pivot and idler, Horst pivot, seatstay-rocker, rocker-frame and shock-rocker eyes, +0 axle, and the shock's frame anchor for 29 High and 29 Low (Low read off the drawing by Kavenz) and MX High/Low. This file types those points. Solved vs published (default chips): travel 199.4 (table 199, Studio 199.8); leverage 3.38 -> 2.25, 33% progression (Studio 3.39 -> 2.25); axle rearward max 15.1 (graph 14.8, Studio 14.9) and 4.6 at 195 mm (graph about 4); anti-rise 81% at 60 mm (graph 88%); anti-squat 104% at 60 mm in the 18t (graph 113%). Low mount: travel 195.6 (table 193, Studio 196.0), axle rearward max 16.0 (graph 16.2). Kavenz's travel table and its drawing disagree slightly: the table's 184 mm for the 225x67.5 implies a leverage of about 2.0 over the last 7.5 mm, while the drawing gives 182.8 mm and about 2.27 (this file 2.27); the file follows the drawing. Anti-squat and anti-rise read about 10 points lower here than in Kavenz Studio on the same pivots: Studio takes the CoG at 685 mm above the BB with the frame held at its top-out attitude and sag as 30% of wheel travel, while this app re-levels the bike at sag (30% of shock stroke) with a CoM of BB height + 1.2 x stack. Kickback uses the same convention as Studio (cassette locked to the seatstay) and matches it to 0.1 deg. A side-on studio photo of a bare silver/black Pinion-version frame (no shock or wheels), calibrated as an L (head tube and BB, RMS 2.9 mm), was the earlier source of the pivots and is kept for the outlines; Kavenz's pivots fall within 7 mm of where the photo shows them. See tracing/kavenz/vhp-x-2026/. ASSUMPTIONS AND ESTIMATES (verify): (1) Layout, as Kavenz Studio models it: a Horst-type 4-bar. The chainstay runs from the main pivot, concentric with the idler, to a pivot below and ahead of the axle; the seatstay/dropout piece carries the axle and drives a rocker on the seat tube; the rocker's front eye drives a vertical shock down to a bracket above the BB. The brake is assumed on the seatstay. (2) Kavenz's drawing frame is turned 0.56 deg about the BB so its +10 axle lies on this file's axle at the published chainstay (435) and BB drop (30); Kavenz's drawing puts that axle 1.3 mm further from the BB. (3) The 225x75 frame eye is Kavenz's 29 High anchor. The bracket hole in the photo is 14 mm from it (219 mm from the rocker eye): the photographed frame carries different bracket hardware. (4) Shock mount Low is Kavenz's 29 Low anchor. In this file Low raises the BB about 2 mm and steepens the head angle 0.15 deg; Kavenz doesn't publish geometry for it. The MX High/Low anchors are in Studio but the mullet setup isn't modelled, nor are the 185 shocks. (5) The dropout chip moves the axle straight back at BB drop 30 to the published chainstays, as Kavenz Studio does (x only, on its drawing). (6) Kavenz Studio computes every size from the L drawing's pivots; this file does the same. (7) Tyres 29x2.5 (63.5 mm) assumed; Kavenz's estimated BB height of 348 implies about a 2.6\" tyre (this file gives 343). (8) Drivetrain: 32t ring (as in Kavenz's anti-squat graph), 16t idler (published; Kavenz Studio fixes 16t for the VHP X), SRAM 10-52 12-speed cassette assumed. The Pinion gearbox version shares the kinematics (Singletracks) but isn't modelled separately. (9) The shock is left as a coil (frames ship without a shock; Kavenz's launch bike has a coil); the fork spring is left at the default. (10) The same linkage points are used for every size (see 6). (11) The mullet (MX) setup isn't modelled. (12) Kavenz's L top tube (628) is within 5 mm of reach + stack/tan(seat angle) (632.5) and is kept as effective top tube. ENDURO CONFIGURATION: geometry from Kavenz's 180 mm column (A-C 591, offset 44, head angle 63.6, effective seat angle 77.4, BB drop 32 for 29\"); L reach 487, stack 655, wheelbase 1268 (+0 dropout), top tube 627; XL reach 507, stack 659, wheelbase 1291, top tube 648. Travel table, 205 shocks (29 High / 29 Low): 205x57.5 161/157, 205x60 165/161, 205x62.5 170/166, 205x65 176/171. Kavenz publishes kinematics graphs only for the 225x75. Kavenz Studio says the 185 and 205 shocks use an extender in line with the 225, so the frame anchor to rocker eye length at top-out stays 225. Solved: travel 174.5 (table 176, Studio 174.3); leverage 3.33 -> 2.27, 32% progression (Studio 3.35 -> 2.27; the table implies about 2.0 over the last 7.5 mm, the drawing about 2.3); anti-squat 105% and anti-rise 81% at sag in the 21t; Low mount travel 170.3 (table 171, Studio 170.3). ENDURO ASSUMPTIONS (verify): (E1) The same Kavenz pivots, turned 0.31 deg about the BB so the +0 axle lies at chainstay 425 and BB drop 32 (Kavenz's drawing puts it 1.3 mm further out). (E2) The 205x65's frame eye is Kavenz's 225 anchor moved 20 mm along the top-out shock line, standing in for the extender. This treats the extender as part of the frame; as part of the shock it would differ by about 0.1 mm over the travel. (E3) Low is Kavenz's 29 Low anchor with the same 20 mm extender. (E4) Kavenz's top tube figures (627 L, 648 XL) are 6 mm short of reach + stack/tan(seat angle) and are left out of `published`. (E5) Kavenz says +0 doesn't fit a Pinion gearbox with 29\" wheels; the photographed frame is a Pinion one, so a Pinion Enduro build would use +10 or longer."
     }
   },
   "configuration": {
@@ -76,49 +76,49 @@
       "y": 30
     },
     "mainPivot": {
-      "x": -19.729,
-      "y": 113.708
+      "x": -19.393,
+      "y": 114.325
     },
     "idler": {
-      "x": -17.487,
-      "y": 115.072
-    },
-    "rockerFrame": {
-      "x": 1.582,
-      "y": 279.572
-    },
-    "shockFrameEye": {
-      "x": 64.443,
-      "y": 118.67
+      "x": -19.393,
+      "y": 114.325
     },
     "horstPivot": {
-      "x": -320.456,
-      "y": -12.073
+      "x": -317.77,
+      "y": -9.681
     },
     "seatstayRocker": {
-      "x": -99.598,
-      "y": 296.472
+      "x": -103.398,
+      "y": 288.539
+    },
+    "rockerFrame": {
+      "x": -2.71,
+      "y": 275.987
     },
     "shockRockerEye": {
-      "x": 53.904,
-      "y": 343.424
+      "x": 50.623,
+      "y": 335.013
+    },
+    "shockFrameEye": {
+      "x": 57.662,
+      "y": 110.121
     }
   },
   "provenance": {
     "mainPivot": {
-      "source": "estimated",
-      "uncertainty": 20,
-      "note": "Hidden behind the idler. The chainstay ends at the idler, so the main pivot is placed at the idler centre and left free for the fit."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Main pivot (chainstay to frame), concentric with the idler as Kavenz draws it. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "idler": {
-      "source": "photo",
-      "uncertainty": 5,
-      "note": "Centre of the 16t idler pulley on the front triangle, above the gearbox."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Idler centre: Kavenz places it on the main pivot. 16t (Kavenz Studio fixes 16t for the VHP X and V7). Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "horstPivot": {
-      "source": "photo",
-      "uncertainty": 8,
-      "note": "Bolt where the chainstay meets the seatstay/dropout piece, below and ahead of the axle. The photo has no shock fitted and the rear end hangs about 29 mm below top-out; this click is the photographed bolt (px 181, 774) rotated with its body to the top-out pose (rear axle at BB drop 30), so it carries extra uncertainty."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Chainstay to seatstay/dropout pivot, below and ahead of the axle. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "rearAxle": {
       "source": "typed",
@@ -126,24 +126,24 @@
       "note": "From chainstay 435 (+10 dropout, the position Kavenz's kinematics graphs use) and BB drop 30. In the photo the axle (px 58, 739) sits at about chainstay 451 and BB drop 1: the rear end is drooped with no shock fitted, and the dropout insert appears to be the +30 one."
     },
     "seatstayRocker": {
-      "source": "photo",
-      "uncertainty": 8,
-      "note": "Rear eye of the rocker, where the seatstay bolts on. The photo has no shock fitted and the rear end hangs about 29 mm below top-out; this click is the photographed bolt (px 371, 507) rotated with its body to the top-out pose (rear axle at BB drop 30), so it carries extra uncertainty."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Seatstay to rocker pivot. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "rockerFrame": {
-      "source": "photo",
-      "uncertainty": 5,
-      "note": "Rocker pivot on the silver seat-tube lug."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Rocker pivot on the seat-tube lug. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "shockRockerEye": {
-      "source": "photo",
-      "uncertainty": 8,
-      "note": "Front eye of the rocker (shock upper eye; no shock fitted in the photo). The photo has no shock fitted and the rear end hangs about 29 mm below top-out; this click is the photographed bolt (px 500, 450) rotated with its body to the top-out pose (rear axle at BB drop 30), so it carries extra uncertainty."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Rocker eye of the shock. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     },
     "shockFrameEye": {
-      "source": "estimated",
-      "uncertainty": 12,
-      "note": "Open bolt hole in the black shock bracket above the gearbox. At the top-out pose it is 219 mm from the rocker eye, not 225: the bracket has several positions (and per-shock hardware), so the 225x75 eye is solved by the fit, anchored here."
+      "source": "typed",
+      "uncertainty": 2,
+      "note": "Frame anchor of the 225 shock in the 29 High position. Kavenz Studio's VHP X pivot set (PIV_X, from Kavenz's L drawing at 29 High, +0 dropout, levelled with a 585/45 fork), rotated 0.56 deg about the BB so its +10 axle lies on this file's typed axle (chainstay 435, BB drop 30). Kavenz's own axle sits 1.3 mm further from the BB along that line; the published chainstay is kept. Source: https://kavenz-77dezignz.github.io/Kavenz-LAB/ (Kavenz Studio, embedded at https://www.kavenz.com/studio; PIV_X, read Dec 2026)."
     }
   },
   "constraints": [
@@ -202,8 +202,8 @@
             "label": "Low",
             "points": {
               "shockFrameEye": {
-                "x": 82.33,
-                "y": 121.511
+                "x": 73.552,
+                "y": 112.208
               }
             }
           }

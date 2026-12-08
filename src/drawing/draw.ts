@@ -14,6 +14,7 @@ import type { BikePoints, Point } from '../geometry/solve'
 import type { ChainWrap } from '../suspension/kinematics'
 import { cockpitParts, shockParts, wheelsOf, type Bar, type ShockInput } from './parts'
 import { toScreen, type Viewport } from './viewport'
+import { drawVirtualPivot, type VirtualPivotDrawing } from './virtualPivot'
 
 const COLOURS = {
   ground: '#cbd5e1',
@@ -92,6 +93,13 @@ export interface LinkageDrawing {
    * drawn closed the same way. Empty without a jackshaft.
    */
   primaryChain: ChainWrap[]
+  /** The rear axle's virtual pivot, drawn only when asked for; absent or null without one. */
+  virtualPivot?: VirtualPivotDrawing | null
+}
+
+export interface DrawOptions {
+  /** Draws the linkage's virtual pivot, its path and the lines that define it, over the bike. */
+  virtualPivot?: boolean
 }
 
 /** The drawn body length (mm) of a shock: it stops short of the shaft eye at full stroke. */
@@ -146,6 +154,7 @@ export function draw(
   points: BikePoints,
   viewport: Viewport,
   linkage: LinkageDrawing | null = null,
+  options: DrawOptions = {},
 ): void {
   const s = (p: Point) => toScreen(viewport, p)
   const { dpr, cssWidth, cssHeight, scale } = viewport
@@ -234,6 +243,9 @@ export function draw(
   }
 
   if (linkage) drawShockAndPivots(ctx, linkage, viewport)
+  if (linkage?.virtualPivot && options.virtualPivot) {
+    drawVirtualPivot(ctx, linkage.virtualPivot, linkage.chain, viewport)
+  }
 }
 
 /** Strokes each part as its own round-capped bar in `colour`. */
