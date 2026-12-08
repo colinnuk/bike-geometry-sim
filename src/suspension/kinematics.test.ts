@@ -21,6 +21,7 @@ import {
   type GroundStance,
   type Sweep,
 } from './kinematics'
+import { virtualWorkSteps } from '../test/virtualWork'
 
 const drivetrain = { chainring: 32, cogs: [10, 52] }
 
@@ -459,6 +460,28 @@ describe('chainGrowth', () => {
     const suspension = highPivot()
     const growth = chainGrowth(suspension, okSweep(suspension), 10)
     expect(growth.at(-1)!.growth).toBeGreaterThan(5)
+  })
+
+  it('turns the axle body against the chain force: dL/dθ is minus the chain line’s arm about its instant centre', () => {
+    // Virtual work holds whatever the linkage: a moving instant centre (a
+    // non-parallelogram four-bar with the axle on the coupler), a fixed pivot,
+    // and a pivot with a frame idler, in the smallest and largest cogs.
+    const linkages = [
+      fourBar({ x: -400, y: 100 }),
+      highPivot(),
+      highPivot({ point: 'pivot', body: 'frame', teeth: 16 }),
+    ]
+    for (const suspension of linkages) {
+      const sweep = okSweep(suspension)
+      for (const cog of [10, 52]) {
+        const steps = virtualWorkSteps(suspension, sweep, cog)
+        expect(steps.length).toBeGreaterThan(sweep.samples.length / 2)
+        expect(Math.max(...steps.map((s) => s.residual))).toBeLessThan(0.02)
+        // The check has teeth: a cassette fixed to the frame would be off by the cog's turn.
+        const turns = steps.map((s) => s.cogTurn).sort((a, b) => a - b)
+        expect(turns[turns.length >> 1]).toBeGreaterThan(0.05)
+      }
+    }
   })
 
   it('gives pedal kickback = growth × 360 / (chainring teeth × 12.7)', () => {
