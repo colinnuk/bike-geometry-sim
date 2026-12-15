@@ -152,6 +152,14 @@ describe('Santa Cruz V10 XL', () => {
 // traced from a copy of the XL project with its own geometry typed in.
 const V10_MX_SIZES = [
   {
+    size: 'M',
+    reach: 454,
+    stack: 634,
+    rearCentre: { short: 446, mid: 451, long: 456 },
+    wheelbase: 1275,
+    chipBbDrop: { high: -1, low: 3 },
+  },
+  {
     size: 'L',
     reach: 474,
     stack: 638,
