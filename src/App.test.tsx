@@ -2227,8 +2227,16 @@ describe('Drawing', () => {
     ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Santa Cruz')
+    // It opens on the first size, the MX S.
+    await waitForInput('Reach', 419)
+    expect(picker('Size')).toHaveValue('S')
+    expect(optionLabels(picker('Size'))).toEqual(['S', 'M', 'L', 'XL'])
+    await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
+    expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
+
+    ctx.calls.length = 0
+    await user.selectOptions(picker('Size'), 'XL')
     await waitForInput('Reach', 499)
-    expect(picker('Size')).toHaveValue('XL')
     await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
     expect(screen.getByRole('combobox', { name: 'Shock spring type' })).toHaveValue('coil')
     expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
