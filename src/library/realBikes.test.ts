@@ -157,10 +157,20 @@ const V10_MX_SIZES = [
     stack: 625,
     rearCentre: { short: 440, mid: 445, long: 451 },
     wheelbase: 1231,
+    // Rear BB drop with the lower-link chip in High and Low (Mid is 1).
     chipBbDrop: { high: -1, low: 3 },
     // The shared linkage with the S's shorter rear centre gives 202 mm (noted
     // in the bike's assumptions), short of the published 208.
     minTravel: 200,
+  },
+  {
+    size: 'M',
+    reach: 454,
+    stack: 634,
+    rearCentre: { short: 446, mid: 451, long: 456 },
+    wheelbase: 1275,
+    chipBbDrop: { high: -1, low: 3 },
+    minTravel: 203,
   },
   {
     size: 'L',
@@ -168,7 +178,6 @@ const V10_MX_SIZES = [
     stack: 638,
     rearCentre: { short: 451, mid: 456, long: 461 },
     wheelbase: 1303,
-    // Rear BB drop with the lower-link chip in High and Low (Mid is 1).
     chipBbDrop: { high: -1, low: 3 },
     minTravel: 203,
   },

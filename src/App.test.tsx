@@ -2230,7 +2230,7 @@ describe('Drawing', () => {
     // It opens on the first size, the MX S.
     await waitForInput('Reach', 419)
     expect(picker('Size')).toHaveValue('S')
-    expect(optionLabels(picker('Size'))).toEqual(['S', 'L', 'XL'])
+    expect(optionLabels(picker('Size'))).toEqual(['S', 'M', 'L', 'XL'])
     await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
     expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
 
