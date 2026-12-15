@@ -61,7 +61,9 @@ export default function OutlinesPanel({
         Outlines
       </h3>
       {!bodies ? (
-        <p className="text-sm text-slate-500">Pick a topology to outline its bodies.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Pick a topology to outline its bodies.
+        </p>
       ) : draft ? (
         <div className="flex flex-col gap-1 text-sm">
           <p>
@@ -115,7 +117,9 @@ export default function OutlinesPanel({
         >
           Guess outlines
         </button>
-        {guessBlocked !== null && <p className="text-xs text-slate-500">{guessBlocked}</p>}
+        {guessBlocked !== null && (
+          <p className="text-xs text-slate-500 dark:text-slate-400">{guessBlocked}</p>
+        )}
       </div>
       {outlines.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
@@ -126,7 +130,7 @@ export default function OutlinesPanel({
               <li
                 key={i}
                 aria-label={`Outline ${i + 1}`}
-                className="flex flex-col gap-1 rounded border border-slate-200 p-1"
+                className="flex flex-col gap-1 rounded border border-slate-200 p-1 dark:border-slate-700"
               >
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="mr-auto">
@@ -156,13 +160,16 @@ export default function OutlinesPanel({
                     type="button"
                     aria-label={`Remove ${name}`}
                     onClick={() => onRemove(i)}
-                    className="px-1 text-slate-500 hover:text-red-600"
+                    className="px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                   >
                     ×
                   </button>
                 </div>
                 {holes.map((hole, h) => (
-                  <div key={h} className="flex items-center gap-1 pl-3 text-slate-600">
+                  <div
+                    key={h}
+                    className="flex items-center gap-1 pl-3 text-slate-600 dark:text-slate-400"
+                  >
                     <span className="mr-auto">
                       Hole {h + 1}: {countVertices(hole.length)}
                     </span>
@@ -170,7 +177,7 @@ export default function OutlinesPanel({
                       type="button"
                       aria-label={`Remove hole ${h + 1} of ${name}`}
                       onClick={() => onRemoveHole(i, h)}
-                      className="px-1 text-slate-500 hover:text-red-600"
+                      className="px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                     >
                       ×
                     </button>
@@ -182,7 +189,7 @@ export default function OutlinesPanel({
         </ul>
       )}
       {editing !== null && (
-        <div className="flex flex-col gap-1 text-xs text-slate-500">
+        <div className="flex flex-col gap-1 text-xs text-slate-500 dark:text-slate-400">
           <p>
             Drag a square to move a vertex; drag a circle between two to insert one. Click a vertex
             to select it.

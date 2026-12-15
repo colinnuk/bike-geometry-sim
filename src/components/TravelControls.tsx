@@ -45,7 +45,7 @@ export default function TravelControls({
       <div className="flex items-center justify-between gap-2">
         {/* Linking needs two ends; a hardtail only has the fork. */}
         {forkTravel !== null && shockStroke !== null ? (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
             <input
               type="checkbox"
               checked={linkTravel}
@@ -59,7 +59,7 @@ export default function TravelControls({
         <button
           type="button"
           onClick={() => onPlaying(!playing)}
-          className="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100"
+          className="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
         >
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -79,7 +79,7 @@ export default function TravelControls({
         />
       )}
       {shockStroke !== null && (
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
           <input
             type="checkbox"
             checked={showVirtualPivot}

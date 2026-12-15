@@ -26,9 +26,11 @@ export default function PivotsPanel({ points, error, onChange }: Props) {
       <h2 id={`${id}-heading`} className="text-sm font-semibold">
         Pivots
       </h2>
-      <p className="text-xs text-slate-500">mm from the BB, at top-out with default chips.</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        mm from the BB, at top-out with default chips.
+      </p>
       {panelError && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-red-600 dark:text-red-400">
           {error.message}
         </p>
       )}
@@ -37,7 +39,7 @@ export default function PivotsPanel({ points, error, onChange }: Props) {
         return (
           <div key={point} className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-sm text-slate-700">{point}</span>
+              <span className="truncate text-sm text-slate-700 dark:text-slate-300">{point}</span>
               <span className="flex items-center gap-1">
                 {AXES.map((axis) => (
                   <NumberInput
@@ -50,13 +52,17 @@ export default function PivotsPanel({ points, error, onChange }: Props) {
                     step={0.1}
                     value={at[axis]}
                     onChange={(value) => onChange({ type: 'setPoint', point, axis, value })}
-                    className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums"
+                    className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums dark:border-slate-600"
                   />
                 ))}
               </span>
             </div>
             {message && (
-              <p id={`${id}-${point}-error`} role="alert" className="text-xs text-red-600">
+              <p
+                id={`${id}-${point}-error`}
+                role="alert"
+                className="text-xs text-red-600 dark:text-red-400"
+              >
                 {message}
               </p>
             )}

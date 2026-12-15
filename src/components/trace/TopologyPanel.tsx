@@ -78,12 +78,14 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
           Use template
         </button>
       </div>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         {TEMPLATES.find((t) => t.id === template)?.description} Its points show as ghosts on the
         photo, lined up on the rear axle: click one to place it, or drag it into place.
       </p>
       {!topology && (
-        <p className="text-sm text-slate-500">Pick a template, or open a library bike.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Pick a template, or open a library bike.
+        </p>
       )}
 
       {topology && linkage && (
@@ -91,12 +93,14 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
           <p className="text-sm tabular-nums">
             Mobility {linkage.mobility.dof} (3 × {linkage.mobility.moving} moving − 2 ×{' '}
             {linkage.mobility.pivots} pivots)
-            {linkage.mobility.dof !== 1 && <span className="text-red-700"> — expected 1</span>}
+            {linkage.mobility.dof !== 1 && (
+              <span className="text-red-700 dark:text-red-400"> — expected 1</span>
+            )}
           </p>
           {linkage.problems.length > 0 && (
             <ul role="alert" aria-label="Linkage problems" className="list-disc pl-5 text-sm">
               {linkage.problems.map((problem) => (
-                <li key={problem} className="text-amber-800">
+                <li key={problem} className="text-amber-800 dark:text-amber-300">
                   {problem}
                 </li>
               ))}
@@ -104,7 +108,10 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
           )}
 
           {topology.bodies.map((body) => (
-            <fieldset key={body.id} className="rounded border border-slate-200 p-2">
+            <fieldset
+              key={body.id}
+              className="rounded border border-slate-200 p-2 dark:border-slate-700"
+            >
               <legend className="px-1 text-sm font-medium">{body.id}</legend>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
                 {names.map((point) => (
@@ -171,7 +178,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             </button>
           </div>
 
-          <fieldset className="rounded border border-slate-200 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">Shock and rear axle</legend>
             <div className="grid grid-cols-[auto_1fr] items-center gap-1 text-sm">
               <span>Body eye</span>
@@ -231,7 +238,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             </div>
           </fieldset>
 
-          <fieldset className="rounded border border-slate-200 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">
               <label className="flex items-center gap-1">
                 <input
@@ -289,7 +296,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             )}
           </fieldset>
 
-          <fieldset className="rounded border border-slate-200 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">
               <label className="flex items-center gap-1">
                 <input
@@ -349,7 +356,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
           </fieldset>
 
           {topology.chips && topology.chips.length > 0 && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Flip chips kept as opened: {topology.chips.map((c) => c.label).join(', ')}.
             </p>
           )}

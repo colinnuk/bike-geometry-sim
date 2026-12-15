@@ -34,7 +34,7 @@ export default function ConfirmDialog({
         onKeyDown={(e) => {
           if (e.key === 'Escape') onCancel()
         }}
-        className="flex max-w-sm flex-col gap-3 rounded bg-white p-4 shadow-lg"
+        className="flex max-w-sm flex-col gap-3 rounded bg-white p-4 shadow-lg dark:bg-slate-900"
       >
         <h2 id={titleId} className="font-semibold">
           {title}
@@ -49,7 +49,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded border border-red-700 bg-red-700 px-2 py-0.5 text-sm text-white hover:bg-red-800"
+            className="rounded border border-red-700 bg-red-700 px-2 py-0.5 text-sm text-white hover:bg-red-800 dark:border-red-600 dark:bg-red-600 dark:hover:bg-red-700"
           >
             {confirmLabel}
           </button>

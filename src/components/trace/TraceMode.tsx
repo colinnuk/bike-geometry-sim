@@ -446,10 +446,10 @@ export default function TraceMode({
   const { brand, model, size } = project.bike
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row dark:bg-slate-950 dark:text-slate-100">
       <aside
         aria-label="Tracing controls"
-        className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-96 md:overflow-y-auto md:border-r md:border-b-0"
+        className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-96 md:overflow-y-auto md:border-r md:border-b-0 dark:border-slate-700 dark:bg-slate-900"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Trace a bike</h2>
@@ -476,12 +476,12 @@ export default function TraceMode({
           <button
             type="button"
             onClick={onExit}
-            className="rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100"
+            className="rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
           >
             Back to bike
           </button>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Calibrating against the {brand} {model} {size} ({project.configuration.label}) geometry.
         </p>
         {drafts}
@@ -512,9 +512,11 @@ export default function TraceMode({
               }
             }}
           />
-          <p className="text-xs text-slate-500">The photo stays in this browser.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            The photo stays in this browser.
+          </p>
           {photoError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
               {photoError}
             </p>
           )}
@@ -547,7 +549,7 @@ export default function TraceMode({
             </dl>
           )}
           {heldOutlines.length > 0 && photo && (
-            <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+            <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950">
               <p>
                 {heldOutlines.length} outline{heldOutlines.length === 1 ? '' : 's'} from the opened
                 trace will be placed on the photo once it is calibrated. Its points are now typed.
@@ -563,14 +565,14 @@ export default function TraceMode({
                   })
                   setHeldOutlines([])
                 }}
-                className="self-start rounded border border-slate-300 bg-white px-2 py-0.5 enabled:hover:bg-slate-100 disabled:opacity-50"
+                className="self-start rounded border border-slate-300 bg-white px-2 py-0.5 enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:enabled:hover:bg-slate-800"
               >
                 Place outlines on the photo
               </button>
             </div>
           )}
           {photo && !image && (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-amber-700 dark:text-amber-400">
               Load {photo.filename} again to see it; the trace is kept.
             </p>
           )}
@@ -609,7 +611,7 @@ export default function TraceMode({
           onRemove={(index) => dispatch({ type: 'removeConstraint', index })}
         />
         {results.fit && !results.fit.ok && (
-          <p className="text-sm text-amber-700">{results.fit.error}</p>
+          <p className="text-sm text-amber-700 dark:text-amber-400">{results.fit.error}</p>
         )}
         <TopologyPanel
           topology={project.topology}

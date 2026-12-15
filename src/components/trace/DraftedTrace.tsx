@@ -245,7 +245,7 @@ export default function DraftedTrace({ store, newTrace, library, active, onExit,
 
   if (!opened) {
     return (
-      <p className="p-4 text-sm text-slate-500" hidden={!active}>
+      <p className="p-4 text-sm text-slate-500 dark:text-slate-400" hidden={!active}>
         Opening your latest draft…
       </p>
     )

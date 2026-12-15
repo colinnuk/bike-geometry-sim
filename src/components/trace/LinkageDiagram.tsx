@@ -33,7 +33,7 @@ function LinkageDiagram({ template, highlight, className }: Props) {
       role="img"
       aria-label={`${highlight} in the ${template.label} linkage`}
       viewBox={`${minX} ${minY} ${width} ${height}`}
-      className={className ?? 'h-16 w-24 shrink-0'}
+      className={className ?? 'h-16 w-24 shrink-0 dark:rounded dark:bg-slate-300'}
     >
       {template.topology.bodies.map((body) => (
         <g key={body.id} data-body={body.id} stroke="#64748b" strokeWidth={8} strokeLinecap="round">

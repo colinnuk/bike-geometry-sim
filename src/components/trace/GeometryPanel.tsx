@@ -130,7 +130,7 @@ export default function GeometryPanel({
       <h3 id="trace-geometry" className="font-medium">
         Geometry
       </h3>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         The published numbers for the bike being traced. Calibration targets come from them too.
       </p>
       <PasteTable geometry={geometry} size={bike.size} onApply={onApplyTable} />
@@ -138,7 +138,7 @@ export default function GeometryPanel({
         <div
           role="note"
           aria-label="Photographed bike"
-          className="flex items-center gap-2 rounded bg-amber-50 p-1 text-xs"
+          className="flex items-center gap-2 rounded bg-amber-50 p-1 text-xs dark:bg-amber-950"
         >
           <span className="flex-1">
             Photo shows {photographedLabel(photographed)}: calibration places its landmarks from

@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bike Geometry Sim</title>
+    <script>
+      // Applies the theme before the first paint so a dark reload doesn't flash.
+      // KEEP IN STEP with src/app/theme.ts: same key, unknown/unreadable values
+      // count as System, and System follows the OS (light without matchMedia).
+      try {
+        var pref = localStorage.getItem('bike-geometry-sim:theme')
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {
+        // Blocked storage: stay light.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

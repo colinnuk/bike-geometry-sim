@@ -48,7 +48,7 @@ export default function DrivetrainPanel({
       </h2>
       <InputControl config={CHAINRING} value={drivetrain.chainring} onChange={onChainring} />
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={`${id}-cogs`} className="text-sm text-slate-700">
+        <label htmlFor={`${id}-cogs`} className="text-sm text-slate-700 dark:text-slate-300">
           Cogs
         </label>
         <input
@@ -61,12 +61,12 @@ export default function DrivetrainPanel({
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit()
           }}
-          className="w-48 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums"
+          className="w-48 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums dark:border-slate-600"
         />
       </div>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-slate-700">Plotted cog</legend>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-700 tabular-nums">
+        <legend className="mb-1 text-sm text-slate-700 dark:text-slate-300">Plotted cog</legend>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-700 tabular-nums dark:text-slate-300">
           {drivetrain.cogs.map((cog) => (
             <label key={cog} className="flex items-center gap-1">
               <input

@@ -11,7 +11,9 @@ function Angle({ nominal, effective }: { nominal: number; effective: number }) {
     <>
       {degrees(nominal)}
       {showEffective && (
-        <span className="ml-1 text-slate-500">(effective {degrees(effective)})</span>
+        <span className="ml-1 text-slate-500 dark:text-slate-400">
+          (effective {degrees(effective)})
+        </span>
       )}
     </>
   )
@@ -22,7 +24,9 @@ function Length({ nominal, effective }: { nominal: number; effective: number }) 
   return (
     <>
       {mm(nominal)}
-      {showEffective && <span className="ml-1 text-slate-500">(effective {mm(effective)})</span>}
+      {showEffective && (
+        <span className="ml-1 text-slate-500 dark:text-slate-400">(effective {mm(effective)})</span>
+      )}
     </>
   )
 }
@@ -50,7 +54,7 @@ export default function DerivedPanel({ derived }: { derived: Derived }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
-            <dt className="text-slate-500">{label}</dt>
+            <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
             <dd className="text-right tabular-nums">{value}</dd>
           </div>
         ))}

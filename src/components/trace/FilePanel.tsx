@@ -147,23 +147,29 @@ export default function FilePanel({
           Open {library.label} from the library
         </button>
       )}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         Opening replaces the trace (Undo brings it back). A bike file opens with every point typed
         and no photo.
       </p>
 
-      {status?.kind === 'exported' && <p className="text-sm text-green-700">Bike file exported.</p>}
+      {status?.kind === 'exported' && (
+        <p className="text-sm text-green-700 dark:text-green-400">Bike file exported.</p>
+      )}
       {status?.kind === 'sent' && (
-        <p className="text-sm text-green-700">Sent to the main view, under Loaded bikes.</p>
+        <p className="text-sm text-green-700 dark:text-green-400">
+          Sent to the main view, under Loaded bikes.
+        </p>
       )}
       {status?.kind === 'savedProject' && (
-        <p className="text-sm text-green-700">
+        <p className="text-sm text-green-700 dark:text-green-400">
           Tracing project exported{status.warnings.length > 0 ? ', with what is left to fix:' : '.'}
         </p>
       )}
-      {status?.kind === 'opened' && <p className="text-sm text-green-700">{status.message}</p>}
+      {status?.kind === 'opened' && (
+        <p className="text-sm text-green-700 dark:text-green-400">{status.message}</p>
+      )}
       {status?.kind === 'failed' && (
-        <ul role="alert" className="list-disc pl-5 text-sm text-red-700">
+        <ul role="alert" className="list-disc pl-5 text-sm text-red-700 dark:text-red-400">
           {status.errors.map((error) => (
             <li key={error}>{error}</li>
           ))}
@@ -179,7 +185,10 @@ export default function FilePanel({
         </button>
       )}
       {warnings.length > 0 && (
-        <ul aria-label="Export warnings" className="list-disc pl-5 text-sm text-amber-800">
+        <ul
+          aria-label="Export warnings"
+          className="list-disc pl-5 text-sm text-amber-800 dark:text-amber-300"
+        >
           {warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}

@@ -62,7 +62,7 @@ export default function CalibrationPanel({
       <h3 id="trace-calibration" className="font-medium">
         Calibration
       </h3>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-500 dark:text-slate-400">
         Click landmarks on the photo, and enter lengths you know. Shock eyes and tyre edges count
         through their dimensions only.
       </p>
@@ -75,7 +75,9 @@ export default function CalibrationPanel({
               <tr key={name}>
                 <th scope="row" className="pr-2 text-left font-normal">
                   {name}
-                  {!targets[name] && <span className="text-xs text-slate-400"> (dimension)</span>}
+                  {!targets[name] && (
+                    <span className="text-xs text-slate-400 dark:text-slate-500"> (dimension)</span>
+                  )}
                 </th>
                 <td className="whitespace-nowrap">
                   <button
@@ -91,7 +93,7 @@ export default function CalibrationPanel({
                       type="button"
                       aria-label={`Clear ${name}`}
                       onClick={() => onRemove(name)}
-                      className="ml-1 px-1 text-slate-500 hover:text-red-600"
+                      className="ml-1 px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                     >
                       ×
                     </button>
@@ -113,7 +115,7 @@ export default function CalibrationPanel({
             </th>
             <td className="w-24 tabular-nums">
               {wheelbase !== undefined ? mm(wheelbase) : 'not set'}
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
                 edit in Geometry → Published wheelbase
               </span>
             </td>
@@ -128,7 +130,7 @@ export default function CalibrationPanel({
                 <th scope="row" className="pr-2 text-left font-normal" title={`${a} to ${b}`}>
                   {DIMENSION_LABELS[dimension]}
                   {tyre && (
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
                       Ground to the top of the tyre, not the rim size.
                     </span>
                   )}
@@ -143,7 +145,9 @@ export default function CalibrationPanel({
                     className={FIELD}
                   />
                   {effective?.estimated && (
-                    <span className="block text-xs text-slate-500">estimate</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      estimate
+                    </span>
                   )}
                 </td>
                 {residualCell(dimension)}
@@ -163,7 +167,7 @@ export default function CalibrationPanel({
             <dd>RMS {mm(result.fit.rms)}</dd>
           </dl>
         ) : (
-          <p className="text-sm text-amber-700">{result.error}</p>
+          <p className="text-sm text-amber-700 dark:text-amber-400">{result.error}</p>
         ))}
     </section>
   )

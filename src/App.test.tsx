@@ -2583,3 +2583,105 @@ describe('Virtual pivot', () => {
     expect(screen.queryByRole('checkbox', { name: 'Show virtual pivot' })).not.toBeInTheDocument()
   })
 })
+
+/** A controllable `prefers-color-scheme: dark` query: set it and fire `change`. */
+function stubOsTheme(dark: boolean) {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>()
+  const query = {
+    matches: dark,
+    media: '(prefers-color-scheme: dark)',
+    addEventListener: (_: 'change', listener: (event: MediaQueryListEvent) => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: 'change', listener: (event: MediaQueryListEvent) => void) =>
+      listeners.delete(listener),
+  }
+  vi.stubGlobal('matchMedia', () => query)
+  return {
+    setDark(next: boolean) {
+      query.matches = next
+      act(() => listeners.forEach((l) => l({ matches: next } as MediaQueryListEvent)))
+    },
+  }
+}
+
+describe('theme', () => {
+  const html = () => document.documentElement
+  const themeButton = (name: 'System' | 'Light' | 'Dark') =>
+    within(screen.getByRole('group', { name: 'Theme' })).getByRole('button', { name })
+
+  it('follows the OS by default and shows System as active', async () => {
+    stubOsTheme(true)
+    await renderApp()
+    expect(html()).toHaveClass('dark')
+    expect(themeButton('System')).toHaveAttribute('aria-pressed', 'true')
+    expect(themeButton('Dark')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('stays light by default on a light OS', async () => {
+    stubOsTheme(false)
+    await renderApp()
+    expect(html()).not.toHaveClass('dark')
+    expect(themeButton('System')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('stays light by default without matchMedia', async () => {
+    await renderApp()
+    expect(html()).not.toHaveClass('dark')
+  })
+
+  it('forces and saves the picked theme, and System follows the OS again', async () => {
+    const user = userEvent.setup()
+    stubOsTheme(true)
+    await renderApp()
+
+    await user.click(themeButton('Light'))
+    expect(html()).not.toHaveClass('dark')
+    expect(localStorage.getItem('bike-geometry-sim:theme')).toBe('light')
+    expect(themeButton('Light')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(themeButton('Dark'))
+    expect(html()).toHaveClass('dark')
+    expect(localStorage.getItem('bike-geometry-sim:theme')).toBe('dark')
+
+    await user.click(themeButton('Light'))
+    await user.click(themeButton('System'))
+    expect(html()).toHaveClass('dark')
+    expect(localStorage.getItem('bike-geometry-sim:theme')).toBe('system')
+  })
+
+  it('keeps the picked theme after a reload', async () => {
+    const user = userEvent.setup()
+    stubOsTheme(false)
+    const { unmount } = render(<App />)
+    await screen.findByRole('slider', { name: 'Stack' })
+    await user.click(themeButton('Dark'))
+    unmount()
+    html().classList.remove('dark')
+
+    await renderApp()
+    expect(html()).toHaveClass('dark')
+    expect(themeButton('Dark')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('switches with the OS on System, and ignores it on an explicit choice', async () => {
+    const user = userEvent.setup()
+    const os = stubOsTheme(false)
+    await renderApp()
+
+    os.setDark(true)
+    expect(html()).toHaveClass('dark')
+    os.setDark(false)
+    expect(html()).not.toHaveClass('dark')
+
+    await user.click(themeButton('Light'))
+    os.setDark(true)
+    expect(html()).not.toHaveClass('dark')
+  })
+
+  it('keeps the theme out of the saved session', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await user.click(themeButton('Dark'))
+    expect(localStorage.getItem('bike-geometry-sim:session') ?? '').not.toMatch(/dark|theme/)
+  })
+})
