@@ -57,14 +57,14 @@ export default function GeometryControls({ geometry, error, dispatch, hasLinkage
     return (
       <fieldset key={side} className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-semibold">{title} wheel</legend>
-        <div className="flex items-center justify-between gap-2 text-sm text-slate-700">
+        <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
           <label htmlFor={`${side}-rim`}>{title} rim</label>
           <select
             id={`${side}-rim`}
             value={geometry.wheels[side].rim}
             onChange={(e) => dispatch({ type: 'setRim', wheel: side, rim: e.target.value as Rim })}
             aria-invalid={rimError ? true : undefined}
-            className="rounded border border-slate-300 px-1 py-0.5"
+            className="rounded border border-slate-300 px-1 py-0.5 dark:border-slate-600"
           >
             {RIMS.map((rim) => (
               <option key={rim.value} value={rim.value}>
@@ -74,7 +74,7 @@ export default function GeometryControls({ geometry, error, dispatch, hasLinkage
           </select>
         </div>
         {rimError && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
             {rimError}
           </p>
         )}
