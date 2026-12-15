@@ -61,7 +61,7 @@
         "bbDrop": 1
       },
       "fork": {
-        "axleToCrown": 607.5,
+        "axleToCrown": 607,
         "offset": 52,
         "lowerHeadsetStack": 0,
         "travel": 200
@@ -196,8 +196,8 @@
             "label": "High",
             "points": {
               "shockLinkEye": {
-                "x": -60.29,
-                "y": 123.033
+                "x": -60.342,
+                "y": 122.997
               }
             }
           },
@@ -211,8 +211,8 @@
             "label": "Low",
             "points": {
               "shockLinkEye": {
-                "x": -61.261,
-                "y": 122.371
+                "x": -61.312,
+                "y": 122.336
               }
             }
           }

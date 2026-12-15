@@ -265,6 +265,16 @@ describe.each(V10_MX_SIZES)('Santa Cruz V10 $size (MX)', (expected) => {
     )
   })
 
+  it('shares the XL linkage, with only the rear axle typed for its size', () => {
+    const xl = bikeAt('public/bikes/santa-cruz/v10-2027/XL.json').configurations[0]!.suspension!
+    const pivots = (points: typeof xl.points) =>
+      Object.entries(points).filter(([id]) => id !== 'rearAxle')
+    expect(pivots(suspension.points)).toEqual(pivots(xl.points))
+    const rearAxle = suspension.points.rearAxle!
+    expect(rearAxle.x).toBeCloseTo(-expected.rearCentre.mid, 2)
+    expect(rearAxle.y).toBe(1)
+  })
+
   it('has a committed tracing project that calibrates and exports exactly this bike', () => {
     const parsed = parseTraceProject(json(TRACE))
     if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
