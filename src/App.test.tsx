@@ -2617,7 +2617,14 @@ describe('theme', () => {
     expect(themeButton('Dark')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('stays light by default on a light OS, or without matchMedia', async () => {
+  it('stays light by default on a light OS', async () => {
+    stubOsTheme(false)
+    await renderApp()
+    expect(html()).not.toHaveClass('dark')
+    expect(themeButton('System')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('stays light by default without matchMedia', async () => {
     await renderApp()
     expect(html()).not.toHaveClass('dark')
   })
