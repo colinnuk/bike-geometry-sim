@@ -87,9 +87,11 @@ export default function PointsPanel({
           Place new point
         </button>
       </div>
-      {taken && <p className="text-xs text-amber-700">“{draft}” is already a point.</p>}
+      {taken && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">“{draft}” is already a point.</p>
+      )}
       {unplaced.length > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Unplaced points show as ghosts where the template expects them. Drag a ghost, or arm its
           point and click the photo, to place it.
         </p>
@@ -112,18 +114,23 @@ export default function PointsPanel({
           onTyped(point, axis === 'x' ? { x: value, y: rest } : { x: rest, y: value })
         }
         return (
-          <fieldset key={point} className="rounded border border-slate-200 p-2">
+          <fieldset
+            key={point}
+            className="rounded border border-slate-200 dark:border-slate-700 p-2"
+          >
             <legend className="px-1 text-sm font-medium">
               {point}
               {fromTemplate.includes(point) &&
                 (isUnplaced ? (
-                  <span className="ml-1 text-xs text-slate-500">unplaced</span>
+                  <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">unplaced</span>
                 ) : (
-                  <span className="ml-1 text-xs text-green-700">placed</span>
+                  <span className="ml-1 text-xs text-green-700 dark:text-green-400">placed</span>
                 ))}
-              {typed && <span className="ml-1 text-xs text-violet-700">typed</span>}
+              {typed && (
+                <span className="ml-1 text-xs text-violet-700 dark:text-violet-400">typed</span>
+              )}
               {linkedLandmark(project, point) && (
-                <span className="ml-1 text-xs text-slate-500">
+                <span className="ml-1 text-xs text-slate-500 dark:text-slate-400">
                   same as the {linkedLandmark(project, point)} landmark
                 </span>
               )}
@@ -131,7 +138,7 @@ export default function PointsPanel({
             {template && description && (
               <div className="mb-1 flex items-center gap-2">
                 <LinkageDiagram template={template} highlight={point} />
-                <p role="note" className="text-xs text-slate-600">
+                <p role="note" className="text-xs text-slate-600 dark:text-slate-400">
                   {description}
                 </p>
               </div>

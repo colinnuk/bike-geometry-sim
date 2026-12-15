@@ -43,11 +43,11 @@ export default function GuideBar({
   return (
     <section
       aria-label="Next step"
-      className="flex shrink-0 flex-wrap items-center gap-3 rounded border border-sky-200 bg-sky-50 p-2 text-sm"
+      className="flex shrink-0 flex-wrap items-center gap-3 rounded border border-sky-200 bg-sky-50 p-2 dark:border-sky-800 dark:bg-sky-950 text-sm"
     >
       {step ? (
         <>
-          <span className="text-xs whitespace-nowrap text-slate-500 tabular-nums">
+          <span className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums">
             Step {position} of {total}
           </span>
           {step.kind === 'point' && template && (
@@ -57,14 +57,16 @@ export default function GuideBar({
             <p>
               {step.instruction}
               {step.optional && (
-                <span className="ml-1 rounded bg-slate-200 px-1 text-xs text-slate-600">
+                <span className="ml-1 rounded bg-slate-200 px-1 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                   optional
                 </span>
               )}
-              {step.done && <span className="ml-1 text-xs text-green-700">done</span>}
+              {step.done && (
+                <span className="ml-1 text-xs text-green-700 dark:text-green-400">done</span>
+              )}
             </p>
             {step.kind === 'point' && step.description && (
-              <p role="note" className="text-xs text-slate-600">
+              <p role="note" className="text-xs text-slate-600 dark:text-slate-400">
                 {step.description}
               </p>
             )}

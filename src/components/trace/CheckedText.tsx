@@ -34,7 +34,7 @@ export default function CheckedText({ value, onChange, valid, hint, className, .
         setText(e.target.value)
         if (valid(e.target.value)) onChange(e.target.value)
       }}
-      className={`${className ?? FIELD} aria-invalid:border-red-500 aria-invalid:bg-red-50`}
+      className={`${className ?? FIELD} aria-invalid:border-red-500 aria-invalid:bg-red-50 dark:aria-invalid:bg-red-950`}
     />
   )
 }
