@@ -37,7 +37,7 @@ export default function SagPanel({
         <button
           type="button"
           onClick={onGoToSag}
-          className="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100"
+          className="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
         >
           Sag
         </button>
@@ -46,7 +46,7 @@ export default function SagPanel({
       {sag.front && (
         <InputControl config={field('Front sag')} value={frontSag} onChange={onFrontSag} />
       )}
-      <div className="flex flex-col gap-1 text-sm text-slate-600 tabular-nums">
+      <div className="flex flex-col gap-1 text-sm text-slate-600 tabular-nums dark:text-slate-400">
         {sag.rear && (
           <p>
             Rear sag at {tenths(sag.rear.percent)}%: {tenths(sag.rear.stroke)} mm stroke,{' '}
