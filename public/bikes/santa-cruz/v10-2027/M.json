@@ -1,0 +1,1479 @@
+{
+  "$schema": "/schema/bike.schema.json",
+  "schemaVersion": 1,
+  "brand": "Santa Cruz",
+  "model": "V10",
+  "year": 2027,
+  "size": "M",
+  "category": "downhill",
+  "source": {
+    "url": "https://www.santacruzbicycles.com/pages/product-support/v-10-8-my27",
+    "notes": "Santa Cruz V10 (generation 8), M, MX (29 front, 27.5 rear). Sizes S-L are sold MX only and XL is 29 only (FAQ on the MY27 support page), so the M has one configuration. Geometry from the MY27 support page (https://www.santacruzbicycles.com/pages/product-support/v-10-8-my27), the Mid table (the middle of three tables: head angle 62.9, BB height 353) with the neutral headset cups and the mid dropout: reach 454 (cups 446-454-462), stack 634, head angle 62.9, seat angle 77.3, head tube 110, seat tube 445, rear centre 451 (Short/Mid/Long 446-451-456), BB drop front 19 / rear 1, BB height 353, front centre 825, wheelbase 1275. The High table gives a rear BB drop of -1 and the Low table 3 for the M, so the lower-link chip positions are published. Shock 250x75 coil (Fox DHX2 / RockShox Vivid coil), 208 mm travel, fork offset 52, 200 mm fork. The VPP linkage's lower link drives the shock (https://blisterreview.com/gear-reviews/2024-santa-cruz-v10). Drivetrain from the MY25 DH S build: 36t, SRAM PG-720 DH 11-25 (11,13,15,17,19,22,25 per https://www.sram.com/en/sram/models/cs-pg-720-a2). Points were traced from a press photo of an L with a 27.5\" rear wheel, the same photo and points as the XL and L (tracing/santa-cruz/v10-2027/XL.trace.json, L.trace.json). See tracing/santa-cruz/v10-2027/M.trace.json. Solved against published: wheelbase 1278.1 (1275), BB height 354.9 (353), front centre 827.1 (825); travel 204.1 mm (208), leverage 3.40 falling to 2.38; lower-link chip High/Low top-out rear BB drop -1.0 / 3.0 (-1 / 3). ASSUMPTIONS AND ESTIMATES (verify): (1) The lower link is hidden behind the chainring: its frame pivot and swingarm pivot are estimated (±15 mm), solved on the XL so the 250x75 shock gives the published 208 mm with a falling leverage ratio, and shared unchanged by the M. Santa Cruz publishes no kinematic curves. (2) Shared rear end: all sizes use the same linkage pivots; the size-specific rear centre is modelled as the axle position only (typed from rear centre 451 and rear BB drop 1). If the real sizes use different swingarms or pivot positions, the M's kinematics differ slightly from this model; its shorter rear centre gives about 2 mm less travel than the L. (3) Lower-link flip chip (\"Geometry\": High/Mid/Low) modelled as a shock-eye offset on the lower link, re-solved for the M (it moves under 0.1 mm from the L's) so the top-out rear axle sits at the published M (MX) rear BB drops -1/1/3; which pivot the chip actually moves is not published. (4) Dropout chip (\"Rear centre\": Short/Mid/Long, 446/451/456) modelled as the axle moving along the BB-axle line. (5) Headset reach cups (±8 mm reach) are not modelled; this file is the neutral cup. (6) BB height: 2.5\" tyres (63.5 mm) on 29 front / 27.5 rear give 354.9 against the published 353. Axle-to-crown 607.5 is derived from stack, head tube, offset and the published front BB drop 19. (7) Stock forks are air (Fox 40 Float, RockShox BoXXer); no chamber data, so the fork spring is left at the default. (8) Charts disagree in places: the rear-centre labels read Short/Mid/Long in two tables and Long/Mid/Short in the Low table with the same rising values, the High table quotes slightly different rear centres (445-450-455) and reach (455), and the Low table gives wheelbase 1276. Mid-table values used."
+  },
+  "defaultConfiguration": "mx",
+  "configurations": [
+    {
+      "id": "mx",
+      "label": "MX (29/27.5)",
+      "frame": {
+        "stack": 634,
+        "reach": 454,
+        "headAngle": 62.9,
+        "seatAngle": 77.3,
+        "headTubeLength": 110,
+        "seatTubeLength": 445,
+        "chainstayLength": 451,
+        "bbDrop": 1
+      },
+      "fork": {
+        "axleToCrown": 607.5,
+        "offset": 52,
+        "lowerHeadsetStack": 0,
+        "travel": 200
+      },
+      "wheels": {
+        "front": {
+          "rim": "29",
+          "tyreWidth": 63.5
+        },
+        "rear": {
+          "rim": "27.5",
+          "tyreWidth": 63.5
+        }
+      },
+      "published": {
+        "wheelbase": 1275,
+        "bbHeight": 353,
+        "frontCentre": 825
+      },
+      "suspension": {
+        "points": {
+          "upperLinkFrame": {
+            "x": 17.402,
+            "y": 334.079
+          },
+          "upperLinkSwingarm": {
+            "x": 29.767,
+            "y": 209.64
+          },
+          "shockFrameEye": {
+            "x": 148.766,
+            "y": 259.059
+          },
+          "shockLinkEye": {
+            "x": -60.713,
+            "y": 122.61
+          },
+          "lowerLinkFrame": {
+            "x": 7.13,
+            "y": 44.538
+          },
+          "lowerLinkSwingarm": {
+            "x": -81.877,
+            "y": 0.663
+          },
+          "rearAxle": {
+            "x": -450.999,
+            "y": 1
+          }
+        },
+        "bodies": [
+          {
+            "id": "frame",
+            "points": ["upperLinkFrame", "lowerLinkFrame", "shockFrameEye"]
+          },
+          {
+            "id": "upperLink",
+            "points": ["upperLinkFrame", "upperLinkSwingarm"]
+          },
+          {
+            "id": "lowerLink",
+            "points": ["lowerLinkFrame", "lowerLinkSwingarm", "shockLinkEye"]
+          },
+          {
+            "id": "swingarm",
+            "points": ["upperLinkSwingarm", "lowerLinkSwingarm", "rearAxle"]
+          }
+        ],
+        "shock": {
+          "bodyEye": "shockFrameEye",
+          "shaftEye": "shockLinkEye",
+          "eyeToEye": 250,
+          "stroke": 75,
+          "spring": {
+            "type": "coil"
+          }
+        },
+        "rearAxle": "rearAxle",
+        "caliperBody": "swingarm",
+        "drivetrain": {
+          "chainring": 36,
+          "cogs": [11, 13, 15, 17, 19, 22, 25]
+        },
+        "chips": [
+          {
+            "id": "geometry",
+            "label": "Lower link chip",
+            "default": "mid",
+            "positions": [
+              {
+                "id": "high",
+                "label": "High",
+                "points": {
+                  "shockLinkEye": {
+                    "x": -60.29,
+                    "y": 123.033
+                  }
+                }
+              },
+              {
+                "id": "mid",
+                "label": "Mid",
+                "points": {}
+              },
+              {
+                "id": "low",
+                "label": "Low",
+                "points": {
+                  "shockLinkEye": {
+                    "x": -61.261,
+                    "y": 122.371
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "rearCentre",
+            "label": "Rear centre",
+            "default": "mid",
+            "positions": [
+              {
+                "id": "short",
+                "label": "Short (446)",
+                "points": {
+                  "rearAxle": {
+                    "x": -445.999,
+                    "y": 0.989
+                  }
+                }
+              },
+              {
+                "id": "mid",
+                "label": "Mid (451)",
+                "points": {}
+              },
+              {
+                "id": "long",
+                "label": "Long (456)",
+                "points": {
+                  "rearAxle": {
+                    "x": -455.999,
+                    "y": 1.011
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "outlines": [
+          {
+            "body": "frame",
+            "path": [
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.199199,
+                "v": 0.207504
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.300862,
+                "v": 0.291216
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.386951,
+                "v": 0.259218
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.473041,
+                "v": 0.227219
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.446873,
+                "v": -0.189613
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.34317,
+                "v": -0.162826
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.153833,
+                "v": -0.260982
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "shockFrameEye",
+                "u": 0.287101,
+                "v": 0.51889
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.418188,
+                "v": -0.708802
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.312216,
+                "v": -0.840538
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.204177,
+                "v": -1.00377
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.156828,
+                "v": -1.132054
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.593973,
+                "v": -0.102099
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.513955,
+                "v": -0.090719
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.433903,
+                "v": -0.079544
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.355789,
+                "v": -0.068867
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.275685,
+                "v": -0.058158
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.195529,
+                "v": -0.047633
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.117332,
+                "v": -0.037589
+              },
+              {
+                "a": "headTubeTop",
+                "b": "shockFrameEye",
+                "u": 0.078226,
+                "v": -0.03266
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.03755,
+                "v": -0.182494
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": -0.052288,
+                "v": -0.05881
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.045943,
+                "v": 0.007575
+              },
+              {
+                "a": "headTubeTop",
+                "b": "headTubeBottom",
+                "u": 0.293164,
+                "v": 0.011303
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": 0.423596,
+                "v": -0.009674
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": 0.166105,
+                "v": -0.008192
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.004017,
+                "v": -0.038114
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.091089,
+                "v": 0.044787
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": 0.06533,
+                "v": 0.378636
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": 0.102831,
+                "v": 0.63077
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "headTubeTop",
+                "u": -0.029643,
+                "v": 0.878731
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.281921,
+                "v": -0.006207
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.420377,
+                "v": 0.036208
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.589877,
+                "v": 0.089425
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.749438,
+                "v": 0.140808
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.815063,
+                "v": 0.162326
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 0.916543,
+                "v": 0.195976
+              },
+              {
+                "a": "headTubeBottom",
+                "b": "shockFrameEye",
+                "u": 1.049007,
+                "v": 0.240683
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "lowerLinkFrame",
+                "u": 0.378901,
+                "v": 0.351175
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "shockFrameEye",
+                "u": 0.463973,
+                "v": -0.301029
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -1.023035,
+                "v": 2.139368
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -0.34391,
+                "v": 1.625813
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": 0.302001,
+                "v": 1.315076
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -0.073801,
+                "v": -1.14396
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -0.792399,
+                "v": -0.93438
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -1.234987,
+                "v": -0.411839
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -1.344121,
+                "v": 0.254564
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -1.081843,
+                "v": 0.833036
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": -0.44391,
+                "v": 1.116015
+              },
+              {
+                "a": "bb",
+                "b": "lowerLinkFrame",
+                "u": 0.318401,
+                "v": 1.002847
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": 0.084147,
+                "v": -0.624672
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -0.512297,
+                "v": 0.110682
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -0.766806,
+                "v": 0.57477
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -1.132466,
+                "v": 0.990905
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "bb",
+                "u": -1.816337,
+                "v": 1.533434
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "lowerLinkFrame",
+                "u": 0.450167,
+                "v": 0.151079
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "lowerLinkFrame",
+                "u": 0.307311,
+                "v": 0.17978
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "lowerLinkFrame",
+                "u": 0.244444,
+                "v": 0.181264
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": -0.223511,
+                "v": 0.265214
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": -0.128555,
+                "v": 0.117859
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": -0.056358,
+                "v": -0.042602
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.053771,
+                "v": -0.181221
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.165732,
+                "v": -0.217766
+              },
+              {
+                "a": "shockFrameEye",
+                "b": "upperLinkFrame",
+                "u": 0.383899,
+                "v": -0.193153
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "shockFrameEye",
+                "u": 0.220233,
+                "v": 0.056109
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "shockFrameEye",
+                "u": 0.095637,
+                "v": -0.025742
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.031207,
+                "v": 0.062868
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.174497,
+                "v": 0.17422
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.306633,
+                "v": 0.129026
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "seatTubeTop",
+                "u": 0.472809,
+                "v": 0.059422
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.361016,
+                "v": 0.010182
+              },
+              {
+                "a": "seatTubeTop",
+                "b": "upperLinkFrame",
+                "u": 0.206055,
+                "v": 0.06778
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "headTubeTop",
+                  "b": "headTubeBottom",
+                  "u": 0.426403,
+                  "v": -0.998861
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "headTubeTop",
+                  "u": 0.408388,
+                  "v": 0.927711
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.247419,
+                  "v": -0.121038
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.280401,
+                  "v": -0.110839
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.347929,
+                  "v": -0.08983
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.415438,
+                  "v": -0.068702
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.482912,
+                  "v": -0.047479
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.550344,
+                  "v": -0.02612
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.61774,
+                  "v": -0.004666
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.683496,
+                  "v": 0.016407
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.75081,
+                  "v": 0.038132
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.816511,
+                  "v": 0.059419
+                },
+                {
+                  "a": "headTubeBottom",
+                  "b": "shockFrameEye",
+                  "u": 0.856845,
+                  "v": 0.072563
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": -0.32831,
+                  "v": -0.219409
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": -0.232672,
+                  "v": -0.245151
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": -0.151972,
+                  "v": -0.350207
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": -0.057932,
+                  "v": -0.548598
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": 0.006679,
+                  "v": -0.713428
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": 0.010601,
+                  "v": -0.913205
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.689828,
+                  "v": -0.050781
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.611616,
+                  "v": -0.040679
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.53521,
+                  "v": -0.031856
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.454883,
+                  "v": -0.023687
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.378247,
+                  "v": -0.01699
+                },
+                {
+                  "a": "headTubeTop",
+                  "b": "shockFrameEye",
+                  "u": 0.305373,
+                  "v": -0.011563
+                }
+              ],
+              [
+                {
+                  "a": "upperLinkFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.111021,
+                  "v": 0.245764
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.343891,
+                  "v": 0.420269
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": 0.305993,
+                  "v": -0.601679
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": 0.215405,
+                  "v": -0.46191
+                },
+                {
+                  "a": "shockFrameEye",
+                  "b": "upperLinkFrame",
+                  "u": 0.277011,
+                  "v": -0.375925
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.453104,
+                  "v": 0.230614
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.309882,
+                  "v": 0.198649
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "shockFrameEye",
+                  "u": 0.145969,
+                  "v": 0.185074
+                }
+              ]
+            ]
+          },
+          {
+            "body": "swingarm",
+            "path": [
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": -0.068885,
+                "v": -0.037121
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": -0.020037,
+                "v": -0.08064
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.102643,
+                "v": -0.166914
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.223436,
+                "v": -0.273252
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.341577,
+                "v": -0.37467
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.46237,
+                "v": -0.481008
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.419488,
+                "v": 0.582425
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.301347,
+                "v": 0.683843
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "rearAxle",
+                "u": 0.476135,
+                "v": -0.300514
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.431992,
+                "v": 0.264704
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.340119,
+                "v": 0.228894
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.237627,
+                "v": 0.193037
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.145786,
+                "v": 0.150148
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.057452,
+                "v": 0.114354
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": -0.013246,
+                "v": 0.092799
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": -0.062611,
+                "v": 0.0501
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": -0.076531,
+                "v": -0.003058
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": -0.055023,
+                "v": -0.063138
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.00531,
+                "v": -0.098265
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.129167,
+                "v": -0.090629
+              },
+              {
+                "a": "rearAxle",
+                "b": "lowerLinkSwingarm",
+                "u": 0.412326,
+                "v": -0.08582
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "rearAxle",
+                "u": 0.304516,
+                "v": 0.08101
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": -0.175071,
+                "v": 0.071567
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": -0.103865,
+                "v": -0.048793
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": -0.014889,
+                "v": -0.096086
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.084285,
+                "v": -0.068042
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.224709,
+                "v": 0.001277
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.297776,
+                "v": -0.016492
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.354935,
+                "v": -0.00474
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "upperLinkSwingarm",
+                "u": 0.422699,
+                "v": -0.012669
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.490976,
+                "v": 0.055041
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.428514,
+                "v": 0.053129
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.366053,
+                "v": 0.051217
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.303591,
+                "v": 0.049305
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.241129,
+                "v": 0.047393
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.170714,
+                "v": 0.060242
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": 0.070392,
+                "v": 0.069676
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": -0.014785,
+                "v": 0.074571
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "lowerLinkSwingarm",
+                "u": -0.068527,
+                "v": 0.032913
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.358939,
+                  "v": -0.206584
+                },
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.373293,
+                  "v": -0.103612
+                },
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.487611,
+                  "v": -0.080106
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.390118,
+                  "v": 0.071362
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.255353,
+                  "v": 0.062235
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.115286,
+                  "v": 0.062949
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.010402,
+                  "v": 0.139764
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "rearAxle",
+                  "u": 0.305087,
+                  "v": -0.046419
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.411738,
+                  "v": 0.045149
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.163945,
+                  "v": 0.047577
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.128405,
+                  "v": 0.079275
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.202548,
+                  "v": 0.122085
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.29796,
+                  "v": 0.15791
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.396913,
+                  "v": 0.193752
+                },
+                {
+                  "a": "rearAxle",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.492325,
+                  "v": 0.229577
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "rearAxle",
+                  "u": 0.405183,
+                  "v": -0.265434
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.192332,
+                  "v": 0.650496
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.315777,
+                  "v": 0.539238
+                },
+                {
+                  "a": "lowerLinkSwingarm",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.439221,
+                  "v": 0.427979
+                },
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "lowerLinkSwingarm",
+                  "u": 0.447558,
+                  "v": -0.32391
+                }
+              ]
+            ]
+          },
+          {
+            "body": "upperLink",
+            "path": [
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": -0.077381,
+                "v": -0.141528
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": -0.156668,
+                "v": -0.080745
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": -0.168668,
+                "v": 0.016149
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": -0.126949,
+                "v": 0.118537
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": -0.047101,
+                "v": 0.174722
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": 0.194909,
+                "v": 0.257934
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": 0.486822,
+                "v": -0.248737
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": 0.17259,
+                "v": -0.197373
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": -0.003591,
+                "v": -0.14859
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": -0.10598,
+                "v": -0.106871
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": -0.147586,
+                "v": 0.014134
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": -0.094316,
+                "v": 0.126055
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": 0.02568,
+                "v": 0.157119
+              },
+              {
+                "a": "upperLinkSwingarm",
+                "b": "upperLinkFrame",
+                "u": 0.310305,
+                "v": 0.129867
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": 0.370416,
+                "v": -0.131212
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": 0.156554,
+                "v": -0.14265
+              },
+              {
+                "a": "upperLinkFrame",
+                "b": "upperLinkSwingarm",
+                "u": 0.027026,
+                "v": -0.162163
+              }
+            ],
+            "holes": [
+              [
+                {
+                  "a": "upperLinkFrame",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.257037,
+                  "v": 0.017942
+                },
+                {
+                  "a": "upperLinkFrame",
+                  "b": "upperLinkSwingarm",
+                  "u": 0.270159,
+                  "v": 0.154984
+                },
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "upperLinkFrame",
+                  "u": 0.285072,
+                  "v": -0.133675
+                },
+                {
+                  "a": "upperLinkSwingarm",
+                  "b": "upperLinkFrame",
+                  "u": 0.27711,
+                  "v": 0.005386
+                }
+              ]
+            ]
+          },
+          {
+            "body": "lowerLink",
+            "path": [
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.132261,
+                "v": 0.06461
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.092084,
+                "v": -0.107269
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.125273,
+                "v": -0.063417
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.140101,
+                "v": -0.010042
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.134096,
+                "v": 0.043962
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.106724,
+                "v": 0.091369
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.063842,
+                "v": 0.125395
+              },
+              {
+                "a": "shockLinkEye",
+                "b": "lowerLinkFrame",
+                "u": -0.010466,
+                "v": 0.140223
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "shockLinkEye",
+                "u": 0.01098,
+                "v": -0.140358
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "shockLinkEye",
+                "u": -0.043992,
+                "v": -0.133517
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "lowerLinkSwingarm",
+                "u": -0.132443,
+                "v": 0.064546
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "lowerLinkSwingarm",
+                "u": -0.097049,
+                "v": 0.109636
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "lowerLinkSwingarm",
+                "u": -0.047184,
+                "v": 0.138746
+              },
+              {
+                "a": "lowerLinkFrame",
+                "b": "lowerLinkSwingarm",
+                "u": 0.008842,
+                "v": 0.147023
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.009745,
+                "v": -0.146731
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.064793,
+                "v": -0.131723
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.110469,
+                "v": -0.097528
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.138379,
+                "v": -0.048249
+              },
+              {
+                "a": "lowerLinkSwingarm",
+                "b": "lowerLinkFrame",
+                "u": -0.146071,
+                "v": 0.008976
+              }
+            ]
+          }
+        ],
+        "provenance": {
+          "upperLinkFrame": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The silver upper link's frame pivot, at the seat mast."
+          },
+          "upperLinkSwingarm": {
+            "source": "photo",
+            "uncertainty": 5,
+            "note": "The upper link's lower pivot, at the top of the swingarm."
+          },
+          "shockFrameEye": {
+            "source": "photo",
+            "uncertainty": 8,
+            "note": "The shock's upper eye, partly hidden by the reservoir."
+          },
+          "shockLinkEye": {
+            "source": "photo",
+            "uncertainty": 10,
+            "note": "The bolt beside the red rebound knob, moved about 8 mm within its uncertainty with the hidden lower link so the 250x75 shock gives the published 208 mm, and held 250 mm from the upper eye."
+          },
+          "lowerLinkFrame": {
+            "source": "estimated",
+            "uncertainty": 15,
+            "note": "Hidden behind the chainring. Solved with lowerLinkSwingarm for the published 208 mm travel and a falling leverage ratio; not traced."
+          },
+          "lowerLinkSwingarm": {
+            "source": "estimated",
+            "uncertainty": 15,
+            "note": "Hidden at the front of the chainstay, behind the chainring. Solved as lowerLinkFrame."
+          },
+          "rearAxle": {
+            "source": "typed",
+            "uncertainty": 0.5,
+            "note": "From the published M (MX) rear centre 451 and rear BB drop 1 (mid dropout chip). The photo shows an L with a 27.5\" rear wheel; the rear axle is typed so the published figures hold exactly."
+          }
+        }
+      }
+    }
+  ]
+}

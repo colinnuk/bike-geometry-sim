@@ -2227,10 +2227,10 @@ describe('Drawing', () => {
     ctx.calls.length = 0
 
     await user.selectOptions(picker('Brand'), 'Santa Cruz')
-    // It opens on the first size, the MX L.
-    await waitForInput('Reach', 474)
-    expect(picker('Size')).toHaveValue('L')
-    expect(optionLabels(picker('Size'))).toEqual(['L', 'XL'])
+    // It opens on the first size, the MX M.
+    await waitForInput('Reach', 454)
+    expect(picker('Size')).toHaveValue('M')
+    expect(optionLabels(picker('Size'))).toEqual(['M', 'L', 'XL'])
     await vi.waitFor(() => expect(silhouettes().length).toBeGreaterThan(0))
     expect(screen.getByRole('combobox', { name: 'Lower link chip' })).toBeInTheDocument()
 
