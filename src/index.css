@@ -1,1 +1,13 @@
 @import 'tailwindcss';
+
+/* Dark mode follows a `dark` class on <html> (set by src/app/theme.ts and the
+   pre-paint script in index.html), so the user can override the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
