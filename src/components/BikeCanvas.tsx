@@ -126,8 +126,9 @@ export default function BikeCanvas({
         onPointerUp={() => setDragging(null)}
         onPointerCancel={() => setDragging(null)}
       />
+      {/* The readout stays a light box with dark text in both themes: no dark: partners. */}
       {children && (
-        <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-0.5 rounded bg-white/80 px-2 py-1 text-sm tabular-nums">
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-0.5 rounded bg-white/80 px-2 py-1 text-sm text-slate-900 tabular-nums">
           {children}
         </div>
       )}

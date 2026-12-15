@@ -17,7 +17,8 @@ import { toScreen, type Viewport } from './viewport'
 import { drawVirtualPivot, type VirtualPivotDrawing } from './virtualPivot'
 
 const COLOURS = {
-  ground: '#cbd5e1',
+  // slate-500: reads on the white page and on the dark theme's slate-300 drawing panel.
+  ground: '#64748b',
   tyre: '#1e293b',
   rim: '#64748b',
   hub: '#334155',

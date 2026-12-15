@@ -381,7 +381,11 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
         </aside>
         {/* The drawing stays in view; only the charts beneath it scroll. */}
         <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0">
-          <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4 md:min-h-0">
+          {/* In dark mode the drawing sits on a light grey inset panel so dark frames stay visible. */}
+          <section
+            aria-label="Bike drawing"
+            className="flex min-h-[50vh] flex-1 p-4 md:min-h-0 dark:m-3 dark:rounded-lg dark:bg-slate-300"
+          >
             {/* Refit per size file only: configurations keep the scale so they can be compared. */}
             {pose && (
               <BikeCanvas
@@ -409,6 +413,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
                     Fork travel {Math.round(frontTravel)} / {travel} mm
                   </p>
                 )}
+                {/* Inside the readout box, which stays light in both themes: no dark: partner. */}
                 {suspension && !draggable && (
                   <p className="text-xs text-slate-500">
                     Return to top-out with default chips to drag pivots.
