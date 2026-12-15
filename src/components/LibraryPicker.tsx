@@ -37,13 +37,13 @@ function Picker({
   children: ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 text-sm text-slate-700">
+    <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
       <label htmlFor={id}>{label}</label>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-40 rounded border border-slate-300 px-1 py-0.5"
+        className="w-40 rounded border border-slate-300 px-1 py-0.5 dark:border-slate-600"
       >
         {children}
       </select>

@@ -21,7 +21,11 @@ export default function InputControl({ config, value, onChange, error, reversed 
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <label id={`${id}-label`} htmlFor={`${id}-number`} className="text-sm text-slate-700">
+        <label
+          id={`${id}-label`}
+          htmlFor={`${id}-number`}
+          className="text-sm text-slate-700 dark:text-slate-300"
+        >
           {config.label}
         </label>
         <span className="flex items-center gap-1">
@@ -35,9 +39,9 @@ export default function InputControl({ config, value, onChange, error, reversed 
             step={config.step}
             value={value}
             onChange={onChange}
-            className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums"
+            className="w-20 rounded border border-slate-300 px-1 py-0.5 text-right text-sm tabular-nums dark:border-slate-600"
           />
-          <span className="min-w-6 text-xs text-slate-500">{config.unit}</span>
+          <span className="min-w-6 text-xs text-slate-500 dark:text-slate-400">{config.unit}</span>
         </span>
       </div>
       <input
@@ -52,7 +56,7 @@ export default function InputControl({ config, value, onChange, error, reversed 
         className="w-full"
       />
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-red-600">
+        <p id={`${id}-error`} role="alert" className="text-xs text-red-600 dark:text-red-400">
           {error}
         </p>
       )}

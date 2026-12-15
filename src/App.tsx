@@ -217,7 +217,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
           {loadError && (
             <p
               role="alert"
-              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
+              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
             >
               {loadError}
             </p>
@@ -225,7 +225,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
           {openStatus && openStatus.errors.length > 0 && (
             <div
               role="alert"
-              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700"
+              className="rounded border border-red-200 bg-red-50 p-2 text-sm break-words text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
             >
               <p>The file wasn’t opened.</p>
               <ul className="list-disc pl-5">
@@ -238,7 +238,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
           {openStatus && openStatus.warnings.length > 0 && (
             <ul
               aria-label="Open file warnings"
-              className="list-disc rounded border border-amber-200 bg-amber-50 p-2 pl-6 text-sm break-words text-amber-800"
+              className="list-disc rounded border border-amber-200 bg-amber-50 p-2 pl-6 text-sm break-words text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
             >
               {openStatus.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
@@ -260,7 +260,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
               onSelectConfiguration={(id) => stopThen({ type: 'selectConfiguration', id })}
             />
           )}
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
             Open a bike file or tracing project
             <input
               type="file"
@@ -275,12 +275,14 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
               }}
             />
           </label>
-          {!workingCopy && !loadError && <p className="text-sm text-slate-500">Loading library…</p>}
+          {!workingCopy && !loadError && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">Loading library…</p>
+          )}
           {workingCopy && (
             <>
               <div className="flex items-center justify-between gap-2">
                 {modified ? (
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-300">
                     Modified
                   </span>
                 ) : (
@@ -290,7 +292,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
                   type="button"
                   onClick={() => dispatch({ type: 'reset' })}
                   disabled={!modified}
-                  className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
+                  className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:enabled:hover:bg-slate-800"
                 >
                   Reset to selected
                 </button>
@@ -379,7 +381,11 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
         </aside>
         {/* The drawing stays in view; only the charts beneath it scroll. */}
         <main className="flex min-h-[50vh] flex-1 flex-col md:min-h-0">
-          <section aria-label="Bike drawing" className="flex min-h-[50vh] flex-1 p-4 md:min-h-0">
+          {/* In dark mode the drawing sits on a light grey inset panel so dark frames stay visible. */}
+          <section
+            aria-label="Bike drawing"
+            className="flex min-h-[50vh] flex-1 p-4 md:min-h-0 dark:m-3 dark:rounded-lg dark:bg-slate-300"
+          >
             {/* Refit per size file only: configurations keep the scale so they can be compared. */}
             {pose && (
               <BikeCanvas
@@ -407,6 +413,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
                     Fork travel {Math.round(frontTravel)} / {travel} mm
                   </p>
                 )}
+                {/* Inside the readout box, which stays light in both themes: no dark: partner. */}
                 {suspension && !draggable && (
                   <p className="text-xs text-slate-500">
                     Return to top-out with default chips to drag pivots.

@@ -65,13 +65,13 @@ function SpringGroup({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">{name} spring</legend>
-      <div className="flex items-center justify-between gap-2 text-sm text-slate-700">
+      <div className="flex items-center justify-between gap-2 text-sm text-slate-700 dark:text-slate-300">
         <label htmlFor={`${id}-type`}>{name} spring type</label>
         <select
           id={`${id}-type`}
           value={spring.type}
           onChange={(e) => onSpringType(e.target.value as SpringSpec['type'])}
-          className="w-24 rounded border border-slate-300 px-1 py-0.5"
+          className="w-24 rounded border border-slate-300 px-1 py-0.5 dark:border-slate-600"
         >
           <option value="coil">Coil</option>
           <option value="air">Air</option>
@@ -90,7 +90,7 @@ function SpringGroup({
             value={spring.spring.spacers}
             onChange={onSpacers}
           />
-          <p className="text-sm text-slate-600 tabular-nums">
+          <p className="text-sm text-slate-600 tabular-nums dark:text-slate-400">
             {spring.recommended === null
               ? 'Recommended: none for this sag target'
               : `Recommended: ${Math.round(spring.recommended)} psi (approximate)`}
@@ -103,7 +103,7 @@ function SpringGroup({
         </>
       ) : (
         <>
-          <p className="text-sm text-slate-600 tabular-nums">
+          <p className="text-sm text-slate-600 tabular-nums dark:text-slate-400">
             {spring.recommended
               ? `Recommended: ${Math.round(spring.recommended.exact)} lb/in (nearest standard ${spring.recommended.standard} lb/in)`
               : 'Recommended: none at 0% sag'}
@@ -116,7 +116,7 @@ function SpringGroup({
         </>
       )}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-slate-600 tabular-nums">
+        <p className="text-sm text-slate-600 tabular-nums dark:text-slate-400">
           Actual sag: {percent}, {tenths(sag.stroke)} mm {travel}
         </p>
         <button
@@ -124,7 +124,7 @@ function SpringGroup({
           aria-label={`Use recommended ${name.toLowerCase()} ${quantity}`}
           onClick={() => (air ? onPressureOverride(null) : onRateOverride(null))}
           disabled={!spring.overridden}
-          className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
+          className="rounded border border-slate-300 px-2 py-0.5 text-sm enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:enabled:hover:bg-slate-800"
         >
           Use recommended
         </button>
