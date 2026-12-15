@@ -77,7 +77,7 @@ describe('Santa Cruz V10 XL', () => {
     expect(bike.source.notes).toMatch(/ASSUMPTIONS AND ESTIMATES/)
   })
 
-  it('runs a 250x75 coil through about 208 mm with a falling leverage ratio', () => {
+  it('runs a 250x75 coil through about 208 mm (at least minTravel) with a falling leverage ratio', () => {
     expect(suspension.shock).toMatchObject({ eyeToEye: 250, stroke: 75, spring: { type: 'coil' } })
     const result = sweepSuspension(suspension)
     if (!result.ok) throw new Error(result.error.message)
@@ -153,6 +153,9 @@ describe('Santa Cruz V10 XL', () => {
 const V10_MX_SIZES = [
   {
     size: 'S',
+    seatAngle: 77.8,
+    headTube: 100,
+    seatTube: 435,
     reach: 419,
     stack: 625,
     rearCentre: { short: 440, mid: 445, long: 451 },
@@ -165,6 +168,9 @@ const V10_MX_SIZES = [
   },
   {
     size: 'M',
+    seatAngle: 77.3,
+    headTube: 110,
+    seatTube: 445,
     reach: 454,
     stack: 634,
     rearCentre: { short: 446, mid: 451, long: 456 },
@@ -174,6 +180,9 @@ const V10_MX_SIZES = [
   },
   {
     size: 'L',
+    seatAngle: 77.2,
+    headTube: 115,
+    seatTube: 455,
     reach: 474,
     stack: 638,
     rearCentre: { short: 451, mid: 456, long: 461 },
@@ -204,6 +213,9 @@ describe.each(V10_MX_SIZES)('Santa Cruz V10 $size (MX)', (expected) => {
       reach: expected.reach,
       stack: expected.stack,
       headAngle: 62.9,
+      seatAngle: expected.seatAngle,
+      headTubeLength: expected.headTube,
+      seatTubeLength: expected.seatTube,
       chainstayLength: expected.rearCentre.mid,
       bbDrop: 1,
     })
@@ -279,6 +291,8 @@ describe.each(V10_MX_SIZES)('Santa Cruz V10 $size (MX)', (expected) => {
     const parsed = parseTraceProject(json(TRACE))
     if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
     const project = parsed.project
+    // The same photo of an L as the XL.
+    expect(project.photo?.filename).toBe('1.png')
     const calibrated = calibrateProject(project)
     if (!calibrated.ok) throw new Error(calibrated.error)
     expect(calibrated.fit.rms).toBeLessThan(8)
