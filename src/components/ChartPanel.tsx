@@ -45,9 +45,6 @@ const CAPPED_NOTE =
   `Showing the current chip combination only: this bike has more than ${CHIP_CAP} ` +
   'chip combinations to overlay.'
 
-/** Tells the per-cog curves apart; cycles on a long cassette. */
-const COG_COLOURS = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04']
-
 /** One series per chip combination (faint, the active one bold), or just the active sweep. */
 function seriesOf(
   id: string,
@@ -87,7 +84,8 @@ function cogSeriesOf(
     id: `${id}-${cog}`,
     label: cog === plottedCog ? `${cog}T (plotted)` : `${cog}T`,
     points: points(sweep, cog),
-    colour: COG_COLOURS[i % COG_COLOURS.length],
+    // One palette slot per cog tells the curves apart; it cycles on a long cassette.
+    tone: i,
     emphasis: cog === plottedCog || plottedCog === null ? 'bold' : 'faint',
   }))
 }
