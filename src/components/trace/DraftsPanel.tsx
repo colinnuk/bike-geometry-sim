@@ -57,19 +57,28 @@ export default function DraftsPanel({
         </button>
       </div>
       {notices.unavailable && (
-        <p role="status" className="rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950 text-sm"
+        >
           Drafts aren’t being saved: this browser won’t store them (private browsing?). Export the
           tracing project to keep your work.
         </p>
       )}
       {notices.photoNotSaved && (
-        <p role="status" className="rounded border border-amber-300 bg-amber-50 p-2 text-sm">
+        <p
+          role="status"
+          className="rounded border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950 text-sm"
+        >
           Photo not saved; reload it from file when you come back. The trace itself is saved. To
           make room, delete old drafts below.
         </p>
       )}
       {openFailure && (
-        <div role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm">
+        <div
+          role="alert"
+          className="rounded border border-red-300 bg-red-50 p-2 dark:border-red-800 dark:bg-red-950 dark:text-red-300 text-sm"
+        >
           <p>Couldn’t open “{openFailure.name}”:</p>
           <ul className="list-disc pl-5 text-xs break-words">
             {openFailure.errors.map((error) => (
@@ -79,7 +88,7 @@ export default function DraftsPanel({
         </div>
       )}
       {currentId === null && !notices.unavailable && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           This trace is saved as a draft in this browser once you change something.
         </p>
       )}
@@ -92,7 +101,7 @@ export default function DraftsPanel({
                 key={draft.id}
                 aria-label={draft.name}
                 aria-current={open || undefined}
-                className={`flex gap-2 rounded border p-1 text-sm ${open ? 'border-blue-400 bg-blue-50' : 'border-slate-200'}`}
+                className={`flex gap-2 rounded border p-1 text-sm ${open ? 'border-blue-400 bg-blue-50 dark:border-blue-500 dark:bg-blue-950' : 'border-slate-200 dark:border-slate-700'}`}
               >
                 <Thumbnail sha={draft.photoSha} getPhoto={getPhoto} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -123,10 +132,15 @@ export default function DraftsPanel({
                   ) : (
                     <span className="font-medium break-words">
                       {draft.name}
-                      {open && <span className="font-normal text-slate-500"> (open)</span>}
+                      {open && (
+                        <span className="font-normal text-slate-500 dark:text-slate-400">
+                          {' '}
+                          (open)
+                        </span>
+                      )}
                     </span>
                   )}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     Edited {EDITED.format(draft.updatedAt)}
                   </span>
                   <div className="flex gap-1">
@@ -202,7 +216,7 @@ function Thumbnail({
   }, [sha, getPhoto])
 
   return (
-    <div className="h-12 w-16 shrink-0 overflow-hidden rounded bg-slate-100">
+    <div className="h-12 w-16 shrink-0 overflow-hidden rounded bg-slate-100 dark:bg-slate-800">
       {url && <img src={url} alt="" className="h-full w-full object-cover" />}
     </div>
   )

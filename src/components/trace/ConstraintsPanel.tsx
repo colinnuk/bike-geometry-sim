@@ -110,7 +110,7 @@ export default function ConstraintsPanel({
                       type="button"
                       aria-label={`Remove ${c.a}–${c.b} constraint`}
                       onClick={() => onRemove(i)}
-                      className="px-1 text-slate-500 hover:text-red-600"
+                      className="px-1 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                     >
                       ×
                     </button>

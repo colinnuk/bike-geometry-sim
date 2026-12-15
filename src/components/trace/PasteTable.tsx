@@ -82,11 +82,13 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
         />
       </label>
       {text.trim() && !table && (
-        <p className="text-xs text-amber-700">No geometry table found in the pasted text.</p>
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          No geometry table found in the pasted text.
+        </p>
       )}
       {table && (
         <>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Highlighted rows had merged cells: check them against the website. Any cell can be
             corrected.
           </p>
@@ -106,16 +108,24 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
                 {table.rows.map(
                   (row, r) =>
                     row.field && (
-                      <tr key={r} className={row.uncertain ? 'bg-amber-100' : undefined}>
+                      <tr
+                        key={r}
+                        className={row.uncertain ? 'bg-amber-100 dark:bg-amber-900' : undefined}
+                      >
                         <th scope="row" title={row.label} className="px-1 text-left font-normal">
                           {FIELD_NAMES[row.field]}
-                          {row.uncertain && <span className="ml-1 text-amber-700">check</span>}
+                          {row.uncertain && (
+                            <span className="ml-1 text-amber-700 dark:text-amber-400">check</span>
+                          )}
                           {row.cells.some((_, c) => edited.has(`${r}:${c}`)) && (
-                            <span className="ml-1 text-blue-700">edited</span>
+                            <span className="ml-1 text-blue-700 dark:text-blue-300">edited</span>
                           )}
                         </th>
                         {row.cells.map((cell, c) => (
-                          <td key={c} className={`px-0.5 ${c === column ? 'bg-blue-50' : ''}`}>
+                          <td
+                            key={c}
+                            className={`px-0.5 ${c === column ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
+                          >
                             <input
                               type="text"
                               aria-label={`${FIELD_NAMES[row.field!]}, ${columnLabel(table, c)}`}
@@ -127,7 +137,7 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
                               }}
                               className={`w-14 rounded border px-1 text-right ${
                                 edited.has(`${r}:${c}`)
-                                  ? 'border-blue-400 font-semibold'
+                                  ? 'border-blue-400 font-semibold dark:border-blue-500'
                                   : 'border-transparent bg-transparent'
                               }`}
                             />
@@ -140,7 +150,7 @@ export default function PasteTable({ geometry, size, onApply }: Props) {
             </table>
           </div>
           {table.unused.length > 0 && (
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               <span>Not used:</span>
               <ul aria-label="Not used" className="ml-4 list-disc">
                 {table.unused.map((label) => (

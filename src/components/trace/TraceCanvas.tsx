@@ -417,14 +417,14 @@ export default function TraceCanvas({
       <div className="absolute top-2 right-2 flex gap-1">
         <button
           type="button"
-          className="rounded border border-slate-300 bg-white px-2 text-sm hover:bg-slate-100"
+          className="rounded border border-slate-300 bg-white px-2 text-sm hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800"
           onClick={() => setView((v) => zoomAt(v, BUTTON_ZOOM, centre))}
         >
           Zoom in
         </button>
         <button
           type="button"
-          className="rounded border border-slate-300 bg-white px-2 text-sm hover:bg-slate-100"
+          className="rounded border border-slate-300 bg-white px-2 text-sm hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:hover:bg-slate-800"
           onClick={() => setView((v) => zoomAt(v, 1 / BUTTON_ZOOM, centre))}
         >
           Zoom out
@@ -432,7 +432,7 @@ export default function TraceCanvas({
         <button
           type="button"
           disabled={!size || (!photoSize && !traceBox)}
-          className="rounded border border-slate-300 bg-white px-2 text-sm enabled:hover:bg-slate-100 disabled:opacity-50"
+          className="rounded border border-slate-300 bg-white px-2 text-sm enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:enabled:hover:bg-slate-800"
           onClick={() => {
             const next = size && fitView(size)
             if (next) setView(next)
@@ -442,7 +442,7 @@ export default function TraceCanvas({
         </button>
       </div>
       {armed && (
-        <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-sm">
+        <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-sm text-slate-900">
           Click the photo to place {armed}. Drag to pan, scroll to zoom.
         </p>
       )}
