@@ -110,7 +110,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
           {topology.bodies.map((body) => (
             <fieldset
               key={body.id}
-              className="rounded border border-slate-200 dark:border-slate-700 p-2"
+              className="rounded border border-slate-200 p-2 dark:border-slate-700"
             >
               <legend className="px-1 text-sm font-medium">{body.id}</legend>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
@@ -178,7 +178,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             </button>
           </div>
 
-          <fieldset className="rounded border border-slate-200 dark:border-slate-700 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">Shock and rear axle</legend>
             <div className="grid grid-cols-[auto_1fr] items-center gap-1 text-sm">
               <span>Body eye</span>
@@ -238,7 +238,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             </div>
           </fieldset>
 
-          <fieldset className="rounded border border-slate-200 dark:border-slate-700 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">
               <label className="flex items-center gap-1">
                 <input
@@ -296,7 +296,7 @@ export default function TopologyPanel({ topology, names, linkage, onTemplate, on
             )}
           </fieldset>
 
-          <fieldset className="rounded border border-slate-200 dark:border-slate-700 p-2">
+          <fieldset className="rounded border border-slate-200 p-2 dark:border-slate-700">
             <legend className="px-1 text-sm font-medium">
               <label className="flex items-center gap-1">
                 <input

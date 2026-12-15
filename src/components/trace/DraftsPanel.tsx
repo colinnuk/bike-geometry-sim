@@ -59,7 +59,7 @@ export default function DraftsPanel({
       {notices.unavailable && (
         <p
           role="status"
-          className="rounded border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950 text-sm"
+          className="rounded border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950"
         >
           Drafts aren’t being saved: this browser won’t store them (private browsing?). Export the
           tracing project to keep your work.
@@ -68,7 +68,7 @@ export default function DraftsPanel({
       {notices.photoNotSaved && (
         <p
           role="status"
-          className="rounded border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950 text-sm"
+          className="rounded border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950"
         >
           Photo not saved; reload it from file when you come back. The trace itself is saved. To
           make room, delete old drafts below.
@@ -77,7 +77,7 @@ export default function DraftsPanel({
       {openFailure && (
         <div
           role="alert"
-          className="rounded border border-red-300 bg-red-50 p-2 dark:border-red-800 dark:bg-red-950 dark:text-red-300 text-sm"
+          className="rounded border border-red-300 bg-red-50 p-2 text-sm dark:border-red-800 dark:bg-red-950 dark:text-red-300"
         >
           <p>Couldn’t open “{openFailure.name}”:</p>
           <ul className="list-disc pl-5 text-xs break-words">

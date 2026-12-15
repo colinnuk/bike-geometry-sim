@@ -93,7 +93,7 @@ export default function CalibrationPanel({
                       type="button"
                       aria-label={`Clear ${name}`}
                       onClick={() => onRemove(name)}
-                      className="ml-1 px-1 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
+                      className="ml-1 px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                     >
                       ×
                     </button>

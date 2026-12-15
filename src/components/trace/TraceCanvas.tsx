@@ -441,6 +441,7 @@ export default function TraceCanvas({
           {photoSize ? 'Fit photo' : 'Fit trace'}
         </button>
       </div>
+      {/* The caption stays a light box with dark text in both themes: no dark: partners. */}
       {armed && (
         <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-white/80 px-2 py-1 text-sm text-slate-900">
           Click the photo to place {armed}. Drag to pan, scroll to zoom.

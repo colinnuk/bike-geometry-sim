@@ -130,7 +130,7 @@ export default function OutlinesPanel({
               <li
                 key={i}
                 aria-label={`Outline ${i + 1}`}
-                className="flex flex-col gap-1 rounded border border-slate-200 dark:border-slate-700 p-1"
+                className="flex flex-col gap-1 rounded border border-slate-200 p-1 dark:border-slate-700"
               >
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="mr-auto">
@@ -160,7 +160,7 @@ export default function OutlinesPanel({
                     type="button"
                     aria-label={`Remove ${name}`}
                     onClick={() => onRemove(i)}
-                    className="px-1 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
+                    className="px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                   >
                     ×
                   </button>
@@ -177,7 +177,7 @@ export default function OutlinesPanel({
                       type="button"
                       aria-label={`Remove hole ${h + 1} of ${name}`}
                       onClick={() => onRemoveHole(i, h)}
-                      className="px-1 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400"
+                      className="px-1 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                     >
                       ×
                     </button>

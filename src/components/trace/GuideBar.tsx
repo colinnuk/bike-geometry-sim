@@ -43,11 +43,11 @@ export default function GuideBar({
   return (
     <section
       aria-label="Next step"
-      className="flex shrink-0 flex-wrap items-center gap-3 rounded border border-sky-200 bg-sky-50 p-2 dark:border-sky-800 dark:bg-sky-950 text-sm"
+      className="flex shrink-0 flex-wrap items-center gap-3 rounded border border-sky-200 bg-sky-50 p-2 text-sm dark:border-sky-800 dark:bg-sky-950"
     >
       {step ? (
         <>
-          <span className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums">
+          <span className="text-xs whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
             Step {position} of {total}
           </span>
           {step.kind === 'point' && template && (

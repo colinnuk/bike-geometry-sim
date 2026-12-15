@@ -116,7 +116,7 @@ export default function PointsPanel({
         return (
           <fieldset
             key={point}
-            className="rounded border border-slate-200 dark:border-slate-700 p-2"
+            className="rounded border border-slate-200 p-2 dark:border-slate-700"
           >
             <legend className="px-1 text-sm font-medium">
               {point}

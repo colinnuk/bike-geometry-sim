@@ -138,7 +138,7 @@ export default function GeometryPanel({
         <div
           role="note"
           aria-label="Photographed bike"
-          className="flex items-center gap-2 rounded bg-amber-50 p-1 dark:bg-amber-950 text-xs"
+          className="flex items-center gap-2 rounded bg-amber-50 p-1 text-xs dark:bg-amber-950"
         >
           <span className="flex-1">
             Photo shows {photographedLabel(photographed)}: calibration places its landmarks from

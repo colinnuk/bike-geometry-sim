@@ -446,7 +446,7 @@ export default function TraceMode({
   const { brand, model, size } = project.bike
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen dark:bg-slate-950 dark:text-slate-100 md:flex-row">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:h-screen md:flex-row dark:bg-slate-950 dark:text-slate-100">
       <aside
         aria-label="Tracing controls"
         className="flex w-full shrink-0 flex-col gap-4 border-b border-slate-200 bg-white p-4 md:w-96 md:overflow-y-auto md:border-r md:border-b-0 dark:border-slate-700 dark:bg-slate-900"
@@ -549,7 +549,7 @@ export default function TraceMode({
             </dl>
           )}
           {heldOutlines.length > 0 && photo && (
-            <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 dark:border-amber-700 dark:bg-amber-950 text-sm">
+            <div className="flex flex-col gap-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-700 dark:bg-amber-950">
               <p>
                 {heldOutlines.length} outline{heldOutlines.length === 1 ? '' : 's'} from the opened
                 trace will be placed on the photo once it is calibrated. Its points are now typed.
