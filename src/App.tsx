@@ -418,7 +418,7 @@ export default function App({ drafts = BROWSER_DRAFTS }: Props) {
           {(springs.rear || springs.front) && (
             <section
               aria-label="Suspension charts"
-              className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 md:max-h-[45%] md:overflow-y-auto lg:grid-cols-2"
+              className="grid grid-cols-1 gap-4 border-t border-slate-200 bg-white p-4 md:max-h-[45%] md:overflow-y-auto lg:grid-cols-2 dark:border-slate-700 dark:bg-slate-900"
             >
               {workingCopy?.sweep && workingCopy.linkage && (
                 <ChartPanel

@@ -13,8 +13,11 @@ export interface ChartSeries {
   points: readonly ChartPoint[]
   /** Bold for the active curve, faint for overlays. Defaults to bold. */
   emphasis?: 'bold' | 'faint'
-  /** Stroke colour, to tell series apart (e.g. one per cog). Defaults to blue. */
-  colour?: string
+  /**
+   * Palette slot, to tell series apart (e.g. one per cog); cycles past the
+   * palette's end. Defaults to 0 (blue).
+   */
+  tone?: number
 }
 
 export interface ChartMarker {
@@ -55,9 +58,32 @@ const PLOT = {
   top: MARGIN.top,
   bottom: HEIGHT - MARGIN.bottom,
 }
-const SERIES_COLOUR = '#2563eb'
-const MARKER_COLOUR = '#dc2626'
-const GUIDE_COLOUR = '#059669'
+/**
+ * Series colours as class pairs (stroke for the curve, bg for its legend
+ * swatch): the 600 shades on white, lighter 400 shades on the dark panel.
+ * Kept as literal strings so Tailwind generates them.
+ */
+const TONES = [
+  { stroke: 'stroke-blue-600 dark:stroke-blue-400', swatch: 'bg-blue-600 dark:bg-blue-400' },
+  {
+    stroke: 'stroke-orange-600 dark:stroke-orange-400',
+    swatch: 'bg-orange-600 dark:bg-orange-400',
+  },
+  { stroke: 'stroke-green-600 dark:stroke-green-400', swatch: 'bg-green-600 dark:bg-green-400' },
+  {
+    stroke: 'stroke-purple-600 dark:stroke-purple-400',
+    swatch: 'bg-purple-600 dark:bg-purple-400',
+  },
+  { stroke: 'stroke-pink-600 dark:stroke-pink-400', swatch: 'bg-pink-600 dark:bg-pink-400' },
+  { stroke: 'stroke-cyan-600 dark:stroke-cyan-400', swatch: 'bg-cyan-600 dark:bg-cyan-400' },
+  {
+    stroke: 'stroke-yellow-600 dark:stroke-yellow-400',
+    swatch: 'bg-yellow-600 dark:bg-yellow-400',
+  },
+] as const
+const toneOf = (s: ChartSeries) => TONES[(s.tone ?? 0) % TONES.length]!
+const MARKER_CLASS = 'stroke-red-600 dark:stroke-red-400'
+const GUIDE_CLASS = 'stroke-emerald-600 dark:stroke-emerald-400'
 
 /** Round tick values covering [min, max], about `count` of them. */
 function ticks(min: number, max: number, count = 5): number[] {
@@ -136,11 +162,11 @@ export default function Chart({
       </figcaption>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full text-slate-500"
+        className="w-full text-slate-500 dark:text-slate-400"
         fontSize={11}
         fill="currentColor"
       >
-        <g stroke="#e2e8f0">
+        <g className="stroke-slate-200 dark:stroke-slate-700">
           {allYTicks.map((v) => (
             <line key={v} x1={PLOT.left} x2={PLOT.right} y1={sy(v)} y2={sy(v)} />
           ))}
@@ -162,7 +188,7 @@ export default function Chart({
         <path
           d={`M${PLOT.left},${PLOT.top}V${PLOT.bottom}H${PLOT.right}`}
           fill="none"
-          stroke="#94a3b8"
+          className="stroke-slate-400 dark:stroke-slate-500"
         />
         <text x={(PLOT.left + PLOT.right) / 2} y={HEIGHT - 6} textAnchor="middle">
           {xLabel}
@@ -181,7 +207,7 @@ export default function Chart({
               key={s.id}
               data-series={s.id}
               fill="none"
-              stroke={s.colour ?? SERIES_COLOUR}
+              className={toneOf(s).stroke}
               strokeOpacity={faint ? 0.35 : 1}
               strokeLinejoin="round"
             >
@@ -205,7 +231,7 @@ export default function Chart({
                   x2={sx(g.value)}
                   y1={PLOT.top}
                   y2={PLOT.bottom}
-                  stroke={GUIDE_COLOUR}
+                  className={GUIDE_CLASS}
                   strokeDasharray="2 2"
                 />
               ) : (
@@ -214,7 +240,7 @@ export default function Chart({
                   x2={PLOT.right}
                   y1={sy(g.value)}
                   y2={sy(g.value)}
-                  stroke={GUIDE_COLOUR}
+                  className={GUIDE_CLASS}
                   strokeDasharray="2 2"
                 />
               )}
@@ -227,7 +253,7 @@ export default function Chart({
               x2={sx(marker.x)}
               y1={PLOT.top}
               y2={PLOT.bottom}
-              stroke={MARKER_COLOUR}
+              className={MARKER_CLASS}
               strokeDasharray="4 3"
             />
           </g>
@@ -236,15 +262,14 @@ export default function Chart({
       {legend && (
         <ul
           aria-label={`${title} legend`}
-          className="flex flex-wrap gap-x-3 text-xs text-slate-600"
+          className="flex flex-wrap gap-x-3 text-xs text-slate-600 dark:text-slate-400"
         >
           {series.map((s) => (
             <li key={s.id} className="flex items-center gap-1">
               <span
                 aria-hidden
-                className="inline-block h-0.5 w-4"
+                className={`inline-block h-0.5 w-4 ${toneOf(s).swatch}`}
                 style={{
-                  backgroundColor: s.colour ?? SERIES_COLOUR,
                   opacity: s.emphasis === 'faint' ? 0.35 : 1,
                 }}
               />
@@ -253,7 +278,7 @@ export default function Chart({
           ))}
         </ul>
       )}
-      {note && <p className="text-xs text-slate-500">{note}</p>}
+      {note && <p className="text-xs text-slate-500 dark:text-slate-400">{note}</p>}
     </figure>
   )
 }

@@ -122,6 +122,27 @@ describe('Chart', () => {
     expect(width('a')).toBeGreaterThan(width('b'))
   })
 
+  it('draws series with different tones in different colours, matched by their legend swatches', () => {
+    render(
+      <Chart
+        title="Cogs"
+        xLabel="x"
+        yLabel="y"
+        series={[line('a', [1, 2], { tone: 0 }), line('b', [2, 3], { tone: 1 })]}
+        legend
+      />,
+    )
+
+    const style = (id: string) =>
+      document.querySelector(`[data-series="${id}"]`)?.getAttribute('class')
+    const swatches = within(screen.getByRole('list', { name: /legend/i }))
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('span')?.className)
+    expect(style('a')).toBeTruthy()
+    expect(style('a')).not.toEqual(style('b'))
+    expect(swatches[0]).not.toEqual(swatches[1])
+  })
+
   it('has no legend unless asked for', () => {
     render(<Chart title="Plain" xLabel="x" yLabel="y" series={[line('a', [1, 2])]} />)
 
